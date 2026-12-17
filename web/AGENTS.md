@@ -25,7 +25,7 @@ Services call the API on relative same-origin paths under `apiBase` (`/api`, `sr
 - for integration tests use always pattern `**/*.browser.spec.ts|tsx`
 - for unit test use always the pattern `**/*.unit.spec.ts`
 - other names are not picked up by vitest
-- `pnpm lint:fix` applies biome formatting and safe fixes
+- `pnpm lint:fix` applies oxlint safe fixes and oxfmt formatting
 - Writing or fixing `*.browser.spec.tsx`: use the `web-browser-tests` skill.
 
 ### Tailwind
