@@ -133,6 +133,6 @@ await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
 ## Notes
 
 - `login.acceptance.browser.spec.tsx` is locked and still uses `http` directly; it is exempt from the lint ban. Don't copy its style.
-- Unhandled requests fail tests (`print.error()` in `setup.browser.ts`) and warn in `dev:mock`. Don't depend on real network calls.
+- Unhandled requests fail tests: `setup.browser.ts` records each one and throws in `afterEach`. `print.error()` alone is not enough, because MSW turns it into a 500 that a test can still pass on. In `dev:mock` they only warn. Don't depend on real network calls.
 - `{ once: true }` is order-sensitive here: a preceding `delay('infinite')` test made it fail. Don't use it unless the test needs a different response for the second call.
 - Query-level `retry` overrides the test client's `retry: false`. Error tests for `useInfiniteTimeline` take about 7 s because it retries 3 times with backoff.

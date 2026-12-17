@@ -12,6 +12,8 @@ import {
   worker,
 } from 'src/integrations/mockServer';
 
+const unhandledRequests: string[] = [];
+
 beforeAll(async () => {
   await worker.start({
     quiet: true,
@@ -20,6 +22,7 @@ beforeAll(async () => {
         return;
       }
 
+      unhandledRequests.push(`${request.method} ${request.url}`);
       print.error();
     },
     serviceWorker: {
@@ -31,6 +34,10 @@ beforeAll(async () => {
 afterEach(() => {
   resetHandlers();
   worker.use(avatarImageHandler);
+  const unhandled = unhandledRequests.splice(0);
+  if (unhandled.length > 0) {
+    throw new Error(`Requests with no MSW handler:\n${unhandled.join('\n')}`);
+  }
   const violations = contractViolations.splice(0);
   if (violations.length > 0) {
     throw new AggregateError(
