@@ -4,6 +4,7 @@ packages:
   - 'contract'
 
 allowBuilds:
+  '@swc/core': false
   '@tailwindcss/oxide': true
   bcrypt: true
   core-js: true

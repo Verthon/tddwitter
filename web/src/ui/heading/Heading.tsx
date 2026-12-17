@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
+import type { StrictOmit } from 'src/types/utilityTypes';
 
 const variantClassMap = {
   'heading-xs': 'text-lg font-bold',
@@ -17,7 +18,10 @@ type HeadingOwnProps<E extends ElementType> = {
 };
 
 type HeadingProps<E extends ElementType> = HeadingOwnProps<E> &
-  Omit<ComponentPropsWithoutRef<E>, keyof HeadingOwnProps<E> | 'className'>;
+  StrictOmit<
+    ComponentPropsWithoutRef<E>,
+    keyof HeadingOwnProps<E> | 'className'
+  >;
 
 export const Heading = <E extends ElementType = 'h2'>({
   children,

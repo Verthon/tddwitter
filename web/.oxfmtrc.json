@@ -16,7 +16,12 @@
     "partitionByNewline": true
   },
   "sortPackageJson": false,
-  "ignorePatterns": ["public/mockServiceWorker.js", "dist", "**/*.md"],
+  "ignorePatterns": [
+    "public/mockServiceWorker.js",
+    "dist",
+    "**/*.md",
+    ".dependency-cruiser-known-violations.json"
+  ],
   "overrides": [
     {
       "files": ["**/*.css"],

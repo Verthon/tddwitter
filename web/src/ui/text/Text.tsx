@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
+import type { StrictOmit } from 'src/types/utilityTypes';
 
 const weightClassMap = {
   bold: 'font-bold',
@@ -36,7 +37,7 @@ type TextOwnProps<E extends ElementType = ElementType> = {
 };
 
 type TextProps<E extends ElementType> = TextOwnProps<E> &
-  Omit<ComponentPropsWithoutRef<E>, keyof TextOwnProps | 'className'>;
+  StrictOmit<ComponentPropsWithoutRef<E>, keyof TextOwnProps | 'className'>;
 
 export const Text = <E extends ElementType = 'span'>({
   children,
