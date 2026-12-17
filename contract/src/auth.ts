@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-export const accountSchema = z.strictObject({
+export const accountSchema = z.object({
   id: z.int(),
   email: z.string(),
 });
@@ -15,8 +15,8 @@ export const loginRequestSchema = z.object({
   password: z.string(),
 });
 
-export const errorBodySchema = z.strictObject({
-  error: z.strictObject({ en: z.string() }),
+export const errorBodySchema = z.object({
+  error: z.object({ en: z.string() }),
 });
 
 export type Account = z.infer<typeof accountSchema>;

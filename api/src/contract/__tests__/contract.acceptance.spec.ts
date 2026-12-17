@@ -1,5 +1,6 @@
 import { errorBodySchema } from "@tddwitter/contract/auth";
 import { endpoints } from "@tddwitter/contract/endpoints";
+import { contractIssues } from "@tddwitter/contract/exact";
 import { describe, expect, it } from "vitest";
 
 import { createApp } from "@/app.js";
@@ -78,7 +79,7 @@ describe("Answer in the contract shape", () => {
     const res = await send(app, endpoints.register, { body: CREDENTIALS });
 
     expect(res.status).toBe(201);
-    expect(endpoints.register.response.safeParse(await res.json()).error).toBeUndefined();
+    expect(contractIssues(endpoints.register.response, await res.json())).toEqual([]);
   });
 
   it("AC-CONTRACT-03: a successful login matches the login schema", async () => {
@@ -88,7 +89,7 @@ describe("Answer in the contract shape", () => {
     const res = await send(app, endpoints.login, { body: CREDENTIALS });
 
     expect(res.status).toBe(200);
-    expect(endpoints.login.response.safeParse(await res.json()).error).toBeUndefined();
+    expect(contractIssues(endpoints.login.response, await res.json())).toEqual([]);
   });
 
   it("AC-CONTRACT-04: the current account matches the me schema", async () => {
@@ -97,7 +98,7 @@ describe("Answer in the contract shape", () => {
     const res = await send(app, endpoints.me, { cookie });
 
     expect(res.status).toBe(200);
-    expect(endpoints.me.response.safeParse(await res.json()).error).toBeUndefined();
+    expect(contractIssues(endpoints.me.response, await res.json())).toEqual([]);
   });
 
   it("AC-CONTRACT-05: refreshing and logging out answer without a body", async () => {
@@ -119,6 +120,6 @@ describe("Answer in the contract shape", () => {
     const res = await send(app, endpoints.login, { body: { ...CREDENTIALS, password: "wrong-password-123" } });
 
     expect(res.status).toBe(401);
-    expect(errorBodySchema.safeParse(await res.json()).error).toBeUndefined();
+    expect(contractIssues(errorBodySchema, await res.json())).toEqual([]);
   });
 });
