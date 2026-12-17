@@ -2,13 +2,18 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 import { BrowserRouter } from 'react-router';
-import { App } from './App';
 import { QueryProvider } from './api/QueryProvider';
+import { App } from './App';
 import { DisasterRecovery } from './core/components/DisasterRecovery';
 import { I18nProvider } from './i18n/I18nProvider';
-import { startMocking } from './integrations/mockServer';
+const enableMocking = async (): Promise<void> => {
+  if (import.meta.env.PUBLIC_MOCK === 'true') {
+    const { startMocking } = await import('./integrations/mockServer');
+    await startMocking();
+  }
+};
 
-startMocking().then(() => {
+void enableMocking().then(() => {
   const rootEl = document.getElementById('root');
   if (rootEl) {
     const root = ReactDOM.createRoot(rootEl);

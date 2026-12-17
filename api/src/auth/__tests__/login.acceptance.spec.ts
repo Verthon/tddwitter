@@ -131,8 +131,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("POST /login", () => {
-  it("AC-LOGIN-01: returns 200 with the account and sets the access and refresh cookies for correct credentials", async () => {
+describe("Log in", () => {
+  it("AC-LOGIN-01: correct credentials start a session and give back the account", async () => {
     const { app } = setup();
     const account = await register(app);
 
@@ -160,7 +160,7 @@ describe("POST /login", () => {
     });
   });
 
-  it("AC-LOGIN-02: returns 401 without cookies for a wrong password", async () => {
+  it("AC-LOGIN-02: a wrong password is refused and no session starts", async () => {
     const { app } = setup();
     await register(app);
 
@@ -171,7 +171,7 @@ describe("POST /login", () => {
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
-  it("AC-LOGIN-03: returns the same 401 without cookies for an unknown email", async () => {
+  it("AC-LOGIN-03: an unknown email is refused exactly like a wrong password", async () => {
     const { app } = setup();
     await register(app);
 
@@ -182,25 +182,95 @@ describe("POST /login", () => {
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
-  it.each([
-    ["a missing password", { email: EMAIL }],
-    ["a missing email", { password: PASSWORD }],
-    ["a non-string password", { email: EMAIL, password: 123456789012 }],
-    ["an invalid email", { email: "not-an-email", password: PASSWORD }],
-    ["an empty password", { email: EMAIL, password: "" }],
-    ["a password longer than 128 characters", { email: EMAIL, password: "a".repeat(129) }],
-  ])("AC-LOGIN-04: returns 400 without cookies for %s", async (_case, body) => {
+  it("AC-LOGIN-04: a login without a password is refused", async () => {
     const { app } = setup();
     await register(app);
 
-    const res = await postJson(app, "/login", body);
+    const res = await postJson(app, "/login", { email: EMAIL });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: expect.any(String) } });
+    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
-  it("AC-LOGIN-05: returns 400 for a malformed JSON body", async () => {
+  it("AC-LOGIN-04: a login with an empty password is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: EMAIL, password: "" });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: a password that is not text is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: EMAIL, password: 123456789012 });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: a password longer than 128 characters is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: EMAIL, password: "a".repeat(129) });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Password must be at most 128 characters" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: a login without an email is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: a login with an empty email is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: "", password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: an email that is not text is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: 42, password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: a malformed email is refused", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: "not-an-email", password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-05: a body that is not valid JSON is refused", async () => {
     const { app } = setup();
 
     const res = await app.request("/login", {
@@ -214,7 +284,7 @@ describe("POST /login", () => {
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
-  it("AC-LOGIN-06: returns a generic 500 without leaking details when the account lookup throws", async () => {
+  it("AC-LOGIN-06: a storage failure gives a generic error and leaks no details", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
     const failingRepository = {
       ...createInMemoryAccountRepository(),
@@ -232,8 +302,8 @@ describe("POST /login", () => {
   });
 });
 
-describe("GET /me", () => {
-  it("AC-LOGIN-07: returns the logged-in account for a valid access token", async () => {
+describe("Read the current account", () => {
+  it("AC-LOGIN-07: a signed-in user sees their own account", async () => {
     const { app } = setup();
     const account = await register(app);
     const jar = await loginWithJar(app);
@@ -244,7 +314,7 @@ describe("GET /me", () => {
     expect(await res.json()).toStrictEqual({ id: account.id, email: EMAIL });
   });
 
-  it("AC-LOGIN-08: returns 401 without an access token, with a garbage token, or with a token signed by another secret", async () => {
+  it("AC-LOGIN-08: an access token that is missing, garbage or signed with another secret is not accepted", async () => {
     const { app } = setup();
     const account = await register(app);
     const foreignToken = await sign(
@@ -263,7 +333,7 @@ describe("GET /me", () => {
     }
   });
 
-  it("AC-LOGIN-09: returns 401 once the access token is older than 15 minutes", async () => {
+  it("AC-LOGIN-09: an access token stops working after 15 minutes", async () => {
     const { app } = setup();
     await register(app);
     const jar = await loginWithJar(app);
@@ -279,8 +349,8 @@ describe("GET /me", () => {
   });
 });
 
-describe("POST /refresh", () => {
-  it("AC-LOGIN-10: issues new access and refresh cookies for a valid refresh token, and the new access token works", async () => {
+describe("Refresh the session", () => {
+  it("AC-LOGIN-10: a valid refresh token renews the session with new tokens that work", async () => {
     const { app } = setup();
     const account = await register(app);
     const jar = await loginWithJar(app);
@@ -313,7 +383,7 @@ describe("POST /refresh", () => {
     expect(await me.json()).toStrictEqual({ id: account.id, email: EMAIL });
   });
 
-  it("AC-LOGIN-11: reuse of a rotated refresh token returns 401 and revokes that login's current token, but not other logins", async () => {
+  it("AC-LOGIN-11: reusing an old refresh token ends that login but not other logins", async () => {
     const { app } = setup();
     await register(app);
     const stolenSession = await loginWithJar(app);
@@ -335,7 +405,7 @@ describe("POST /refresh", () => {
     expect(otherLogin.status).toBe(204);
   });
 
-  it("AC-LOGIN-12: returns 401 without a refresh token or with an unknown one", async () => {
+  it("AC-LOGIN-12: a missing or unknown refresh token does not renew the session", async () => {
     const { app } = setup();
     await register(app);
 
@@ -349,7 +419,7 @@ describe("POST /refresh", () => {
     }
   });
 
-  it("AC-LOGIN-13: returns 401 once the refresh token is older than 30 days", async () => {
+  it("AC-LOGIN-13: a refresh token stops working after 30 days", async () => {
     const { app } = setup();
     await register(app);
     const jar = await loginWithJar(app);
@@ -361,7 +431,7 @@ describe("POST /refresh", () => {
     expect(await res.json()).toStrictEqual(UNAUTHORIZED);
   });
 
-  it("AC-LOGIN-14: two logins of the same account refresh independently", async () => {
+  it("AC-LOGIN-14: two logins of the same account renew independently", async () => {
     const { app } = setup();
     await register(app);
     const firstSession = await loginWithJar(app);
@@ -378,8 +448,8 @@ describe("POST /refresh", () => {
   });
 });
 
-describe("POST /logout", () => {
-  it("AC-LOGIN-15: clears both cookies and revokes only this login's refresh token", async () => {
+describe("Log out", () => {
+  it("AC-LOGIN-15: logging out ends only this login and clears its cookies", async () => {
     const { app } = setup();
     await register(app);
     const jar = await loginWithJar(app);
@@ -404,7 +474,7 @@ describe("POST /logout", () => {
     expect(otherRefresh.status).toBe(204);
   });
 
-  it("AC-LOGIN-16: succeeds and clears both cookies without a session", async () => {
+  it("AC-LOGIN-16: logging out without a session still clears the cookies", async () => {
     const { app } = setup();
 
     const res = await post(app, "/logout");
@@ -416,10 +486,10 @@ describe("POST /logout", () => {
   });
 });
 
-describe("Password storage", () => {
+describe("Store passwords", () => {
   const PHC_ARGON2ID = /^\$argon2id\$v=19\$m=19456,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/;
 
-  it("AC-LOGIN-17: register stores an Argon2id PHC string with a fresh salt per account", async () => {
+  it("AC-LOGIN-17: each stored password is an Argon2id hash with its own salt", async () => {
     const inner = createInMemoryAccountRepository();
     const storedHashes: string[] = [];
     const recordingRepository: AccountRepository = {
@@ -440,7 +510,7 @@ describe("Password storage", () => {
     expect(storedHashes[0]).not.toBe(storedHashes[1]);
   });
 
-  it("AC-LOGIN-18: accepts passwords up to 128 characters and rejects longer ones at register", async () => {
+  it("AC-LOGIN-18: passwords up to 128 characters work and longer ones are refused at register", async () => {
     const { app } = setup();
     const longest = "p".repeat(128);
 

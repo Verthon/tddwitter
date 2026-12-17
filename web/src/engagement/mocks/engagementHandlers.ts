@@ -1,56 +1,21 @@
-import { HttpResponse, http } from 'msw';
-import { getLikeMetadata, toggleLike } from './fixtures';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { getLikeMetadata, toggleLike } from './likeStore';
 
-export const createEngagementHandlers = (baseUrl: string) => {
-  return [
-    http.get(`${baseUrl}/posts/:postId/like`, ({ params }) => {
-      const { postId } = params;
-      const metadata = getLikeMetadata(postId as string);
+export const createEngagementHandlers = () => [
+  mockEndpoint(endpoints.likeMetadata, ({ params, ok }) =>
+    ok(getLikeMetadata(params.postId)),
+  ),
 
-      return HttpResponse.json(metadata, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }),
+  mockEndpoint(endpoints.like, ({ params, ok, error }) => {
+    const metadata = toggleLike(params.postId);
+    return metadata.isLiked
+      ? ok(metadata)
+      : error(400, 'Post was already liked');
+  }),
 
-    http.post(`${baseUrl}/posts/:postId/like`, ({ params }) => {
-      const { postId } = params;
-      const metadata = toggleLike(postId as string);
-
-      if (!metadata.isLiked) {
-        return HttpResponse.json(
-          { error: 'Post was already liked' },
-          { status: 400 },
-        );
-      }
-
-      return HttpResponse.json(metadata, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }),
-
-    http.delete(`${baseUrl}/posts/:postId/like`, ({ params }) => {
-      const { postId } = params;
-      const metadata = toggleLike(postId as string);
-
-      if (metadata.isLiked) {
-        return HttpResponse.json(
-          { error: 'Post was not liked' },
-          { status: 400 },
-        );
-      }
-
-      return HttpResponse.json(metadata, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }),
-  ];
-};
+  mockEndpoint(endpoints.unlike, ({ params, ok, error }) => {
+    const metadata = toggleLike(params.postId);
+    return metadata.isLiked ? error(400, 'Post was not liked') : ok(metadata);
+  }),
+];

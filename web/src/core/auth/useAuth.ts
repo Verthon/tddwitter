@@ -3,11 +3,6 @@ import { useMemo } from 'react';
 import { authQueries } from './queries/authQueries';
 import type { AuthorizationStatus } from './types';
 
-interface UseAuthReturn {
-  authorizationStatus: AuthorizationStatus;
-  id?: number;
-}
-
 const deriveAuthorizationStatus = (
   isPending: boolean,
   isError: boolean,
@@ -21,7 +16,7 @@ const deriveAuthorizationStatus = (
   return 'unauthenticated';
 };
 
-export const useAuth = (): UseAuthReturn => {
+export const useAuth = () => {
   const { data, isPending, isError, error } = useQuery(authQueries.me());
 
   const authorizationStatus = useMemo(

@@ -1,23 +1,24 @@
 import type { LikeMetadata } from '../types';
+import { buildLikeMetadata } from './builders';
 
-const likeDatabase = new Map<string, LikeMetadata>();
+const likes = new Map<string, LikeMetadata>();
 
 export const getLikeMetadata = (postId: string): LikeMetadata => {
-  if (!likeDatabase.has(postId)) {
-    likeDatabase.set(postId, {
-      isLiked: false,
-      likeCount: Math.floor(Math.random() * 20),
-    });
+  const stored = likes.get(postId);
+  if (stored) {
+    return stored;
   }
-  return likeDatabase.get(postId)!;
+  const created = buildLikeMetadata();
+  likes.set(postId, created);
+  return created;
 };
 
 export const toggleLike = (postId: string): LikeMetadata => {
   const current = getLikeMetadata(postId);
-  const updated: LikeMetadata = {
+  const updated = buildLikeMetadata({
     isLiked: !current.isLiked,
     likeCount: current.isLiked ? current.likeCount - 1 : current.likeCount + 1,
-  };
-  likeDatabase.set(postId, updated);
+  });
+  likes.set(postId, updated);
   return updated;
 };

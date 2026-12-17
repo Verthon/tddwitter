@@ -1,3 +1,4 @@
+import type { LoginRequest } from "@tddwitter/contract/auth";
 import { z } from "zod";
 import { localizedMessage } from "../../i18n/localizedResponse.js";
 import { emailValidationConfig } from "../config/emailPassValidation.js";
@@ -18,6 +19,6 @@ export const loginSchema = z.object({
     .string(loginMessages.passwordRequired.en)
     .min(1, loginMessages.passwordRequired.en)
     .max(passwordValidationConfig.max, loginMessages.passwordMax.en),
-});
+}) satisfies z.ZodType<LoginRequest>;
 
 export type LoginInput = z.infer<typeof loginSchema>;

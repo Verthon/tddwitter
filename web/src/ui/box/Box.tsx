@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, ElementType } from 'react';
+import type { StrictOmit } from 'src/types/utilityTypes';
 
 type PaddingValue = 2 | 4 | 6 | 12;
 type ResponsivePadding =
@@ -16,7 +17,7 @@ type BoxOwnProps<T extends ElementType = 'div'> = {
 };
 
 type BoxProps<T extends ElementType = 'div'> = BoxOwnProps<T> &
-  Omit<ComponentPropsWithoutRef<T>, keyof BoxOwnProps<T> | 'className'>;
+  StrictOmit<ComponentPropsWithoutRef<T>, keyof BoxOwnProps<T> | 'className'>;
 
 const directionMap: Record<FlexDirection, string> = {
   row: 'flex-row',

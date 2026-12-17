@@ -1,16 +1,17 @@
-import { apiBase } from 'src/api/apiBase';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { endpointPath } from '@tddwitter/contract/http';
 import type { LikeMetadata } from '../types';
 
 export const fetchLikeMetadata = async (
   postId: string,
 ): Promise<LikeMetadata> => {
   const url = new URL(
-    `${apiBase}/posts/${postId}/like`,
+    endpointPath(endpoints.likeMetadata.path, { postId }),
     window.location.origin,
   );
 
   const response = await fetch(url.toString(), {
-    method: 'GET',
+    method: endpoints.likeMetadata.method,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -25,12 +26,12 @@ export const fetchLikeMetadata = async (
 
 export const likePost = async (postId: string): Promise<LikeMetadata> => {
   const url = new URL(
-    `${apiBase}/posts/${postId}/like`,
+    endpointPath(endpoints.like.path, { postId }),
     window.location.origin,
   );
 
   const response = await fetch(url.toString(), {
-    method: 'POST',
+    method: endpoints.like.method,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -45,12 +46,12 @@ export const likePost = async (postId: string): Promise<LikeMetadata> => {
 
 export const unlikePost = async (postId: string): Promise<LikeMetadata> => {
   const url = new URL(
-    `${apiBase}/posts/${postId}/like`,
+    endpointPath(endpoints.unlike.path, { postId }),
     window.location.origin,
   );
 
   const response = await fetch(url.toString(), {
-    method: 'DELETE',
+    method: endpoints.unlike.method,
     headers: {
       'Content-Type': 'application/json',
     },

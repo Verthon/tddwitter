@@ -1,10 +1,11 @@
-import { HttpResponse, http } from 'msw';
+import { endpoints } from '@tddwitter/contract/endpoints';
 import { decodeCursor } from 'src/api/utils/cursor';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
 import type { PostDetailResponse, TimelineResponse } from '../types';
 import { timelineMockItems } from './fixtures';
 
-export const createTimelineHandler = (baseUrl: string) => {
-  return http.get(`${baseUrl}/timeline`, ({ request }) => {
+export const createTimelineHandler = () =>
+  mockEndpoint(endpoints.timeline, ({ request, ok }) => {
     const url = new URL(request.url);
     const cursor = url.searchParams.get('cursor');
     const limit = Number(url.searchParams.get('limit')) || 10;
@@ -16,59 +17,38 @@ export const createTimelineHandler = (baseUrl: string) => {
         (item) => item.timestamp < cursorTimestamp,
       );
       if (startIndex === -1) {
-        const response: TimelineResponse = {
+        const empty: TimelineResponse = {
           items: [],
           nextCursor: null,
           hasMore: false,
         };
-        return HttpResponse.json(response);
+        return ok(empty);
       }
     }
 
     const items = timelineMockItems.slice(startIndex, startIndex + limit);
     const hasMore = startIndex + limit < timelineMockItems.length;
-
     const nextCursor =
       hasMore && items.length > 0 ? btoa(items.at(-1)!.timestamp) : null;
 
-    const response: TimelineResponse = {
-      items,
-      nextCursor,
-      hasMore,
-    };
-
-    return HttpResponse.json(response, {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    const page: TimelineResponse = { items, nextCursor, hasMore };
+    return ok(page);
   });
-};
 
-export const createPostDetailHandler = (baseUrl: string) => {
-  return http.get(`${baseUrl}/timeline/:id`, ({ params }) => {
-    const { id } = params;
-
-    const post = timelineMockItems.find((item) => item.id === id);
+export const createPostDetailHandler = () =>
+  mockEndpoint(endpoints.postDetail, ({ params, ok, error }) => {
+    const post = timelineMockItems.find((item) => item.id === params.id);
 
     if (!post) {
-      return HttpResponse.json({ error: 'Post not found' }, { status: 404 });
+      return error(404, 'Post not found');
     }
 
-    const response: PostDetailResponse = {
+    const detail: PostDetailResponse = {
       id: post.id,
       avatar: post.avatar,
       username: post.username,
       content: post.content,
       timestamp: post.timestamp,
     };
-
-    return HttpResponse.json(response, {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    return ok(detail);
   });
-};

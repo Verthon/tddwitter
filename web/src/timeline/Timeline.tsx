@@ -1,4 +1,4 @@
-import { CreatePost } from '../composer/components/CreatePost';
+import { CreatePost } from '../composer/public/CreatePost';
 import { SignedIn } from '../core/auth/components/SignedIn';
 import { ScrollToTopButton } from '../core/scroll/components/ScrollToTopButton';
 import { Shell } from '../core/shell/Shell';

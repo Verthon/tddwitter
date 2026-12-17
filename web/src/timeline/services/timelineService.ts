@@ -1,4 +1,5 @@
-import { apiBase } from 'src/api/apiBase';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { endpointPath } from '@tddwitter/contract/http';
 import type {
   PostDetailResponse,
   TimelineParams,
@@ -8,7 +9,7 @@ import type {
 export const fetchTimeline = async (
   params: TimelineParams = {},
 ): Promise<TimelineResponse> => {
-  const url = new URL(`${apiBase}/timeline`, window.location.origin);
+  const url = new URL(endpoints.timeline.path, window.location.origin);
 
   if (params.cursor) {
     url.searchParams.append('cursor', params.cursor);
@@ -19,7 +20,7 @@ export const fetchTimeline = async (
   }
 
   const response = await fetch(url.toString(), {
-    method: 'GET',
+    method: endpoints.timeline.method,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -35,10 +36,13 @@ export const fetchTimeline = async (
 export const fetchPostById = async (
   id: string,
 ): Promise<PostDetailResponse> => {
-  const url = new URL(`${apiBase}/timeline/${id}`, window.location.origin);
+  const url = new URL(
+    endpointPath(endpoints.postDetail.path, { id }),
+    window.location.origin,
+  );
 
   const response = await fetch(url.toString(), {
-    method: 'GET',
+    method: endpoints.postDetail.method,
     headers: {
       'Content-Type': 'application/json',
     },

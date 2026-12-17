@@ -1,13 +1,13 @@
-import { apiBase } from 'src/api/apiBase';
+import { endpoints } from '@tddwitter/contract/endpoints';
 import type { CreatePostRequest, CreatePostResponse } from '../types';
 
 export const createPost = async (
   data: CreatePostRequest,
 ): Promise<CreatePostResponse> => {
-  const url = new URL(`${apiBase}/posts`, window.location.origin);
+  const url = new URL(endpoints.createPost.path, window.location.origin);
 
   const response = await fetch(url.toString(), {
-    method: 'POST',
+    method: endpoints.createPost.method,
     headers: {
       'Content-Type': 'application/json',
     },

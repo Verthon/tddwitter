@@ -4,13 +4,12 @@ import { useTranslation } from 'src/i18n/useTranslation';
 import { routesConfig } from 'src/routing/routesConfig';
 import { Avatar } from 'src/ui/avatar/Avatar';
 import { Text } from 'src/ui/text/Text';
+import type { TimelineItem as TimelineItemModel } from '../types';
 
-interface TimelineItemProps {
-  id: string;
-  avatar: string;
-  username: string;
-  content: string;
-}
+type TimelineItemProps = Pick<
+  TimelineItemModel,
+  'id' | 'avatar' | 'username' | 'content'
+>;
 
 export const TimelineItem = ({
   id,

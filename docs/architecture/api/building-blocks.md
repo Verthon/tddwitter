@@ -10,6 +10,8 @@ Layout: `api/src/<feature>/` holds one vertical slice. Folders inside it: `<useC
 | An HTTP endpoint | [route.md](route.md) | `createXRoutes(deps)`, maps failures to status codes |
 | Pure domain logic | `api/src/timeline/model/` | plain functions, no I/O |
 
-Wiring happens only in `api/src/index.ts` (composition root). Imports use the `@/` alias and `.js` extensions.
+Wiring happens only in `api/src/index.ts` (composition root); `api/src/app.ts` (`createApp(deps)`) mounts the routes, so tests build the same app. Imports use the `@/` alias and `.js` extensions.
+
+Endpoint shapes live in `@tddwitter/contract` (root `contract/`, D-005): one Zod schema per request and response, and the endpoint list. A new endpoint goes into the list first; `api/src/contract/__tests__/contract.acceptance.spec.ts` fails until every endpoint not marked `mockFirst` is mounted.
 
 Hono how-tos (cookies, JWT, middleware, testing): use the `hono-api` skill.

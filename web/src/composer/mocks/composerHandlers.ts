@@ -1,24 +1,19 @@
-import { HttpResponse, http } from 'msw';
+import { endpoints } from '@tddwitter/contract/endpoints';
 import { dateService } from 'src/core/services/dateService';
-import type { CreatePostRequest, CreatePostResponse } from '../types';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import type { CreatePostRequest } from '../types';
+import { buildCreatedPost } from './builders';
 
-export const createComposerHandler = (baseUrl: string) => {
-  return http.post(`${baseUrl}/posts`, async ({ request }) => {
+export const createComposerHandler = () =>
+  mockEndpoint(endpoints.createPost, async ({ request, ok }) => {
     const body = (await request.json()) as CreatePostRequest;
 
-    const response: CreatePostResponse = {
-      id: crypto.randomUUID(),
-      content: body.content,
-      timestamp: dateService.toISOString(),
-      username: 'currentUser',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=currentUser',
-    };
-
-    return HttpResponse.json(response, {
-      status: 201,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    return ok(
+      buildCreatedPost({
+        id: crypto.randomUUID(),
+        content: body.content,
+        timestamp: dateService.toISOString(),
+      }),
+      201,
+    );
   });
-};

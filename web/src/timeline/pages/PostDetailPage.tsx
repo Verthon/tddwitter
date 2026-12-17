@@ -19,9 +19,9 @@ export const PostDetailPage = () => {
 
   const handleBack = () => {
     if (location.key === 'default') {
-      navigate(routesConfig.home);
+      void navigate(routesConfig.home);
     } else {
-      navigate(-1);
+      void navigate(-1);
     }
   };
 

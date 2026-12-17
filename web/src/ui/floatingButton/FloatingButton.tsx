@@ -1,5 +1,6 @@
 import { Button as BaseButton } from '@base-ui/react/button';
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
+import type { StrictOmit } from 'src/types/utilityTypes';
 
 type FloatingButtonOwnProps<Component extends ElementType> = {
   children: ReactNode;
@@ -10,7 +11,7 @@ type FloatingButtonOwnProps<Component extends ElementType> = {
 
 type FloatingButtonProps<Component extends ElementType = 'button'> =
   FloatingButtonOwnProps<Component> &
-    Omit<
+    StrictOmit<
       ComponentPropsWithoutRef<Component>,
       keyof FloatingButtonOwnProps<Component> | 'className'
     >;

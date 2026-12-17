@@ -1,0 +1,16 @@
+[
+  {
+    "type": "dependency",
+    "from": "src/timeline/Timeline.browser.spec.tsx",
+    "to": "src/engagement/i18n/en.json",
+    "unresolvedTo": "src/engagement/i18n/en.json",
+    "dependencyTypes": [
+      "undetermined",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "slice-through-public"
+    }
+  }
+]

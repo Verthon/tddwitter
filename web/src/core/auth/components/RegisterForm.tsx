@@ -61,7 +61,6 @@ export const RegisterForm = () => {
     }
 
     register({
-      username: result.data.username,
       email: result.data.email,
       password: result.data.password,
     });
@@ -72,7 +71,7 @@ export const RegisterForm = () => {
   };
 
   const handleSignInClick = () => {
-    navigate('/login');
+    void navigate('/login');
   };
 
   return (
@@ -80,10 +79,11 @@ export const RegisterForm = () => {
       className="w-full max-w-md space-y-6"
       errors={errors}
       validationMode="onBlur"
-      onFormSubmit={async (formValues) => {
-        const response = await submitForm(formValues);
-        console.log('response.errors', response.errors);
-        setErrors(response.errors);
+      onFormSubmit={(formValues) => {
+        void submitForm(formValues).then((response) => {
+          console.log('response.errors', response.errors);
+          setErrors(response.errors);
+        });
       }}
     >
       <Field.Root name="username">
