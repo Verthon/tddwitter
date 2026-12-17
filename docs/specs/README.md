@@ -36,3 +36,4 @@ Type shapes and status codes allowed. No file paths.
 - web: `web/src/<feature>/__tests__/<feature>.acceptance.browser.spec.tsx`
 - Every test name starts with its AC ID: `it("AC-LOGIN-01: …")`.
 - `scripts/check-traceability.mjs` (in `pnpm check`) enforces this both ways: every AC of a `locked` or `done` spec has a locked test named after it, and every AC ID in an acceptance test exists in a spec. `draft` specs are exempt.
+- No `.each` in acceptance tests: one named `it()` per case, so a reviewer reads each case and a failure names it. The same check enforces it.

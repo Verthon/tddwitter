@@ -7,6 +7,7 @@ const LOCKS_PATH = join(SPECS_DIR, "locks.json");
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", ".turbo"]);
 const AC_LINE = /^- (AC-[A-Z0-9]+-\d+)\b/;
 const AC_IN_TEST = /["'`](AC-[A-Z0-9]+-\d+):/g;
+const EACH = /\b(?:it|test|describe)(?:\.\w+)*\.each\b/;
 const STATUS = /^Status:\s*(draft|locked|done)\s*$/m;
 
 const walk = (dir) =>
@@ -62,6 +63,9 @@ for (const path of testFiles) {
   for (const [, id] of text.matchAll(AC_IN_TEST)) {
     if (!allIds.has(id)) errors.push(`${relative(root, path)}: ${id} is not defined in any spec`);
   }
+  text.split("\n").forEach((line, i) => {
+    if (EACH.test(line)) errors.push(`${relative(root, path)}:${i + 1}: no .each in acceptance tests, write one named it() per case`);
+  });
 }
 
 if (errors.length > 0) {

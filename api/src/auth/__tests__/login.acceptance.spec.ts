@@ -182,21 +182,91 @@ describe("POST /login", () => {
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
-  it.each([
-    ["a missing password", { email: EMAIL }],
-    ["a missing email", { password: PASSWORD }],
-    ["a non-string password", { email: EMAIL, password: 123456789012 }],
-    ["an invalid email", { email: "not-an-email", password: PASSWORD }],
-    ["an empty password", { email: EMAIL, password: "" }],
-    ["a password longer than 128 characters", { email: EMAIL, password: "a".repeat(129) }],
-  ])("AC-LOGIN-04: returns 400 without cookies for %s", async (_case, body) => {
+  it("AC-LOGIN-04: returns 400 'Password is required' without cookies for a missing password", async () => {
     const { app } = setup();
     await register(app);
 
-    const res = await postJson(app, "/login", body);
+    const res = await postJson(app, "/login", { email: EMAIL });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: expect.any(String) } });
+    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Password is required' without cookies for an empty password", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: EMAIL, password: "" });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Password is required' without cookies for a non-string password", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: EMAIL, password: 123456789012 });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Password must be at most 128 characters' without cookies for a password longer than 128 characters", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: EMAIL, password: "a".repeat(129) });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Password must be at most 128 characters" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Invalid email format' without cookies for a missing email", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Invalid email format' without cookies for an empty email", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: "", password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Invalid email format' without cookies for a non-string email", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: 42, password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
+
+  it("AC-LOGIN-04: returns 400 'Invalid email format' without cookies for an invalid email", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await postJson(app, "/login", { email: "not-an-email", password: PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
