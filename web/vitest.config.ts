@@ -18,6 +18,7 @@ export default defineConfig({
       },
       {
         envPrefix: ['VITE_', 'PUBLIC_'],
+        publicDir: 'public-mock',
         test: {
           include: ['**/*.browser.spec.{ts,tsx}'],
           name: 'browser',

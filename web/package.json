@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "rsbuild build",
+    "build": "rsbuild build && pnpm check:dist",
+    "check:dist": "node scripts/check-dist.mjs",
     "build:analyze": "RSDOCTOR=true rsbuild build",
     "dev": "rsbuild dev --open",
     "dev:mock": "PUBLIC_MOCK=true rsbuild dev --open",
@@ -23,6 +24,7 @@
     "@base-ui/react": "1.0.0",
     "@heroicons/react": "2.2.0",
     "@tanstack/react-query": "5.90.2",
+    "@tddwitter/contract": "workspace:*",
     "@tddwitter/contract": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1",
@@ -54,7 +56,7 @@
   },
   "msw": {
     "workerDirectory": [
-      "public"
+      "public-mock"
     ]
   }
 }

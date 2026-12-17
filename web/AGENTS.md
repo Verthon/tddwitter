@@ -9,6 +9,7 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 
 - Services take method and path from `endpoints` (`@tddwitter/contract/endpoints`, path parameters through `endpointPath`), parse the body with the endpoint's `response` schema and return the api type.
 - Map api types to web or UI shapes in `select` on the `queryOptions`, never in a service.
+- App code never imports `mocks/`, `mockServer` or `msw` (lint). `src/index.tsx` loads the mock entry with a dynamic import behind `PUBLIC_MOCK`, which the build forces to `false`; `pnpm build` runs `check:dist` and fails if mock code reaches `dist`. The worker script lives in `public-mock/`, served in dev and tests, never copied on build.
 - A new endpoint goes into `contract/src/endpoints.ts` first, with `mockFirst: true` until the api serves it in the contract shape.
 
 ## Stack

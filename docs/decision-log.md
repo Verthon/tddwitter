@@ -128,3 +128,13 @@ Leave out `Not verified` and `Supersedes` when empty.
 - Overturn if: A consumer appears that cannot compile TypeScript from `node_modules`, or the package grows enough that compiling it twice slows `pnpm check`.
 - Learn: With `injectWorkspacePackages: true` the package was still linked into `api/node_modules` and `web/node_modules` (a symlink, not a copy), so edits show up without a reinstall. `pnpm deploy` copies it into the image.
 - Not verified: The bundle numbers come from one build each, not compared with the build before F1.
+
+## D-011. Keep mocks out of the web build by build config, not by env files
+- Date: 2026-12-17
+- Decided by: agent, while moving MSW behind a dynamic import and the `mockEndpoint` factory. Not yet reviewed by the maintainer.
+- What: `rsbuild build` defines `import.meta.env.PUBLIC_MOCK` as `"false"` whatever the env says. `src/index.tsx` imports the mock entry inside `if (PUBLIC_MOCK === 'true') { … }`, not after an early return. The MSW worker script moved to `web/public-mock/` (`msw.workerDirectory`), which rsbuild serves in dev with `copyOnBuild: false` and vitest serves as its `publicDir`. `pnpm build` runs `check:dist`, so CI, the Dockerfile and local builds all run it. A contract break in a mock is thrown in the handler and rethrown in `afterEach`.
+- Why: `web/.env.example` and `.env.local` set `PUBLIC_MOCK=true`, and rsbuild loads `.env.local` on build, so a local build inlined `"true"` and shipped the mocks. With the early-return shape from the MSW docs, rspack still emitted the mock chunk (setupWorker, fixtures) into `dist`, unloaded but shipped; only a constant `if` branch drops it. MSW turns a resolver exception into a 500 response, which a test expecting an error state would pass on, so the violation is collected and rethrown. The web bundle went from 688 kB to 451 kB.
+- Rejected: Excluding only `mockServiceWorker.js` from `public/`, because rsbuild copies the public folder whole with no filter. `copyOnBuild: false` on `public/`, because real static assets would then stop shipping. A separate CI step for `check:dist`, because chaining it into `build` also covers the Docker image.
+- Overturn if: A deliberate mock build is needed (a demo deploy). It then needs its own build mode and must not go through the production image.
+- Learn: Guarding a dynamic import with an env check is not enough: the bundler emits the chunk unless the branch is constant and the import sits inside it. Check the output, not the source.
+- Not verified: `dev:mock` was checked only by fetching `/mockServiceWorker.js` from the dev server, not by opening the app in a browser.
