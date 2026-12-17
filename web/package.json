@@ -16,7 +16,8 @@
     "type-check": "tsc --noEmit",
     "lint:fix": "oxlint --fix && oxfmt",
     "test:unit": "vitest run --project unit",
-    "check": "pnpm lint && pnpm type-check && CI=true vitest run"
+    "check": "pnpm lint && pnpm format:check && pnpm type-check && CI=true vitest run",
+    "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@base-ui/react": "1.0.0",

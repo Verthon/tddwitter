@@ -20,11 +20,8 @@ export type MessageKey = keyof typeof allMessages;
 type MessageContent<K extends MessageKey> = (typeof allMessages)[K];
 
 // Helper type to check if values are required
-type ValuesRequired<K extends MessageKey> = MessageValues<
-  MessageContent<K>
-> extends Record<string, never>
-  ? false
-  : true;
+type ValuesRequired<K extends MessageKey> =
+  MessageValues<MessageContent<K>> extends Record<string, never> ? false : true;
 
 // Overloaded function signatures for better DX
 interface TranslateFn {

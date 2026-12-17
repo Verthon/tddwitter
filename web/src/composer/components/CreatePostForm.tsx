@@ -2,8 +2,8 @@ import { Field } from '@base-ui/react/field';
 import { Form } from '@base-ui/react/form';
 import { useId, useState } from 'react';
 import { useTranslation } from 'src/i18n/useTranslation';
-import { Button } from '../../ui/Button/Button';
 import { Box } from '../../ui/box/Box';
+import { Button } from '../../ui/Button/Button';
 import { Heading } from '../../ui/heading/Heading';
 import { useCreatePost } from '../hooks/useCreatePost';
 
