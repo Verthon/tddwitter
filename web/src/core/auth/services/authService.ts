@@ -1,17 +1,16 @@
-import { apiBase } from 'src/api/apiBase';
 import type {
-  LoginPayload,
+  LoginRequest,
   LoginResponse,
   MeResponse,
-  RegisterPayload,
-  UserResponse,
-} from '../types';
-
-const apiUrl = `${apiBase}/auth`;
+  RegisterRequest,
+  RegisterResponse,
+} from '@tddwitter/contract/auth';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import type { UserResponse } from '../types';
 
 export const fetchMe = async (): Promise<MeResponse> => {
-  const response = await fetch(`${apiUrl}/me`, {
-    method: 'GET',
+  const response = await fetch(endpoints.me.path, {
+    method: endpoints.me.method,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -25,12 +24,12 @@ export const fetchMe = async (): Promise<MeResponse> => {
     throw new Error(`Failed to fetch auth status: ${response.statusText}`);
   }
 
-  return response.json();
+  return endpoints.me.response.parse(await response.json());
 };
 
 export const fetchUser = async (): Promise<UserResponse> => {
-  const response = await fetch(`${apiUrl}/user`, {
-    method: 'GET',
+  const response = await fetch(endpoints.currentUser.path, {
+    method: endpoints.currentUser.method,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -45,10 +44,10 @@ export const fetchUser = async (): Promise<UserResponse> => {
 };
 
 export const register = async (
-  data: RegisterPayload,
-): Promise<UserResponse> => {
-  const response = await fetch(`${apiUrl}/register`, {
-    method: 'POST',
+  data: RegisterRequest,
+): Promise<RegisterResponse> => {
+  const response = await fetch(endpoints.register.path, {
+    method: endpoints.register.method,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -60,14 +59,14 @@ export const register = async (
     throw new Error(`Failed to register: ${response.statusText}`);
   }
 
-  return response.json();
+  return endpoints.register.response.parse(await response.json());
 };
 
 export const INVALID_CREDENTIALS = 'InvalidCredentials';
 
-export const login = async (data: LoginPayload): Promise<LoginResponse> => {
-  const response = await fetch(`${apiUrl}/login`, {
-    method: 'POST',
+export const login = async (data: LoginRequest): Promise<LoginResponse> => {
+  const response = await fetch(endpoints.login.path, {
+    method: endpoints.login.method,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -82,5 +81,5 @@ export const login = async (data: LoginPayload): Promise<LoginResponse> => {
     throw new Error(`Failed to login: ${response.statusText}`);
   }
 
-  return response.json();
+  return endpoints.login.response.parse(await response.json());
 };

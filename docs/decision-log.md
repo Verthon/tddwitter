@@ -118,3 +118,13 @@ Leave out `Not verified` and `Supersedes` when empty.
 - Learn: D-008's reason for rejecting `date_trunc` was wrong and came from memory: only the 2-argument form is not immutable, and `date_trunc('milliseconds', created_at, 'UTC')` can be indexed. Passing `...process.env` to a child process also passes every variable you did not think about, and tools disagree on which variable wins.
 - Not verified: The `date_trunc` form comes from research that was not run or reviewed (`~/Projects/advisors/databases/research/overview.md`).
 - Supersedes: D-008. Corrects the reason in D-007.
+
+## D-010. Ship the contract package as TypeScript source on zod/mini
+- Date: 2026-12-17
+- Decided by: agent, while building F1 (D-005). Not yet reviewed by the maintainer.
+- What: `@tddwitter/contract` (`contract/`) has no build step: its `exports` point at `src/*.ts`, and api (tsx, vitest, tsc) and web (rsbuild, vitest, tsc) compile it as their own source. Schemas use `zod/mini`. Paths in the endpoint list are full same-origin paths (`/api/auth/login`). The api routes are mounted in `createApp` (`api/src/app.ts`), so the contract spec checks the same app that `index.ts` serves. Both Dockerfiles copy `contract/` and install with `--filter <app>...`.
+- Why: A build step means a stale `dist` whenever someone forgets to rebuild, and both consumers already compile TypeScript. `pnpm deploy` copies the package into the api image, and tsx compiles it there. `zod/mini` keeps the web bundle smaller than classic `zod` (688 kB against 782 kB total in one local build) and still has `parse` and `safeParse` for the api. Full paths are what the browser requests and what Hono lists in `app.routes`, so neither side has to join a prefix.
+- Rejected: A built package with `.d.ts`, for the stale-build reason. Classic `zod` in the contract, for the bundle size. Paths relative to `/api`, because every caller would join the prefix again.
+- Overturn if: A consumer appears that cannot compile TypeScript from `node_modules`, or the package grows enough that compiling it twice slows `pnpm check`.
+- Learn: With `injectWorkspacePackages: true` the package was still linked into `api/node_modules` and `web/node_modules` (a symlink, not a copy), so edits show up without a reinstall. `pnpm deploy` copies it into the image.
+- Not verified: The bundle numbers come from one build each, not compared with the build before F1.

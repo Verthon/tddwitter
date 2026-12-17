@@ -1,3 +1,4 @@
+import { endpoints } from "@tddwitter/contract/endpoints";
 import { describe, it, expect, vi } from "vitest";
 import { createAuthRoutes } from "../route.js";
 import { createRegisterService } from "../../register/registerService.js";
@@ -31,7 +32,7 @@ describe("POST /register", () => {
 
     expect(res.status).toBe(201);
     const json = await res.json();
-    expect(json).toStrictEqual({ id: 1, email: "user@example.com" });
+    expect(endpoints.register.response.parse(json)).toStrictEqual({ id: 1, email: "user@example.com" });
   });
 
   it("returns 409 when email already exists", async () => {

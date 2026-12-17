@@ -6,8 +6,9 @@ WORKDIR /repo
 FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch
+COPY contract ./contract
 COPY web ./web
-RUN pnpm install --offline --frozen-lockfile --filter web
+RUN pnpm install --offline --frozen-lockfile --filter web...
 RUN pnpm --filter web build
 
 FROM nginx:1.29-alpine AS runtime

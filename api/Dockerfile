@@ -6,8 +6,9 @@ WORKDIR /repo
 FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch
+COPY contract ./contract
 COPY api ./api
-RUN pnpm install --offline --frozen-lockfile --filter api
+RUN pnpm install --offline --frozen-lockfile --filter api...
 RUN pnpm deploy --filter api /out
 
 FROM node:26.12.1-alpine AS runtime

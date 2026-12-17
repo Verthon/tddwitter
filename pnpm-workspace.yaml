@@ -1,6 +1,7 @@
 packages:
   - 'web'
   - 'api'
+  - 'contract'
 
 allowBuilds:
   '@tailwindcss/oxide': true

@@ -61,7 +61,6 @@ export const RegisterForm = () => {
     }
 
     register({
-      username: result.data.username,
       email: result.data.email,
       password: result.data.password,
     });

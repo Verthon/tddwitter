@@ -1,7 +1,15 @@
 # Twitter clone
 
 The application should look similar and behave similarly to the regular twitter.
-Services call the API on relative same-origin paths under `apiBase` (`/api`, `src/api/apiBase.ts`); rsbuild dev proxies `/api` to the api, nginx does it in docker compose. MSW mocks back the tests and `pnpm dev:mock`.
+Services call the API on relative same-origin paths (`/api/...`); rsbuild dev proxies `/api` to the api, nginx does it in docker compose. MSW mocks back the tests and `pnpm dev:mock`.
+
+### Api contract
+
+Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `docs/specs/api-contract.md`).
+
+- Services take method and path from `endpoints` (`@tddwitter/contract/endpoints`, path parameters through `endpointPath`), parse the body with the endpoint's `response` schema and return the api type.
+- Map api types to web or UI shapes in `select` on the `queryOptions`, never in a service.
+- A new endpoint goes into `contract/src/endpoints.ts` first, with `mockFirst: true` until the api serves it in the contract shape.
 
 ## Stack
 

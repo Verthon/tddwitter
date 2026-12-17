@@ -1,3 +1,4 @@
+import type { RegisterRequest } from "@tddwitter/contract/auth";
 import { z } from "zod";
 import { localizedMessage } from "../../i18n/localizedResponse.js";
 import { emailValidationConfig } from "../config/emailPassValidation.js";
@@ -18,6 +19,6 @@ export const registerSchema = z.object({
     .string()
     .min(passwordValidationConfig.min, registerMessages.passwordMin.en)
     .max(passwordValidationConfig.max, registerMessages.passwordMax.en),
-});
+}) satisfies z.ZodType<RegisterRequest>;
 
 export type RegisterInput = z.infer<typeof registerSchema>;
