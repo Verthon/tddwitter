@@ -6,13 +6,16 @@ const SPECS_DIR = join(root, "docs/specs");
 const LOCKS_PATH = join(SPECS_DIR, "locks.json");
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", ".turbo"]);
 const AC_LINE = /^- (AC-[A-Z0-9]+-\d+)\b/;
-const AC_IN_TEST = /["'`](AC-[A-Z0-9]+-\d+):/g;
+const AC_PREFIX = /^(AC-[A-Z0-9]+-\d+):/;
 const EACH = /\b(?:it|test|describe)(?:\.\w+)*\.each\b/;
 const TEST_TITLE = /^\s*(?:it|test)(?:\.\w+)*\(\s*(["'`])(.*?)\1/;
 const DESCRIBE_TITLE = /^\s*describe(?:\.\w+)*\(\s*(["'`])(.*?)\1/;
 const TECHNICAL =
   /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:^|\s)\/\w|\b(?:200|201|204|301|302|303|304|307|308|400|401|403|404|405|409|410|422|429|500|502|503|504)\b|\breturns?\b/;
 const STATUS = /^Status:\s*(draft|locked|done)\s*$/m;
+
+const testIds = (text) =>
+  text.split("\n").flatMap((line) => line.match(TEST_TITLE)?.[2].match(AC_PREFIX)?.[1] ?? []);
 
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -53,9 +56,7 @@ for (const name of specFiles) {
     errors.push(`${key}: Status ${status} but no locked test files in locks.json`);
     continue;
   }
-  const tested = new Set(
-    lockedFiles.flatMap((file) => [...readFileSync(join(root, file), "utf-8").matchAll(AC_IN_TEST)].map((m) => m[1])),
-  );
+  const tested = new Set(lockedFiles.flatMap((file) => testIds(readFileSync(join(root, file), "utf-8"))));
   for (const id of seen) {
     if (!tested.has(id)) errors.push(`${key}: ${id} has no test in its locked files`);
   }
@@ -67,13 +68,14 @@ for (const [key, { ids }] of specAcs) for (const id of ids) allIds.set(id, key);
 const testFiles = walk(root).filter((path) => /\.acceptance\.(?:[^/]+\.)?spec\.(?:ts|tsx|js|mjs)$/.test(path));
 for (const path of testFiles) {
   const text = readFileSync(path, "utf-8");
-  for (const [, id] of text.matchAll(AC_IN_TEST)) {
+  for (const id of testIds(text)) {
     if (!allIds.has(id)) errors.push(`${relative(root, path)}: ${id} is not defined in any spec`);
   }
   text.split("\n").forEach((line, i) => {
     const at = `${relative(root, path)}:${i + 1}`;
     if (EACH.test(line)) errors.push(`${at}: no .each in acceptance tests, write one named it() per case`);
     const title = line.match(TEST_TITLE)?.[2];
+    if (title !== undefined && !AC_PREFIX.test(title)) errors.push(`${at}: test name "${title}" must start with its AC ID`);
     if (title && TECHNICAL.test(title)) {
       errors.push(`${at}: test name "${title}" names HTTP details; state the behaviour, keep verb, path and status in the assertions`);
     }
