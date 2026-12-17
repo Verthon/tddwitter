@@ -95,7 +95,7 @@ export const TimelineList = () => {
       (entries) => {
         const latest = entries.at(-1);
         if (latest?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
+          void fetchNextPage();
         }
       },
       { threshold: 1 },
@@ -149,7 +149,11 @@ export const TimelineList = () => {
         {isFetchingNextPage && <LoadingMoreIndicator />}
 
         {hasNextPage && !isFetchingNextPage && (
-          <LoadMoreButton onClick={() => fetchNextPage()} />
+          <LoadMoreButton
+            onClick={() => {
+              void fetchNextPage();
+            }}
+          />
         )}
 
         <div ref={observerRef} className="h-px" aria-hidden="true" />

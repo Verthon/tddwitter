@@ -50,7 +50,7 @@ export const LoginForm = () => {
   };
 
   const handleCreateAccountClick = () => {
-    navigate('/signup');
+    void navigate('/signup');
   };
 
   return (
@@ -58,9 +58,10 @@ export const LoginForm = () => {
       className="w-full max-w-md space-y-6"
       errors={errors}
       validationMode="onBlur"
-      onFormSubmit={async (formValues) => {
-        const response = await submitForm(formValues);
-        setErrors(response.errors);
+      onFormSubmit={(formValues) => {
+        void submitForm(formValues).then((response) => {
+          setErrors(response.errors);
+        });
       }}
     >
       <Field.Root name="email">

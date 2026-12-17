@@ -8,7 +8,7 @@ export const useRegister = () => {
   const { mutate, isPending, isError } = useMutation({
     ...authMutations.register(),
     onSuccess: () => {
-      navigate('/');
+      void navigate('/');
     },
     onError: (error) => {
       console.error('Registration error:', error);

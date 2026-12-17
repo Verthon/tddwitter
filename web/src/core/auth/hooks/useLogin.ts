@@ -18,7 +18,7 @@ export const useLogin = () => {
       await queryClient.invalidateQueries({
         queryKey: authQueries.me().queryKey,
       });
-      navigate('/');
+      void navigate('/');
     },
   });
 

@@ -8,7 +8,7 @@ import { DisasterRecovery } from './core/components/DisasterRecovery';
 import { I18nProvider } from './i18n/I18nProvider';
 import { startMocking } from './integrations/mockServer';
 
-startMocking().then(() => {
+void startMocking().then(() => {
   const rootEl = document.getElementById('root');
   if (rootEl) {
     const root = ReactDOM.createRoot(rootEl);

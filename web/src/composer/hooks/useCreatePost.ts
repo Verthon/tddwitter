@@ -9,7 +9,7 @@ export const useCreatePost = () => {
   return useMutation({
     ...composerMutations.createPost(),
     onSuccess: () => {
-      navigate(routesConfig.home);
+      void navigate(routesConfig.home);
     },
   });
 };
