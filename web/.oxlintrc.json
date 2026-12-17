@@ -185,8 +185,7 @@
       {
         "types": {
           "Omit": {
-            "message": "Built-in Omit accepts keys that are not in the type (TypeScript #30825). Use StrictOmit from src/types/utilityTypes. See the type-flow skill, rule 5.",
-            "fixWith": "StrictOmit"
+            "message": "Built-in Omit accepts keys that are not in the type (TypeScript #30825). Use StrictOmit from src/types/utilityTypes. See the type-flow skill, rule 5."
           }
         }
       }
