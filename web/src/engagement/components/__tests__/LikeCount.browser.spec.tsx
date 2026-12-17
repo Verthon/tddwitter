@@ -1,21 +1,17 @@
-import { HttpResponse } from 'msw';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { worker } from 'src/integrations/mockServer';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { mockEngagementResponse } from '../../mocks/mockEngagementResponse';
+import { buildLikeMetadata } from '../../mocks/builders';
 import { LikeCount } from '../LikeCount';
 
 describe('LikeCount', () => {
   it('displays like count with proper formatting', async () => {
-    mockEngagementResponse(
-      'get',
-      '/posts/test-post-1/like',
-      HttpResponse.json(
-        { isLiked: false, likeCount: 1230 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    worker.use(
+      mockEndpoint(endpoints.likeMetadata, ({ ok }) =>
+        ok(buildLikeMetadata({ likeCount: 1230 })),
       ),
     );
 
@@ -25,15 +21,9 @@ describe('LikeCount', () => {
   });
 
   it('displays zero likes correctly', async () => {
-    mockEngagementResponse(
-      'get',
-      '/posts/test-post-2/like',
-      HttpResponse.json(
-        { isLiked: false, likeCount: 0 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    worker.use(
+      mockEndpoint(endpoints.likeMetadata, ({ ok }) =>
+        ok(buildLikeMetadata({ likeCount: 0 })),
       ),
     );
 
@@ -43,15 +33,9 @@ describe('LikeCount', () => {
   });
 
   it('displays single like correctly', async () => {
-    mockEngagementResponse(
-      'get',
-      '/posts/test-post-3/like',
-      HttpResponse.json(
-        { isLiked: true, likeCount: 1 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    worker.use(
+      mockEndpoint(endpoints.likeMetadata, ({ ok }) =>
+        ok(buildLikeMetadata({ isLiked: true, likeCount: 1 })),
       ),
     );
 

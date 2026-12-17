@@ -10,7 +10,10 @@
     "vitest",
     "jest"
   ],
-  "ignorePatterns": ["public/mockServiceWorker.js", "dist"],
+  "ignorePatterns": [
+    "public-mock/mockServiceWorker.js",
+    "dist"
+  ],
   "rules": {
     "array-callback-return": "error",
     "constructor-super": "error",
@@ -204,13 +207,151 @@
     "use-isnan": "error",
     "valid-typeof": "error",
     "vitest/no-duplicate-hooks": "error",
-    "vitest/no-focused-tests": "warn"
+    "vitest/no-focused-tests": "warn",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "msw",
+            "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+          },
+          {
+            "name": "msw/browser",
+            "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+          }
+        ],
+        "patterns": [
+          {
+            "group": [
+              "**/mocks/**",
+              "**/mocks/*",
+              "./mocks/*",
+              "../mocks/*"
+            ],
+            "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+          },
+          {
+            "group": [
+              "**/integrations/mockServer",
+              "**/integrations/mockEndpoint",
+              "./mockServer",
+              "./mockEndpoint"
+            ],
+            "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
-      "files": ["src/ui/Button/Button.tsx", "src/ui/IconButton/IconButton.tsx"],
+      "files": [
+        "src/ui/Button/Button.tsx",
+        "src/ui/IconButton/IconButton.tsx"
+      ],
       "rules": {
         "react/button-has-type": "off"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.spec.ts",
+        "src/**/*.spec.tsx",
+        "src/test/**",
+        "src/**/mocks/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "msw",
+                "importNames": [
+                  "http",
+                  "HttpResponse"
+                ],
+                "message": "Write handlers with mockEndpoint from src/integrations/mockEndpoint, so the contract types and checks every mock."
+              },
+              {
+                "name": "msw/browser",
+                "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/integrations/mockServer.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "msw",
+                "importNames": [
+                  "http",
+                  "HttpResponse"
+                ],
+                "message": "Write handlers with mockEndpoint from src/integrations/mockEndpoint, so the contract types and checks every mock."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/index.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "msw",
+                "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+              },
+              {
+                "name": "msw/browser",
+                "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "**/mocks/**",
+                  "**/mocks/*",
+                  "./mocks/*",
+                  "../mocks/*"
+                ],
+                "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+              },
+              {
+                "group": [
+                  "**/integrations/mockEndpoint",
+                  "./integrations/mockEndpoint"
+                ],
+                "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/integrations/mockEndpoint.ts",
+        "src/core/auth/__tests__/login.acceptance.browser.spec.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     }
   ]

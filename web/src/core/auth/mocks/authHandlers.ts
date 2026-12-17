@@ -1,35 +1,19 @@
-import { HttpResponse, http } from 'msw';
-import { mockMeResponse, mockUserResponse } from './fixtures';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { buildAccount, buildUser } from './builders';
 
-export const createAuthHandlers = (baseUrl: string) => {
-  return [
-    http.get(`${baseUrl}/me`, () => {
-      return HttpResponse.json(mockMeResponse);
-    }),
+export const createAuthHandlers = () => [
+  mockEndpoint(endpoints.me, ({ ok }) => ok(buildAccount())),
 
-    http.get(`${baseUrl}/user`, () => {
-      return HttpResponse.json(mockUserResponse);
-    }),
+  mockEndpoint(endpoints.currentUser, ({ ok }) => ok(buildUser())),
 
-    http.post(`${baseUrl}/login`, async ({ request }) => {
-      const body = (await request.json()) as {
-        email: string;
-        password: string;
-      };
-      return HttpResponse.json({ id: mockMeResponse.id, email: body.email });
-    }),
+  mockEndpoint(endpoints.login, async ({ request, ok }) => {
+    const { email } = await request.json();
+    return ok(buildAccount({ email }));
+  }),
 
-    http.post(`${baseUrl}/register`, async ({ request }) => {
-      const body = (await request.json()) as {
-        username: string;
-        email: string;
-        password: string;
-      };
-      return HttpResponse.json({
-        ...mockUserResponse,
-        username: body.username,
-        email: body.email,
-      });
-    }),
-  ];
-};
+  mockEndpoint(endpoints.register, async ({ request, ok }) => {
+    const { email } = await request.json();
+    return ok(buildAccount({ email }), 201);
+  }),
+];

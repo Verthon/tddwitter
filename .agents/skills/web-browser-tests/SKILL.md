@@ -152,12 +152,15 @@ For required-field checks, `toBeInvalid()` on each field is enough. Don't assert
 
 Override per test with `worker.use(...)` from `src/integrations/mockServer`. The reset happens automatically after each test.
 
-```tsx
-import { HttpResponse, http } from 'msw';
-import { apiBase } from 'src/api/apiBase';
-import { worker } from 'src/integrations/mockServer';
+Write handlers only with `mockEndpoint` (lint bans `http` and `HttpResponse` from `msw`), and build fixtures with the slice's `mocks/builders.ts`.
 
-worker.use(http.get(`${apiBase}/timeline`, () => HttpResponse.json({ items: [], nextCursor: null, hasMore: false })));
+```tsx
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { worker } from 'src/integrations/mockServer';
+import { buildAccount } from 'src/core/auth/mocks/builders';
+
+worker.use(mockEndpoint(endpoints.me, ({ ok }) => ok(buildAccount({ email: 'reader@example.test' }))));
 ```
 
 For error, network failure, slow/loading, request-body capture and mutation-failure recipes, see [references/msw.md](references/msw.md).

@@ -6,6 +6,7 @@
   "scripts": {
     "build": "rsbuild build && pnpm check:dist",
     "check:dist": "node scripts/check-dist.mjs",
+    "check:mocks": "node scripts/check-mocks.mjs",
     "build:analyze": "RSDOCTOR=true rsbuild build",
     "dev": "rsbuild dev --open",
     "dev:mock": "PUBLIC_MOCK=true rsbuild dev --open",
@@ -17,13 +18,14 @@
     "type-check": "tsc --noEmit",
     "lint:fix": "oxlint --type-aware --fix && oxfmt",
     "test:unit": "vitest run --project unit",
-    "check": "pnpm lint && pnpm format:check && pnpm type-check && CI=true vitest run",
+    "check": "pnpm check:mocks && pnpm lint && pnpm format:check && pnpm type-check && CI=true vitest run",
     "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@base-ui/react": "1.0.0",
     "@heroicons/react": "2.2.0",
     "@tanstack/react-query": "5.90.2",
+    "@tddwitter/contract": "workspace:*",
     "@tddwitter/contract": "workspace:*",
     "@tddwitter/contract": "workspace:*",
     "react": "19.1.1",

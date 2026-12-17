@@ -1,26 +1,28 @@
 # MSW per-test overrides (msw 2.12.4, browser worker)
 
-The worker comes from `src/integrations/mockServer.ts`. `setup.browser.ts` resets runtime handlers after each test, so put `worker.use` at the top of a test, before you render. Build URLs from the same base the service uses: `apiBase` (`/api`) from `src/api/apiBase.ts`; auth lives under `${apiBase}/auth`.
+Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrations/mockEndpoint.ts`. Lint bans `http` and `HttpResponse` from `msw` everywhere else. Method and path come from the endpoint in `@tddwitter/contract/endpoints`, so a handler cannot drift from the service. The resolver gets `request`, typed `params`, and the helpers `ok(body, status?)`, `error(status, message)`, `noContent()`, `networkError()`.
+
+`ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. Endpoints marked `mockFirst` have no schema yet: annotate the fixture with the slice's web type.
+
+Fixtures come from Test Data Builders in the slice's `mocks/builders.ts` (`buildAccount`, `buildUser`, `buildLikeMetadata`, `buildTimelineItem`, `buildCreatedPost`). Override only the fields the test is about. No JSON files in `mocks/` (`pnpm check:mocks` fails).
+
+The worker comes from `src/integrations/mockServer.ts`. `setup.browser.ts` resets runtime handlers after each test, so put `worker.use` at the top of a test, before you render.
 
 ```tsx
-import { delay, HttpResponse, http } from 'msw';
-import { apiBase } from 'src/api/apiBase';
+import { endpoints } from '@tddwitter/contract/endpoints';
+import { delay } from 'msw';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
 import { worker } from 'src/integrations/mockServer';
+import { buildLikeMetadata } from 'src/engagement/mocks/builders';
 import enTimeline from 'src/timeline/i18n/en.json';
-
-const timelineApi = apiBase;
-const authApi = `${apiBase}/auth`;
-const engagementApi = apiBase;
 ```
 
 ## Success with custom data (query and mutation)
 
-The handler method must match the service (`unlikePost` uses `DELETE`, not `POST`).
-
 ```tsx
 worker.use(
-  http.get(`${engagementApi}/posts/p1/like`, () => HttpResponse.json({ isLiked: true, likeCount: 4 })),
-  http.delete(`${engagementApi}/posts/p1/like`, () => HttpResponse.json({ isLiked: false, likeCount: 3 })),
+  mockEndpoint(endpoints.likeMetadata, ({ ok }) => ok(buildLikeMetadata({ isLiked: true, likeCount: 4 }))),
+  mockEndpoint(endpoints.unlike, ({ ok }) => ok(buildLikeMetadata({ isLiked: false, likeCount: 3 }))),
 );
 await renderWithProviders(<LikeButton postId="p1" />);
 const unlike = page.getByRole('button', { name: /unlike/i });
@@ -32,7 +34,7 @@ await expect.element(page.getByRole('button', { name: /^like/i })).toBeVisible()
 ## HTTP error (4xx/5xx)
 
 ```tsx
-worker.use(http.get(`${timelineApi}/timeline`, () => HttpResponse.json({ error: 'boom' }, { status: 500 })));
+worker.use(mockEndpoint(endpoints.timeline, ({ error }) => error(500, 'boom')));
 await renderWithProviders(<TimelineList />);
 await expect.element(page.getByRole('alert')).toBeVisible();
 await expect.element(page.getByRole('button', { name: enTimeline['timeline.tryAgain'] })).toBeVisible();
@@ -40,10 +42,10 @@ await expect.element(page.getByRole('button', { name: enTimeline['timeline.tryAg
 
 ## Network failure
 
-`HttpResponse.error()` makes `fetch` reject. The error message differs between chromium and webkit, so assert the UI state, not the message.
+`networkError()` makes `fetch` reject. The error message differs between chromium and webkit, so assert the UI state, not the message.
 
 ```tsx
-worker.use(http.get(`${timelineApi}/timeline`, () => HttpResponse.error()));
+worker.use(mockEndpoint(endpoints.timeline, ({ networkError }) => networkError()));
 await renderWithProviders(<TimelineList />);
 await expect.element(page.getByRole('alert')).toBeVisible();
 ```
@@ -51,7 +53,8 @@ await expect.element(page.getByRole('alert')).toBeVisible();
 ## Empty
 
 ```tsx
-worker.use(http.get(`${timelineApi}/timeline`, () => HttpResponse.json({ items: [], nextCursor: null, hasMore: false })));
+const empty: TimelineResponse = { items: [], nextCursor: null, hasMore: false };
+worker.use(mockEndpoint(endpoints.timeline, ({ ok }) => ok(empty)));
 await renderWithProviders(<TimelineList />);
 await expect.element(page.getByText(enTimeline['timeline.noPosts'])).toBeVisible();
 ```
@@ -60,9 +63,9 @@ await expect.element(page.getByText(enTimeline['timeline.noPosts'])).toBeVisible
 
 ```tsx
 worker.use(
-  http.get(`${timelineApi}/timeline`, async () => {
+  mockEndpoint(endpoints.timeline, async ({ ok }) => {
     await delay('infinite');
-    return HttpResponse.json({});
+    return ok({});
   }),
 );
 await renderWithProviders(<TimelineList />);
@@ -72,14 +75,15 @@ await expect.element(page.getByRole('status')).toHaveTextContent(enTimeline['tim
 ## Loading, then data
 
 ```tsx
+const page1: TimelineResponse = {
+  items: [buildTimelineItem({ username: 'slowpoke' })],
+  nextCursor: null,
+  hasMore: false,
+};
 worker.use(
-  http.get(`${timelineApi}/timeline`, async () => {
+  mockEndpoint(endpoints.timeline, async ({ ok }) => {
     await delay(200);
-    return HttpResponse.json({
-      items: [{ id: 'x1', avatar: '', username: 'slowpoke', content: 'late', timestamp: '2024-01-20T10:30:00Z' }],
-      nextCursor: null,
-      hasMore: false,
-    });
+    return ok(page1);
   }),
 );
 await renderWithProviders(<TimelineList />);
@@ -90,25 +94,27 @@ await expect.element(page.getByText(enTimeline['timeline.loading'])).not.toBeInT
 
 ## Capture the request body and call count
 
+`request.json()` is typed from the endpoint's `request` schema.
+
 ```tsx
 let body: unknown;
 worker.use(
-  http.post(`${authApi}/login`, async ({ request }) => {
+  mockEndpoint(endpoints.login, async ({ request, ok }) => {
     body = await request.json();
-    return HttpResponse.json({ id: 'u1' });
+    return ok(buildAccount());
   }),
 );
 await renderWithProviders(<LoginPage />, { route: '/login' });
 await expect.element(page.getByTestId('location')).toHaveTextContent('/');
-expect(body).toEqual({ email: 'user@example.com', password: 'password123' });
+expect(body).toEqual({ email: 'user@example.test', password: 'password123' });
 ```
 
 ```tsx
 let calls = 0;
 worker.use(
-  http.get(`${timelineApi}/timeline`, () => {
+  mockEndpoint(endpoints.timeline, ({ ok }) => {
     calls += 1;
-    return HttpResponse.json({ items: [], nextCursor: null, hasMore: false });
+    return ok(empty);
   }),
 );
 await renderWithProviders(<TimelineList />);
@@ -118,7 +124,7 @@ await expect.poll(() => calls).toBe(1);
 ## Mutation failure keeps the user on the page
 
 ```tsx
-worker.use(http.post(`${authApi}/login`, () => HttpResponse.json({ error: 'bad' }, { status: 401 })));
+worker.use(mockEndpoint(endpoints.login, ({ error }) => error(401, 'Invalid email or password')));
 await renderWithProviders(<LoginPage />, { route: '/login' });
 await expect.element(page.getByRole('button', { name: enCore['core.auth.login.submitButton'] })).toBeEnabled();
 await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
@@ -126,7 +132,7 @@ await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
 
 ## Notes
 
-- Feature helpers such as `mockEngagementResponse(method, path, response)` (built on `src/integrations/mockUtils.ts`) call `worker.use` for you. Either style is fine.
-- Unhandled requests print a warning (custom `onUnhandledRequest` in `mockServer.ts`). Don't depend on real network calls.
+- `login.acceptance.browser.spec.tsx` is locked and still uses `http` directly; it is exempt from the lint ban. Don't copy its style.
+- Unhandled requests fail tests (`print.error()` in `setup.browser.ts`) and warn in `dev:mock`. Don't depend on real network calls.
 - `{ once: true }` is order-sensitive here: a preceding `delay('infinite')` test made it fail. Don't use it unless the test needs a different response for the second call.
 - Query-level `retry` overrides the test client's `retry: false`. Error tests for `useInfiniteTimeline` take about 7 s because it retries 3 times with backoff.

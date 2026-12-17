@@ -1,22 +1,18 @@
-import { HttpResponse } from 'msw';
+import { endpoints } from '@tddwitter/contract/endpoints';
 import enEngagement from 'src/engagement/i18n/en.json';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { worker } from 'src/integrations/mockServer';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mockEngagementResponse } from '../../mocks/mockEngagementResponse';
+import { buildLikeMetadata } from '../../mocks/builders';
 import { LikeButtonComponent as LikeButton } from '../LikeButton';
 
 describe('LikeButton', () => {
   it('renders unfilled heart icon when not liked', async () => {
-    mockEngagementResponse(
-      'get',
-      '/posts/test-post-1/like',
-      HttpResponse.json(
-        { isLiked: false, likeCount: 5 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    worker.use(
+      mockEndpoint(endpoints.likeMetadata, ({ ok }) =>
+        ok(buildLikeMetadata({ isLiked: false, likeCount: 5 })),
       ),
     );
 
@@ -29,15 +25,9 @@ describe('LikeButton', () => {
   });
 
   it('renders filled heart icon when liked', async () => {
-    mockEngagementResponse(
-      'get',
-      '/posts/test-post-2/like',
-      HttpResponse.json(
-        { isLiked: true, likeCount: 12 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    worker.use(
+      mockEndpoint(endpoints.likeMetadata, ({ ok }) =>
+        ok(buildLikeMetadata({ isLiked: true, likeCount: 12 })),
       ),
     );
 
@@ -50,27 +40,12 @@ describe('LikeButton', () => {
   });
 
   it('toggles like state when clicked', async () => {
-    mockEngagementResponse(
-      'get',
-      '/posts/test-post-3/like',
-      HttpResponse.json(
-        { isLiked: false, likeCount: 3 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    worker.use(
+      mockEndpoint(endpoints.likeMetadata, ({ ok }) =>
+        ok(buildLikeMetadata({ isLiked: false, likeCount: 3 })),
       ),
-    );
-
-    mockEngagementResponse(
-      'post',
-      '/posts/test-post-3/like',
-      HttpResponse.json(
-        { isLiked: true, likeCount: 4 },
-        {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        },
+      mockEndpoint(endpoints.like, ({ ok }) =>
+        ok(buildLikeMetadata({ isLiked: true, likeCount: 4 })),
       ),
     );
 
