@@ -26,8 +26,8 @@ const submitCredentials = async () => {
   await userEvent.click(submitButton());
 };
 
-describe('Login page', () => {
-  it('AC-LOGIN-19: sends the credentials to the same-origin /api/auth/login and goes to the home page', async () => {
+describe('Log in from the web app', () => {
+  it('AC-LOGIN-19: submitting the form signs the user in through the same-origin api and opens the home page', async () => {
     let body: unknown;
     worker.use(
       http.post(`${apiBase}/auth/login`, async ({ request }) => {
@@ -43,7 +43,7 @@ describe('Login page', () => {
     await expect.element(page.getByTestId('location')).toHaveTextContent('/');
   });
 
-  it('AC-LOGIN-20: shows the wrong-credentials alert and stays on the page when the API returns 401', async () => {
+  it('AC-LOGIN-20: wrong credentials show an error and keep the user on the login page', async () => {
     worker.use(
       http.post(`${apiBase}/auth/login`, () =>
         HttpResponse.json(
@@ -63,7 +63,7 @@ describe('Login page', () => {
     await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
   });
 
-  it('AC-LOGIN-21: shows the generic error alert and stays on the page when the API fails with 500', async () => {
+  it('AC-LOGIN-21: a server error shows a generic error and keeps the user on the login page', async () => {
     worker.use(
       http.post(`${apiBase}/auth/login`, () =>
         HttpResponse.json(
@@ -83,7 +83,7 @@ describe('Login page', () => {
     await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
   });
 
-  it('AC-LOGIN-21: shows the generic error alert and stays on the page when the request fails', async () => {
+  it('AC-LOGIN-21: a failed request shows a generic error and keeps the user on the login page', async () => {
     worker.use(http.post(`${apiBase}/auth/login`, () => HttpResponse.error()));
     await renderWithProviders(<LoginPage />, { route: '/login' });
 
@@ -96,7 +96,7 @@ describe('Login page', () => {
     await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
   });
 
-  it('AC-LOGIN-22: a signed-out user who logs in sees the signed-in navigation, read from /api/auth/me', async () => {
+  it('AC-LOGIN-22: after login the navigation switches to the signed-in view', async () => {
     let signedIn = false;
     let meRequests = 0;
     worker.use(

@@ -8,6 +8,10 @@ const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", 
 const AC_LINE = /^- (AC-[A-Z0-9]+-\d+)\b/;
 const AC_IN_TEST = /["'`](AC-[A-Z0-9]+-\d+):/g;
 const EACH = /\b(?:it|test|describe)(?:\.\w+)*\.each\b/;
+const TEST_TITLE = /^\s*(?:it|test)(?:\.\w+)*\(\s*(["'`])(.*?)\1/;
+const DESCRIBE_TITLE = /^\s*describe(?:\.\w+)*\(\s*(["'`])(.*?)\1/;
+const TECHNICAL =
+  /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:^|\s)\/\w|\b(?:200|201|204|301|302|303|304|307|308|400|401|403|404|405|409|410|422|429|500|502|503|504)\b|\breturns?\b/;
 const STATUS = /^Status:\s*(draft|locked|done)\s*$/m;
 
 const walk = (dir) =>
@@ -23,6 +27,7 @@ const specFiles = readdirSync(SPECS_DIR).filter((name) => name.endsWith(".md") &
 if (specFiles.length === 0) errors.push(`No specs found in ${SPECS_DIR}`);
 
 const specAcs = new Map();
+const capabilities = new Set();
 for (const name of specFiles) {
   const path = join(SPECS_DIR, name);
   const key = relative(root, path);
@@ -39,6 +44,8 @@ for (const name of specFiles) {
     seen.add(id);
   }
   specAcs.set(key, { status, ids: seen });
+  const commands = text.split(/^## /m).find((section) => section.startsWith("Commands"));
+  for (const [, heading] of (commands ?? "").matchAll(/^### (.+?)\s*$/gm)) capabilities.add(heading);
   if (status === "draft") continue;
   if (seen.size === 0) errors.push(`${key}: Status ${status} but no ACs`);
   const lockedFiles = Object.keys(locks[key] ?? {});
@@ -64,7 +71,16 @@ for (const path of testFiles) {
     if (!allIds.has(id)) errors.push(`${relative(root, path)}: ${id} is not defined in any spec`);
   }
   text.split("\n").forEach((line, i) => {
-    if (EACH.test(line)) errors.push(`${relative(root, path)}:${i + 1}: no .each in acceptance tests, write one named it() per case`);
+    const at = `${relative(root, path)}:${i + 1}`;
+    if (EACH.test(line)) errors.push(`${at}: no .each in acceptance tests, write one named it() per case`);
+    const title = line.match(TEST_TITLE)?.[2];
+    if (title && TECHNICAL.test(title)) {
+      errors.push(`${at}: test name "${title}" names HTTP details; state the behaviour, keep verb, path and status in the assertions`);
+    }
+    const group = line.match(DESCRIBE_TITLE)?.[2];
+    if (group !== undefined && !capabilities.has(group)) {
+      errors.push(`${at}: describe("${group}") must equal a ### heading under ## Commands in a spec`);
+    }
   });
 }
 
