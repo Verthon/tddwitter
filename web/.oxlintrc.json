@@ -230,6 +230,10 @@
         ],
         "patterns": [
           {
+            "group": ["msw/*", "msw/**"],
+            "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+          },
+          {
             "group": ["**/mocks/**", "**/mocks/*", "./mocks/*", "../mocks/*"],
             "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
           },
@@ -277,6 +281,11 @@
                 "message": "Write handlers with mockEndpoint from src/integrations/mockEndpoint, so the contract types and checks every mock."
               },
               {
+                "name": "msw/http",
+                "importNames": ["http", "HttpResponse"],
+                "message": "Write handlers with mockEndpoint from src/integrations/mockEndpoint, so the contract types and checks every mock."
+              },
+              {
                 "name": "msw/browser",
                 "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
               }
@@ -294,6 +303,11 @@
             "paths": [
               {
                 "name": "msw",
+                "importNames": ["http", "HttpResponse"],
+                "message": "Write handlers with mockEndpoint from src/integrations/mockEndpoint, so the contract types and checks every mock."
+              },
+              {
+                "name": "msw/http",
                 "importNames": ["http", "HttpResponse"],
                 "message": "Write handlers with mockEndpoint from src/integrations/mockEndpoint, so the contract types and checks every mock."
               }
@@ -319,6 +333,10 @@
               }
             ],
             "patterns": [
+              {
+                "group": ["msw/*", "msw/**"],
+                "message": "Mocks are for tests and dev:mock only. App code must not import them, or they reach the production build."
+              },
               {
                 "group": [
                   "**/mocks/**",

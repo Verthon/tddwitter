@@ -1,14 +1,13 @@
 import { type ErrorBody, errorBodySchema } from '@tddwitter/contract/auth';
 import { contractIssues } from '@tddwitter/contract/exact';
 import type { Endpoint, PathParams } from '@tddwitter/contract/http';
+import type { DefaultBodyType, JsonBodyType } from 'msw';
 import {
-  type DefaultBodyType,
   type HttpHandler,
   HttpResponse,
-  type JsonBodyType,
   type StrictRequest,
   http,
-} from 'msw';
+} from 'msw/http';
 import type * as z from 'zod/mini';
 
 declare const mockReplyBrand: unique symbol;

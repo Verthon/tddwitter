@@ -1,4 +1,5 @@
-import { isCommonAssetRequest } from 'msw';
+import { HttpNetworkFrame } from 'msw/experimental';
+import { isCommonAssetRequest } from 'msw/utils/is-common-asset-request';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import 'src/App.css';
@@ -17,13 +18,17 @@ const unhandledRequests: string[] = [];
 beforeAll(async () => {
   await worker.start({
     quiet: true,
-    onUnhandledRequest: (request, print) => {
-      if (isCommonAssetRequest(request)) {
+    onUnhandledFrame: ({ frame, defaults }) => {
+      if (
+        !(frame instanceof HttpNetworkFrame) ||
+        isCommonAssetRequest(frame.data.request)
+      ) {
         return;
       }
 
+      const { request } = frame.data;
       unhandledRequests.push(`${request.method} ${request.url}`);
-      print.error();
+      defaults.error();
     },
     serviceWorker: {
       url: '/mockServiceWorker.js',
