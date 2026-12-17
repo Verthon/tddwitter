@@ -1,6 +1,6 @@
-# MSW per-test overrides (msw 2.12.4, browser worker)
+# MSW per-test overrides (msw 3.0.11, browser worker)
 
-Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrations/mockEndpoint.ts`. Lint bans `http` and `HttpResponse` from `msw` everywhere else. Method and path come from the endpoint in `@tddwitter/contract/endpoints`, so a handler cannot drift from the service. The resolver gets `request`, typed `params`, and the helpers `ok(body, status?)`, `error(status, message)`, `noContent()`, `networkError()`.
+Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrations/mockEndpoint.ts`. Lint bans `http` and `HttpResponse` from `msw` and `msw/http` everywhere else. Method and path come from the endpoint in `@tddwitter/contract/endpoints`, so a handler cannot drift from the service. The resolver gets `request`, typed `params`, and the helpers `ok(body, status?)`, `error(status, message)`, `noContent()`, `networkError()`.
 
 `ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. Endpoints marked `mockFirst` have no schema yet: annotate the fixture with the slice's web type.
 
@@ -10,7 +10,7 @@ The worker comes from `src/integrations/mockServer.ts`. `setup.browser.ts` reset
 
 ```tsx
 import { endpoints } from '@tddwitter/contract/endpoints';
-import { delay } from 'msw';
+import { delay } from 'msw/utils/delay';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
 import { worker } from 'src/integrations/mockServer';
 import { buildLikeMetadata } from 'src/engagement/mocks/builders';
@@ -133,6 +133,6 @@ await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
 ## Notes
 
 - `login.acceptance.browser.spec.tsx` is locked and still uses `http` directly; it is exempt from the lint ban. Don't copy its style.
-- Unhandled requests fail tests: `setup.browser.ts` records each one and throws in `afterEach`. `print.error()` alone is not enough, because MSW turns it into a 500 that a test can still pass on. In `dev:mock` they only warn. Don't depend on real network calls.
+- Unhandled requests fail tests: `setup.browser.ts` records each one in `onUnhandledFrame` and throws in `afterEach`. `defaults.error()` alone is not enough: it only logs `[MSW] Error`, and the request still gets a response (a 404 from the test server on msw 3.0.11) that a test can pass on. In `dev:mock` they only warn. Don't depend on real network calls.
 - `{ once: true }` is order-sensitive here: a preceding `delay('infinite')` test made it fail. Don't use it unless the test needs a different response for the second call.
 - Query-level `retry` overrides the test client's `retry: false`. Error tests for `useInfiniteTimeline` take about 7 s because it retries 3 times with backoff.

@@ -159,3 +159,13 @@ Leave out `Not verified` and `Supersedes` when empty.
 - Rejected: Strict schemas everywhere (D-010 as built), because it breaks compatible changes. Two schema sets, strict and loose, because every endpoint would be written twice. `z.strictObject(schema.shape)` in tests, because it is strict only at the top level.
 - Overturn if: A field must never reach the web even when the api adds it by mistake. The exact check in the api specs already covers this before merge.
 - Learn: Strict and tolerant are two jobs. The producer's own tests prove it sends exactly the contract; the consumer reads what it needs and ignores the rest.
+
+## D-014. Move web mocks to MSW 3 and guard only HTTP frames
+- Date: 2026-12-17
+- Decided by: agent, during the MSW 2.12.4 to 3.0.11 upgrade. Not yet reviewed by the maintainer.
+- What: `msw` is pinned at 3.0.11 and the worker script in `web/public-mock/` is regenerated. `onUnhandledRequest` became `onUnhandledFrame({ frame, defaults })`. The test setup and `dev:mock` act only on `HttpNetworkFrame` (`msw/experimental`): a non-asset HTTP request is recorded and fails the test (tests) or warns (`dev:mock`); any other frame, such as a WebSocket, passes untouched. Handler code imports from `msw/http` and `msw/utils/*`. The D-011 lint bans also cover every `msw/*` entry in app code and `http`/`HttpResponse` from `msw/http` in tests.
+- Why: MSW 3 renames the option and sends WebSocket connections through it too (mswjs.io migration guide 2.x to 3.x, v3.0.0 release notes). MSW 2 never intercepted a WebSocket without a `ws` handler, the app opens none, and the dev and test servers use WebSockets for HMR and test RPC, so passing non-HTTP frames keeps the 2.x behaviour. The new subpath entries would slip past the exact-name lint bans.
+- Rejected: Failing on every unhandled frame, because it would hit tooling WebSockets the app does not own. Keeping root `msw` imports, which 3.0.11 still exports, because the migration guide moves them to subpaths. `pnpm dedupe`, which would drop the `msw@2.12.4` optional peer that api's vitest still resolves, because it also moves unrelated packages (`postcss`, `acorn`, `@types/node`).
+- Overturn if: The app opens a WebSocket. Then unhandled WebSocket frames must fail tests too.
+- Learn: Under 3.0.11, `defaults.error()` only logs; the unhandled request still got a 404 from the test server, so the `afterEach` throw is still what fails the test.
+- Not verified: `dev:mock` was checked only by fetching `/mockServiceWorker.js` (200, version 3.0.11), not by opening the app in a browser.

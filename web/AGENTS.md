@@ -9,9 +9,9 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 
 - Services take method and path from `endpoints` (`@tddwitter/contract/endpoints`, path parameters through `endpointPath`), parse the body with the endpoint's `response` schema and return the api type.
 - Map api types to web or UI shapes in `select` on the `queryOptions`, never in a service.
-- Write every MSW handler with `mockEndpoint(endpoints.x, resolver)` (`src/integrations/mockEndpoint.ts`): `tsc` checks the body against the response schema and the runtime parse fails the test on a mismatch. Lint bans `http` and `HttpResponse` from `msw` elsewhere.
+- Write every MSW handler with `mockEndpoint(endpoints.x, resolver)` (`src/integrations/mockEndpoint.ts`): `tsc` checks the body against the response schema and the runtime parse fails the test on a mismatch. Lint bans `http` and `HttpResponse` from `msw` and `msw/http` elsewhere.
 - Fixtures come from Test Data Builders in the slice's `mocks/builders.ts`, with obviously fake defaults (`@example.test`). Never paste real api responses, and no JSON in `mocks/`.
-- App code never imports `mocks/`, `mockServer` or `msw` (lint). `src/index.tsx` loads the mock entry with a dynamic import behind `PUBLIC_MOCK`, which the build forces to `false`; `pnpm build` runs `check:dist` and fails if mock code reaches `dist`. The worker script lives in `public-mock/`, served in dev and tests, never copied on build.
+- App code never imports `mocks/`, `mockServer`, `msw` or any `msw/*` entry (lint). `src/index.tsx` loads the mock entry with a dynamic import behind `PUBLIC_MOCK`, which the build forces to `false`; `pnpm build` runs `check:dist` and fails if mock code reaches `dist`. The worker script lives in `public-mock/`, served in dev and tests, never copied on build.
 - A new endpoint goes into `contract/src/endpoints.ts` first, with `mockFirst: true` until the api serves it in the contract shape.
 - Writing or changing types, props, select mappers, services, handlers or fixtures: use the `type-flow` skill, and log every breach in `docs/logs/type-flow.md`.
 

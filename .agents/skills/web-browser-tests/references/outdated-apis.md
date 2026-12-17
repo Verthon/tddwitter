@@ -12,6 +12,9 @@
 | `@testing-library/jest-dom` import | Built in to `expect.element` |
 | `setupServer` from `msw/node` | `worker` from `src/integrations/mockServer` (`setupWorker`, `msw/browser`) |
 | `rest.get(...)`, `res(ctx.json(...))` (MSW 1.x) | `http.get(...)`, `HttpResponse.json(...)` |
+| `onUnhandledRequest: (request, print) => ...` (MSW 2.x) | `onUnhandledFrame: ({ frame, defaults }) => ...` (MSW 3) |
+| `import { delay } from 'msw'` (MSW 2.x) | `import { delay } from 'msw/utils/delay'` |
+| `worker.stop()` not awaited (MSW 2.x) | `await worker.stop()` |
 | `getByPlaceholderText` | `getByPlaceholder` |
 | Non-awaited `render(...)` | `await render(...)` (2.x returns a Promise) |
 | `toHaveTextContent(/regex/)` (Vitest 4) | `toMatchTextContent(/regex/)`; `toHaveTextContent('text')` is exact |

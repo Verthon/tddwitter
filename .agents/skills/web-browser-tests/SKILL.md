@@ -5,14 +5,14 @@ description: Recipes and pitfalls for writing, fixing or reviewing web component
 
 # Web browser tests
 
-Every snippet here was run green on chromium and webkit with vitest 5.0.5, vitest-browser-react 2.3.0, playwright 1.64.1 and msw 2.12.4.
+Every snippet here was run green on chromium and webkit with vitest 5.0.5, vitest-browser-react 2.3.0, playwright 1.64.1 and msw 3.0.11.
 
 ## Setup facts
 
 - File name `**/*.browser.spec.tsx`; anything else is not picked up. Each spec runs in **chromium and webkit**.
 - Run one file: `cd web && CI=true pnpm vitest run --project browser <path>`.
 - `src/test/setup.browser.ts`: starts the MSW worker in `beforeAll`, calls `worker.resetHandlers()` in `afterEach`. Default handlers live in `src/integrations/mockServer.ts` (feature `mocks/*Handlers.ts`).
-- The test worker is `quiet` (no request logs) and answers dicebear avatar URLs with a blank SVG. Any other unhandled non-asset request logs `[MSW] Error` and gets a 500: add a handler, never a real network call.
+- The test worker is `quiet` (no request logs) and answers dicebear avatar URLs with a blank SVG. Any other unhandled non-asset request logs `[MSW] Error` and fails the test in `afterEach`: add a handler, never a real network call.
 - `vitest-browser-react` cleans up the previous render **before** each test. No manual `cleanup`.
 - Locator text matching (`getByText`, `getByLabelText`, `name:`) is exact and case-sensitive by default (whitespace is normalized). `{ exact: false }` or a regex loosens it to substring matching.
 - `expect.element` retries until the test timeout runs out (minus 100 ms) unless you pass `{ timeout }`.
