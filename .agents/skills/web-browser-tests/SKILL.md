@@ -11,7 +11,9 @@ Every snippet here was run green on chromium and webkit with vitest 5.0.5, vites
 
 - File name `**/*.browser.spec.tsx`; anything else is not picked up. Each spec runs in **chromium and webkit**.
 - Run one file: `cd web && CI=true pnpm vitest run --project browser <path>`.
+- After adding a dependency, every browser spec can fail with "Vitest failed to find the runner". The Vite dep cache is stale: `rm -rf web/node_modules/.vite` and rerun.
 - `src/test/setup.browser.ts`: starts the MSW worker in `beforeAll`, calls `worker.resetHandlers()` in `afterEach`. Default handlers live in `src/integrations/mockServer.ts` (feature `mocks/*Handlers.ts`).
+- Mock state (likes toggled in a handler) lives only in `createMockStore()` from `src/integrations/mockStore.ts`; `afterEach` empties every store with `resetMockStores()`. `resetHandlers()` does not reset state. `pnpm check:mocks` fails on `new Map`/`new Set` or a module-level `let`/`var` in `mocks/`.
 - The test worker is `quiet` (no request logs) and answers dicebear avatar URLs with a blank SVG. Any other unhandled non-asset request logs `[MSW] Error` and fails the test in `afterEach`: add a handler, never a real network call.
 - `vitest-browser-react` cleans up the previous render **before** each test. No manual `cleanup`.
 - Locator text matching (`getByText`, `getByLabelText`, `name:`) is exact and case-sensitive by default (whitespace is normalized). `{ exact: false }` or a regex loosens it to substring matching.

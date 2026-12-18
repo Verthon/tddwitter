@@ -12,6 +12,7 @@ import {
   stopMocking,
   worker,
 } from 'src/integrations/mockServer';
+import { resetMockStores } from 'src/integrations/mockStore';
 
 const unhandledRequests: string[] = [];
 
@@ -38,6 +39,7 @@ beforeAll(async () => {
 });
 afterEach(() => {
   resetHandlers();
+  resetMockStores();
   worker.use(avatarImageHandler);
   const unhandled = unhandledRequests.splice(0);
   if (unhandled.length > 0) {

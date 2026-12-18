@@ -1,7 +1,9 @@
-import type { LikeMetadata } from '../types';
+import { createMockStore } from 'src/integrations/mockStore';
+
+import type { LikeMetadata } from '@tddwitter/contract/engagement';
 import { buildLikeMetadata } from './builders';
 
-const likes = new Map<string, LikeMetadata>();
+const likes = createMockStore<string, LikeMetadata>();
 
 export const getLikeMetadata = (postId: string): LikeMetadata => {
   const stored = likes.get(postId);

@@ -1,4 +1,4 @@
-import type { LikeMetadata } from '../types';
+import type { LikeMetadata } from '@tddwitter/contract/engagement';
 
 export const buildLikeMetadata = (
   overrides: Partial<LikeMetadata> = {},

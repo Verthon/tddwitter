@@ -1,21 +1,24 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import type { LikeMetadata } from '@tddwitter/contract/engagement';
+
 import {
   fetchLikeMetadata,
   likePost,
   unlikePost,
 } from '../services/engagementService';
 
-export const engagementKeys = {
-  all: ['engagement'] as const,
-  likes: () => [...engagementKeys.all, 'likes'] as const,
-  like: (postId: string) => [...engagementKeys.likes(), postId] as const,
-};
+const toLikeState = (metadata: LikeMetadata) => ({
+  isLiked: metadata.isLiked,
+  likeCount: metadata.likeCount,
+});
 
 export const engagementQueries = {
+  all: () => ['engagement'] as const,
   likeMetadata: (postId: string) =>
     queryOptions({
-      queryKey: engagementKeys.like(postId),
+      queryKey: [...engagementQueries.all(), 'likeMetadata', postId] as const,
       queryFn: () => fetchLikeMetadata(postId),
+      select: toLikeState,
     }),
 };
 

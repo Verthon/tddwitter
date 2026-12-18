@@ -1,4 +1,5 @@
 import { accountSchema, loginRequestSchema, registerRequestSchema } from "./auth.js";
+import { likeMetadataSchema } from "./engagement.js";
 import type { Endpoint } from "./http.js";
 
 export const endpoints = {
@@ -21,9 +22,24 @@ export const endpoints = {
   timeline: { method: "GET", path: "/api/timeline", mockFirst: true },
   postDetail: { method: "GET", path: "/api/timeline/:id", mockFirst: true },
   createPost: { method: "POST", path: "/api/posts", mockFirst: true },
-  likeMetadata: { method: "GET", path: "/api/posts/:postId/like", mockFirst: true },
-  like: { method: "POST", path: "/api/posts/:postId/like", mockFirst: true },
-  unlike: { method: "DELETE", path: "/api/posts/:postId/like", mockFirst: true },
+  likeMetadata: {
+    method: "GET",
+    path: "/api/posts/:postId/like",
+    mockFirst: true,
+    response: likeMetadataSchema,
+  },
+  like: {
+    method: "POST",
+    path: "/api/posts/:postId/like",
+    mockFirst: true,
+    response: likeMetadataSchema,
+  },
+  unlike: {
+    method: "DELETE",
+    path: "/api/posts/:postId/like",
+    mockFirst: true,
+    response: likeMetadataSchema,
+  },
 } as const satisfies Record<string, Endpoint>;
 
 export type EndpointName = keyof typeof endpoints;
