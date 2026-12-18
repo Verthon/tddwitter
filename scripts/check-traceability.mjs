@@ -76,7 +76,7 @@ for (const path of testFiles) {
     if (EACH.test(line)) errors.push(`${at}: no .each in acceptance tests, write one named it() per case`);
     const title = line.match(TEST_TITLE)?.[2];
     if (title !== undefined && !AC_PREFIX.test(title)) errors.push(`${at}: test name "${title}" must start with its AC ID`);
-    if (title && TECHNICAL.test(title)) {
+    if (title && TECHNICAL.test(title.replace(AC_PREFIX, ""))) {
       errors.push(`${at}: test name "${title}" names HTTP details; state the behaviour, keep verb, path and status in the assertions`);
     }
     const group = line.match(DESCRIBE_TITLE)?.[2];

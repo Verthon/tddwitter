@@ -248,7 +248,16 @@
           }
         ]
       }
-    ]
+    ],
+    "blocks/no-local-retry": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "fetch",
+        "message": "Call the api through apiFetch from src/api/apiFetch (building-blocks decision 1), or run pnpm gen."
+      }
+    ],
+    "blocks/generated-only": "error"
   },
   "overrides": [
     {
@@ -366,6 +375,53 @@
       "rules": {
         "no-restricted-imports": "off"
       }
+    },
+    {
+      "files": ["src/*/hooks/**", "src/core/*/hooks/**"],
+      "rules": {
+        "blocks/no-hook-on-error": "error"
+      }
+    },
+    {
+      "files": [
+        "src/api/**",
+        "src/test/**",
+        "src/**/*.spec.ts",
+        "src/**/*.spec.tsx",
+        "src/**/mocks/**"
+      ],
+      "rules": {
+        "blocks/no-local-retry": "off",
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": [
+        "src/core/auth/queries/authQueries.ts",
+        "src/core/auth/services/authService.ts",
+        "src/core/auth/hooks/useRegister.ts"
+      ],
+      "rules": {
+        "blocks/no-local-retry": "off",
+        "blocks/no-hook-on-error": "off",
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.gen.ts",
+        "src/api/**",
+        "src/test/**",
+        "src/**/*.spec.ts",
+        "src/**/*.spec.tsx",
+        "src/**/mocks/**",
+        "src/core/auth/queries/authQueries.ts",
+        "src/core/auth/hooks/useLogin.ts"
+      ],
+      "rules": {
+        "blocks/generated-only": "off"
+      }
     }
-  ]
+  ],
+  "jsPlugins": ["./scripts/lint/blocks-plugin.mjs"]
 }

@@ -1,4 +1,5 @@
 import enComposer from 'src/composer/i18n/en.json';
+import { AppRoutes } from 'src/routing/Routes';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -39,5 +40,32 @@ describe('CreatePost', () => {
     await userEvent.click(submitButton);
 
     await expect.element(page.getByTestId('location')).toHaveTextContent('/');
+  });
+
+  it('shows the new post at the top of the timeline after posting', async () => {
+    await page.viewport(414, 896);
+    await renderWithProviders(<AppRoutes />, { path: '/*' });
+    const feed = page.getByRole('feed', { name: 'Timeline feed' });
+    await expect.poll(() => feed.getByRole('listitem').length).toBe(10);
+
+    await userEvent.click(
+      page.getByLabelText(enComposer['composer.createPost.ariaLabel']),
+    );
+    await userEvent.fill(
+      page.getByLabelText(enComposer['composer.form.label']),
+      'A post that must reach the timeline',
+    );
+    await userEvent.click(
+      page.getByRole('button', { name: enComposer['composer.button.tweet'] }),
+    );
+
+    await expect
+      .element(
+        feed
+          .getByRole('listitem')
+          .first()
+          .getByText('A post that must reach the timeline'),
+      )
+      .toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
-import { GenError } from './edit.ts';
+import { stop } from './errors.ts';
 
-type ZodLike = { _zod: { def: Record<string, any> } };
+export type ZodLike = { _zod: { def: Record<string, any> } };
 
 const stringFormats: Record<string, string> = {
   datetime: '2026-01-01T00:00:00.000Z',
@@ -23,8 +23,8 @@ export const defaultValue = (schema: ZodLike, key: string): unknown => {
       if (def.format === undefined) return key;
       const value = stringFormats[def.format];
       if (value === undefined) {
-        throw new GenError(
-          `no default for string format "${def.format}" (${key})`,
+        throw stop(
+          `the generator has no fixture default for string format "${def.format}" (${key})`,
         );
       }
       return value;
@@ -42,7 +42,9 @@ export const defaultValue = (schema: ZodLike, key: string): unknown => {
     case 'literal':
       return (def.values as unknown[])[0];
     default:
-      throw new GenError(`no default for schema type "${def.type}" (${key})`);
+      throw stop(
+        `the generator has no fixture default for schema type "${def.type}" (${key})`,
+      );
   }
 };
 

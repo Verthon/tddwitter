@@ -10,292 +10,204 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import * as z from 'zod/mini';
 
-import { planQuery } from './blocks/query.ts';
-import { describeEndpoint, type EndpointInfo } from './contract.ts';
+const gen = fileURLToPath(new URL('./gen.ts', import.meta.url));
 
-const likeMetadata: EndpointInfo = {
-  name: 'likeMetadata',
-  method: 'GET',
-  params: ['postId'],
-  response: {
-    module: 'engagement',
-    typeName: 'LikeMetadata',
-    fixture: { isLiked: false, likeCount: 1 },
-  },
+const tempRoot = (files: Record<string, string> = {}) => {
+  const root = mkdtempSync(join(tmpdir(), 'gen-'));
+  const all = {
+    'src/integrations/mockServer.ts':
+      'const handlers = [...generatedHandlers];\n',
+    ...files,
+  };
+  for (const [path, content] of Object.entries(all)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  return root;
 };
 
-const trending: EndpointInfo = {
-  name: 'trending',
-  method: 'GET',
-  params: [],
-  response: {
-    module: 'engagement',
-    typeName: 'Trending',
-    fixture: { tags: [] },
-  },
+const run = (root: string, ...args: string[]) => {
+  const result = spawnSync('node', [gen, ...args, '--root', root], {
+    encoding: 'utf8',
+  });
+  const stdout = result.stdout.trimEnd().split('\n');
+  return { ...result, lastLine: stdout.at(-1) };
 };
 
-const mockServer = `import { createAuthHandlers } from 'src/core/auth/mocks/authHandlers';
-
-const handlers = [...createAuthHandlers()];
-
-export const worker = setupWorker(...handlers);
-`;
-
-const reader =
-  (files: Record<string, string>) =>
-  (path: string): string | undefined =>
-    files[path];
-
-const asObject = (changes: Map<string, string>) =>
-  Object.fromEntries([...changes].sort(([a], [b]) => a.localeCompare(b)));
-
-describe('planQuery', () => {
-  it('creates a new slice and registers its handlers', () => {
-    const changes = planQuery(
-      'engagement',
-      likeMetadata,
-      reader({ 'src/integrations/mockServer.ts': mockServer }),
-    );
-
-    expect(asObject(changes)).toMatchSnapshot();
-  });
-
-  it('adds a second endpoint to the files the first one created', () => {
-    const first = planQuery(
-      'engagement',
-      likeMetadata,
-      reader({ 'src/integrations/mockServer.ts': mockServer }),
-    );
-    const second = planQuery(
-      'engagement',
-      trending,
-      reader(Object.fromEntries(first)),
-    );
-
-    expect([...second.keys()].sort()).toEqual([
-      'src/engagement/hooks/useTrending.ts',
-      'src/engagement/mocks/builders.ts',
-      'src/engagement/mocks/engagementHandlers.ts',
-      'src/engagement/queries/engagementQueries.ts',
-      'src/engagement/services/engagementService.ts',
-    ]);
-    expect(asObject(second)).toMatchSnapshot();
-  });
-
-  it('reuses a builder that already exists', () => {
-    const first = planQuery(
-      'engagement',
-      likeMetadata,
-      reader({ 'src/integrations/mockServer.ts': mockServer }),
-    );
-    const files = Object.fromEntries(first);
-    delete files['src/engagement/hooks/useLikeMetadata.ts'];
-    const again = planQuery(
-      'engagement',
-      { ...likeMetadata, name: 'postLikes' },
-      reader(files),
-    );
-
-    expect(again.has('src/engagement/mocks/builders.ts')).toBe(false);
-    expect(again.get('src/engagement/mocks/engagementHandlers.ts')).toContain(
-      'mockEndpoint(endpoints.postLikes, ({ ok }) => ok(buildLikeMetadata()))',
-    );
-  });
-
-  it('gives the same output for the same input', () => {
-    const files = reader({ 'src/integrations/mockServer.ts': mockServer });
-
-    expect(asObject(planQuery('engagement', likeMetadata, files))).toEqual(
-      asObject(planQuery('engagement', likeMetadata, files)),
-    );
-  });
-
-  it.each([
-    [
-      'a write endpoint',
-      'engagement',
-      { ...likeMetadata, method: 'POST' },
-      /GET only/,
-    ],
-    [
-      'no response schema',
-      'engagement',
-      { ...likeMetadata, response: undefined },
-      /no response schema/,
-    ],
-    [
-      'a slice name with a dash',
-      'like-button',
-      likeMetadata,
-      /must be a folder/,
-    ],
-  ] as const)('refuses %s', (_, slice, endpoint, message) => {
-    expect(() =>
-      planQuery(slice, endpoint as EndpointInfo, reader({})),
-    ).toThrow(message);
-  });
-
-  it('refuses an endpoint the slice already has', () => {
-    const first = planQuery(
-      'engagement',
-      likeMetadata,
-      reader({ 'src/integrations/mockServer.ts': mockServer }),
-    );
-
-    expect(() =>
-      planQuery('engagement', likeMetadata, reader(Object.fromEntries(first))),
-    ).toThrow('`fetchLikeMetadata` already exists');
-  });
-
-  it('refuses a handlers file without the slice array', () => {
-    expect(() =>
-      planQuery(
-        'timeline',
-        likeMetadata,
-        reader({
-          'src/timeline/mocks/timelineHandlers.ts':
-            'export const createTimelineHandler = () => handler;\n',
-        }),
-      ),
-    ).toThrow('has no top-level array `createTimelineHandlers`');
-  });
-});
-
-describe('describeEndpoint', () => {
-  const tagSchema = z.object({
-    name: z.string(),
-    createdAt: z.iso.datetime(),
-    kind: z.enum(['topic', 'user']),
-    owner: z.nullable(z.string()),
-    note: z.optional(z.string()),
-  });
-  const modules = [
-    {
-      name: 'tags',
-      source: 'export type Tag = z.infer<typeof tagSchema>;',
-      exports: { tagSchema },
-    },
-  ];
-
-  it('reads params, type name and a fixture that passes the schema', () => {
-    const info = describeEndpoint(
-      'tag',
-      { tag: { method: 'GET', path: '/api/tags/:tagId', response: tagSchema } },
-      modules,
-    );
-
-    expect(info).toEqual({
-      name: 'tag',
-      method: 'GET',
-      params: ['tagId'],
-      response: {
-        module: 'tags',
-        typeName: 'Tag',
-        fixture: {
-          name: 'name',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          kind: 'topic',
-          owner: null,
-        },
-      },
-    });
-    expect(tagSchema.safeParse(info.response?.fixture).success).toBe(true);
-  });
-
-  it('names the missing step when the endpoint is not in the contract', () => {
-    expect(() => describeEndpoint('tag', {}, modules)).toThrow(
-      'Add it there first',
-    );
-  });
-
-  it('refuses a response schema that is not exported', () => {
-    expect(() =>
-      describeEndpoint(
-        'tag',
-        {
-          tag: {
-            method: 'GET',
-            path: '/api/tags',
-            response: z.object({ name: z.string() }),
-          },
-        },
-        modules,
-      ),
-    ).toThrow('must be exported');
-  });
-
-  it('refuses a schema type it has no default for', () => {
-    const mapSchema = z.object({ counts: z.record(z.string(), z.number()) });
-
-    expect(() =>
-      describeEndpoint(
-        'counts',
-        { counts: { method: 'GET', path: '/api/counts', response: mapSchema } },
-        [
-          {
-            name: 'counts',
-            source: 'export type Map ',
-            exports: { mapSchema },
-          },
-        ],
-      ),
-    ).toThrow('no default for schema type "record"');
-  });
-});
+const read = (root: string, path: string) =>
+  readFileSync(join(root, path), 'utf8');
 
 describe('pnpm gen', () => {
-  const gen = fileURLToPath(new URL('./gen.ts', import.meta.url));
-
-  const tempRoot = () => {
-    const root = mkdtempSync(join(tmpdir(), 'gen-'));
-    mkdirSync(join(root, 'src', 'integrations'), { recursive: true });
-    writeFileSync(join(root, 'src/integrations/mockServer.ts'), mockServer);
-    return root;
-  };
-
-  const run = (root: string, ...args: string[]) =>
-    spawnSync('node', [gen, ...args, '--root', root], { encoding: 'utf8' });
-
-  it('writes formatted files for a real contract endpoint', () => {
+  it('records the block in gen.json and ends with what it wrote', () => {
     const root = tempRoot();
 
     const result = run(root, 'query', 'likes', 'likeMetadata');
 
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
-    expect(
-      readFileSync(join(root, 'src/likes/hooks/useLikeMetadata.ts'), 'utf8'),
-    ).toBe(
-      [
-        "import { useQuery } from '@tanstack/react-query';",
-        "import { likesQueries } from '../queries/likesQueries';",
-        '',
-        'export const useLikeMetadata = (postId: string) =>',
-        '  useQuery(likesQueries.likeMetadata(postId));',
-        '',
-      ].join('\n'),
+    expect(JSON.parse(read(root, 'gen.json'))).toEqual({
+      blocks: [{ block: 'query', slice: 'likes', endpoint: 'likeMetadata' }],
+    });
+    expect(read(root, 'src/likes/hooks/likesHooks.gen.ts')).toContain(
+      'export const useLikeMetadata = (postId: string) =>',
+    );
+    expect(result.lastLine).toBe('wrote: 6 created, 0 updated, 0 deleted');
+  });
+
+  it('changes nothing when the same command runs again', () => {
+    const root = tempRoot();
+    run(root, 'query', 'likes', 'likeMetadata');
+
+    expect(run(root, 'query', 'likes', 'likeMetadata').lastLine).toBe(
+      'nothing to change',
+    );
+    expect(run(root, 'sync').lastLine).toBe('nothing to change');
+  });
+
+  it('warns about tests when a block is run again with other flags', () => {
+    const root = tempRoot();
+    run(root, 'query', 'likes', 'likeMetadata');
+    run(root, 'mutation', 'likes', 'like', '--sets', 'likeMetadata');
+
+    const result = run(
+      root,
+      'mutation',
+      'likes',
+      'like',
+      '--invalidates',
+      'likes',
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('The block existed with other flags.');
+    expect(JSON.parse(read(root, 'gen.json')).blocks[0]).toEqual({
+      block: 'mutation',
+      slice: 'likes',
+      endpoint: 'like',
+      invalidates: ['likes'],
+    });
+  });
+
+  it('passes check after a run, and fails on a hand edit or an orphan file', () => {
+    const root = tempRoot();
+    run(root, 'query', 'likes', 'likeMetadata');
+    expect(run(root, 'check').status).toBe(0);
+
+    const hooks = join(root, 'src/likes/hooks/likesHooks.gen.ts');
+    writeFileSync(hooks, `${readFileSync(hooks, 'utf8')}// edited\n`);
+    writeFileSync(join(root, 'src/likes/old.gen.ts'), 'export {};\n');
+    const result = run(root, 'check');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'changed: web/src/likes/hooks/likesHooks.gen.ts',
+    );
+    expect(result.stderr).toContain(
+      'not in gen.json: web/src/likes/old.gen.ts',
+    );
+    expect(run(root, 'sync').status).toBe(0);
+    expect(run(root, 'check').status).toBe(0);
+  });
+
+  it('removes a block and its generated files', () => {
+    const root = tempRoot();
+    run(root, 'query', 'likes', 'likeMetadata');
+
+    const result = run(root, 'remove', 'likes', 'likeMetadata');
+
+    expect(result.status).toBe(0);
+    expect(existsSync(join(root, 'src/likes/hooks/likesHooks.gen.ts'))).toBe(
+      false,
+    );
+    expect(JSON.parse(read(root, 'gen.json'))).toEqual({ blocks: [] });
+  });
+
+  it('writes nothing on a dry run', () => {
+    const root = tempRoot();
+
+    const result = run(root, 'query', 'likes', 'likeMetadata', '--dry-run');
+
+    expect(result.lastLine).toBe(
+      'dry run, would write: 6 created, 0 updated, 0 deleted',
+    );
+    expect(existsSync(join(root, 'gen.json'))).toBe(false);
+  });
+
+  it('exits 1 with "fix:" when the input is wrong, writing nothing', () => {
+    const root = tempRoot();
+
+    const result = run(root, 'mutation', 'likes', 'like');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/^fix: a mutation refreshes the data/);
+    expect(existsSync(join(root, 'gen.json'))).toBe(false);
+  });
+
+  it('exits 2 with "stop:" and a line for the maintainer when no block fits', () => {
+    const root = tempRoot({
+      'src/timeline/queries/timelineQueries.ts':
+        'export const timelineQueries = {};\n',
+    });
+
+    const result = run(
+      root,
+      'mutation',
+      'composer',
+      'like',
+      '--invalidates',
+      'timeline',
+    );
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/^stop: --invalidates timeline/);
+    expect(result.stderr).toContain(
+      'Tell the maintainer: "pnpm gen mutation composer like --invalidates timeline" stopped:',
     );
   });
 
-  it('writes nothing when it refuses', () => {
-    const root = tempRoot();
-
-    const result = run(root, 'query', 'likes', 'like');
+  it.each([
+    [
+      ['mutation', 'likes', 'like', '--set', 'likeMetadata'],
+      'fix: unknown flag --set (did you mean "--sets"?',
+    ],
+    [
+      ['mutation', 'likes', 'like', '--sets'],
+      'fix: --sets needs a value, e.g. --sets likeMetadata',
+    ],
+    [
+      ['mutaton', 'likes', 'like'],
+      'fix: unknown command "mutaton" (did you mean "mutation"?',
+    ],
+    [
+      ['query', 'likes', 'likeMetadata', '--invalidates', 'x'],
+      'fix: --sets and --invalidates belong to the mutation block, not to query',
+    ],
+    [
+      ['mutation', 'likes', 'like', '--sets', 'a', '--sets', 'b'],
+      'fix: pass one --sets <query>',
+    ],
+    [['query', 'likes'], 'fix: usage: pnpm gen query <slice> <endpoint>'],
+  ])('refuses %j', (args, message) => {
+    const result = run(tempRoot(), ...args);
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toBe(
-      'gen: "like" is POST; the query block reads data with GET only\n',
-    );
-    expect(existsSync(join(root, 'src/likes'))).toBe(false);
+    expect(result.stderr.startsWith(message)).toBe(true);
   });
 
   it('lists the blocks when called with no arguments', () => {
     const result = spawnSync('node', [gen], { encoding: 'utf8' });
 
     expect(result.stdout).toContain('query: Read one api response');
-    expect(result.stdout).toContain('not for:');
+    expect(result.stdout).toContain('mutation: Send one write');
+  });
+
+  it('shows one block with examples first when called without a slice', () => {
+    const result = run(tempRoot(), 'mutation');
+
+    expect(result.stdout.split('\n').slice(0, 2)).toEqual([
+      'mutation: Send one write to the api and refresh the data it changes.',
+      '  example:  pnpm gen mutation engagement like --sets likeMetadata',
+    ]);
   });
 });

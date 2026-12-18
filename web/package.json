@@ -19,7 +19,7 @@
     "type-check": "tsc --noEmit && tsc --noEmit -p scripts/gen",
     "lint:fix": "oxlint --type-aware --fix && oxfmt",
     "test:unit": "vitest run --project unit",
-    "check": "pnpm check:mocks && pnpm check:deps && pnpm lint && pnpm format:check && pnpm type-check && CI=true vitest run",
+    "check": "node scripts/gen/gen.ts check && pnpm check:mocks && pnpm check:deps && pnpm lint && pnpm format:check && pnpm type-check && CI=true vitest run",
     "format:check": "oxfmt --check",
     "gen": "node scripts/gen/gen.ts"
   },
@@ -50,7 +50,6 @@
     "@vitest/browser-playwright": "5.1.2",
     "dependency-cruiser": "18.9.1",
     "msw": "3.0.11",
-    "oxc-parser": "0.163.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",

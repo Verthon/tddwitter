@@ -1,54 +1,30 @@
 import { endpoints } from '@tddwitter/contract/endpoints';
 import { decodeCursor } from 'src/api/utils/cursor';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
-import type { PostDetailResponse, TimelineResponse } from '../types';
-import { timelineMockItems } from './fixtures';
+import { allPosts } from 'src/integrations/mocks/postStore';
+
+const pageSize = 10;
 
 export const createTimelineHandler = () =>
   mockEndpoint(endpoints.timeline, ({ request, ok }) => {
-    const url = new URL(request.url);
-    const cursor = url.searchParams.get('cursor');
-    const limit = Number(url.searchParams.get('limit')) || 10;
-
-    let startIndex = 0;
-    if (cursor) {
-      const cursorTimestamp = decodeCursor(cursor);
-      startIndex = timelineMockItems.findIndex(
-        (item) => item.timestamp < cursorTimestamp,
-      );
-      if (startIndex === -1) {
-        const empty: TimelineResponse = {
-          items: [],
-          nextCursor: null,
-          hasMore: false,
-        };
-        return ok(empty);
-      }
+    const cursor = new URL(request.url).searchParams.get('cursor');
+    const posts = allPosts();
+    const startIndex = cursor
+      ? posts.findIndex((item) => item.timestamp < decodeCursor(cursor))
+      : 0;
+    if (startIndex === -1) {
+      return ok({ items: [], nextCursor: null });
     }
 
-    const items = timelineMockItems.slice(startIndex, startIndex + limit);
-    const hasMore = startIndex + limit < timelineMockItems.length;
-    const nextCursor =
-      hasMore && items.length > 0 ? btoa(items.at(-1)!.timestamp) : null;
-
-    const page: TimelineResponse = { items, nextCursor, hasMore };
-    return ok(page);
+    const items = posts.slice(startIndex, startIndex + pageSize);
+    const hasMore = startIndex + pageSize < posts.length;
+    const last = items.at(-1);
+    const nextCursor = hasMore && last ? btoa(last.timestamp) : null;
+    return ok({ items, nextCursor });
   });
 
 export const createPostDetailHandler = () =>
   mockEndpoint(endpoints.postDetail, ({ params, ok, error }) => {
-    const post = timelineMockItems.find((item) => item.id === params.id);
-
-    if (!post) {
-      return error(404, 'Post not found');
-    }
-
-    const detail: PostDetailResponse = {
-      id: post.id,
-      avatar: post.avatar,
-      username: post.username,
-      content: post.content,
-      timestamp: post.timestamp,
-    };
-    return ok(detail);
+    const post = allPosts().find((item) => item.id === params.id);
+    return post ? ok(post) : error(404, 'Post not found');
   });

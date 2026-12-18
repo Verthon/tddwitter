@@ -13,7 +13,7 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 - Fixtures come from Test Data Builders in the slice's `mocks/builders.ts`, with obviously fake defaults (`@example.test`). Never paste real api responses, and no JSON in `mocks/`.
 - App code never imports `mocks/`, `mockServer`, `msw` or any `msw/*` entry (lint). `src/index.tsx` loads the mock entry with a dynamic import behind `PUBLIC_MOCK`, which the build forces to `false`; `pnpm build` runs `check:dist` and fails if mock code reaches `dist`. The worker script lives in `public-mock/`, served in dev and tests, never copied on build.
 - A new endpoint goes into `contract/src/endpoints.ts` first, with `mockFirst: true` until the api serves it in the contract shape.
-- Then run `pnpm gen` before writing any service, queries entry, hook or handler. It lists the building blocks, when each fits and when to stop and ask. When no block fits, stop and ask the maintainer instead of writing one by hand.
+- Then run `pnpm gen` before writing or changing any service, queries entry, hook or handler, bug fixes included. It lists the building blocks, when each fits and when to stop. To change a generated block (`.gen.ts`), run its command again with the new flags. If `pnpm gen` prints `stop:`, end the task and give the maintainer the line it prints.
 - Writing or changing types, props, select mappers, services, handlers or fixtures: use the `type-flow` skill, and log every breach in `docs/logs/type-flow.md`.
 
 ## Stack
@@ -38,7 +38,7 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 - for integration tests use always pattern `**/*.browser.spec.ts|tsx`
 - for unit test use always the pattern `**/*.unit.spec.ts`
 - other names are not picked up by vitest
-- `pnpm lint:fix` applies oxlint safe fixes and oxfmt formatting
+- `pnpm --filter web lint:fix` (or `pnpm lint:fix` inside `web/`) applies oxlint safe fixes and oxfmt formatting
 - Writing or fixing `*.browser.spec.tsx`: use the `web-browser-tests` skill.
 
 ### Tailwind

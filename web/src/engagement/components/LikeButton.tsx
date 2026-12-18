@@ -2,8 +2,8 @@ import { HeartIcon as HeartOutline } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolid } from '@heroicons/react/24/solid';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { IconButton } from '../../ui/IconButton/IconButton';
-import { useLikeMetadata } from '../hooks/useLikeMetadata';
-import { useLikePost } from '../hooks/useLikePost';
+import { useLike, useUnlike } from '../hooks/engagementHooks.gen';
+import { useLikeState } from '../hooks/useLikeState';
 
 interface LikeButtonProps {
   postId: string;
@@ -11,8 +11,9 @@ interface LikeButtonProps {
 
 export const LikeButtonComponent = ({ postId }: LikeButtonProps) => {
   const { t } = useTranslation();
-  const { isLiked } = useLikeMetadata(postId);
-  const { like, unlike } = useLikePost(postId);
+  const { isLiked } = useLikeState(postId);
+  const like = useLike(postId);
+  const unlike = useUnlike(postId);
 
   const ariaLabel = isLiked
     ? t('engagement.unlike.ariaLabel')
@@ -20,9 +21,9 @@ export const LikeButtonComponent = ({ postId }: LikeButtonProps) => {
 
   const handleClick = () => {
     if (isLiked) {
-      unlike();
+      unlike.mutate();
     } else {
-      like();
+      like.mutate();
     }
   };
 

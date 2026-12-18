@@ -6,6 +6,7 @@ export type Endpoint = {
   method: HttpMethod;
   path: `/api/${string}`;
   mockFirst?: true;
+  query?: z.ZodMiniType;
   request?: z.ZodMiniType;
   response?: z.ZodMiniType;
 };

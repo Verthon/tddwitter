@@ -1,11 +1,11 @@
 import { endpoints } from '@tddwitter/contract/endpoints';
 import enEngagement from 'src/engagement/i18n/en.json';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { buildLikeMetadata } from 'src/integrations/mocks/engagementBuilders.gen';
 import { worker } from 'src/integrations/mockServer';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { buildLikeMetadata } from '../../mocks/builders';
 import { LikeButtonComponent as LikeButton } from '../LikeButton';
 
 describe('LikeButton', () => {

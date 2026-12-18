@@ -1,11 +1,13 @@
 import { Field } from '@base-ui/react/field';
 import { Form } from '@base-ui/react/form';
 import { useId, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'src/i18n/useTranslation';
+import { routesConfig } from '../../routing/routesConfig';
 import { Box } from '../../ui/box/Box';
 import { Button } from '../../ui/Button/Button';
 import { Heading } from '../../ui/heading/Heading';
-import { useCreatePost } from '../hooks/useCreatePost';
+import { useCreatePost } from '../hooks/composerHooks.gen';
 
 const MAX_CHARS = 300;
 
@@ -14,6 +16,7 @@ export const CreatePostForm = () => {
   const headingId = useId();
   const charCountId = useId();
   const [content, setContent] = useState('');
+  const navigate = useNavigate();
   const { mutate, isPending } = useCreatePost();
 
   const remainingChars = MAX_CHARS - content.length;
@@ -23,7 +26,10 @@ export const CreatePostForm = () => {
     event.preventDefault();
 
     if (!isOverLimit && content.trim().length > 0) {
-      mutate({ content: content.trim() });
+      mutate(
+        { content: content.trim() },
+        { onSuccess: () => void navigate(routesConfig.home) },
+      );
     }
   };
 
