@@ -28,8 +28,10 @@ beforeAll(async () => {
       }
 
       const { request } = frame.data;
-      unhandledRequests.push(`${request.method} ${request.url}`);
+      const label = `${request.method} ${request.url}`;
+      unhandledRequests.push(label);
       defaults.error();
+      throw new Error(`Request with no MSW handler: ${label}`);
     },
     serviceWorker: {
       url: '/mockServiceWorker.js',

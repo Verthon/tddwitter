@@ -4,7 +4,7 @@ Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrat
 
 `ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. Endpoints marked `mockFirst` have no schema yet: annotate the fixture with the slice's web type.
 
-Fixtures come from Test Data Builders in the slice's `mocks/builders.ts` (`buildAccount`, `buildUser`, `buildLikeMetadata`, `buildTimelineItem`, `buildCreatedPost`). Override only the fields the test is about. No JSON files in `mocks/` (`pnpm check:mocks` fails).
+Fixtures come from Test Data Builders. Builders for generated blocks (`buildPost`, `buildTimelinePage`, `buildLikeMetadata`) are in `src/integrations/mocks/<contract module>Builders.gen.ts`, written by `pnpm gen`. Auth builders (`buildAccount`, `buildUser`) are in `src/core/auth/mocks/builders.ts`. Override only the fields the test is about. No JSON files in `mocks/` (`pnpm check:mocks` fails).
 
 The worker comes from `src/integrations/mockServer.ts`. `setup.browser.ts` resets runtime handlers after each test, so put `worker.use` at the top of a test, before you render.
 
@@ -13,7 +13,8 @@ import { endpoints } from '@tddwitter/contract/endpoints';
 import { delay } from 'msw/utils/delay';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
 import { worker } from 'src/integrations/mockServer';
-import { buildLikeMetadata } from 'src/engagement/mocks/builders';
+import { buildLikeMetadata } from 'src/integrations/mocks/engagementBuilders.gen';
+import { buildPost, buildTimelinePage } from 'src/integrations/mocks/timelineBuilders.gen';
 import enTimeline from 'src/timeline/i18n/en.json';
 ```
 
@@ -53,7 +54,7 @@ await expect.element(page.getByRole('alert')).toBeVisible();
 ## Empty
 
 ```tsx
-const empty: TimelineResponse = { items: [], nextCursor: null, hasMore: false };
+const empty = buildTimelinePage();
 worker.use(mockEndpoint(endpoints.timeline, ({ ok }) => ok(empty)));
 await renderWithProviders(<TimelineList />);
 await expect.element(page.getByText(enTimeline['timeline.noPosts'])).toBeVisible();
@@ -65,7 +66,7 @@ await expect.element(page.getByText(enTimeline['timeline.noPosts'])).toBeVisible
 worker.use(
   mockEndpoint(endpoints.timeline, async ({ ok }) => {
     await delay('infinite');
-    return ok({});
+    return ok(buildTimelinePage());
   }),
 );
 await renderWithProviders(<TimelineList />);
@@ -75,11 +76,7 @@ await expect.element(page.getByRole('status')).toHaveTextContent(enTimeline['tim
 ## Loading, then data
 
 ```tsx
-const page1: TimelineResponse = {
-  items: [buildTimelineItem({ username: 'slowpoke' })],
-  nextCursor: null,
-  hasMore: false,
-};
+const page1 = buildTimelinePage({ items: [buildPost({ username: 'slowpoke' })] });
 worker.use(
   mockEndpoint(endpoints.timeline, async ({ ok }) => {
     await delay(200);
