@@ -9,10 +9,11 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 
 - Services take method and path from `endpoints` (`@tddwitter/contract/endpoints`, path parameters through `endpointPath`), parse the body with the endpoint's `response` schema and return the api type.
 - Map api types to web or UI shapes in `select` on the `queryOptions`, never in a service.
-- Write every MSW handler with `mockEndpoint(endpoints.x, resolver)` (`src/integrations/mockEndpoint.ts`): `tsc` checks the body against the response schema and the runtime parse fails the test on a mismatch. Lint bans `http` and `HttpResponse` from `msw` elsewhere.
-- Fixtures come from Test Data Builders in the slice's `mocks/builders.ts`, with obviously fake defaults (`@example.test`). Never paste real api responses, and no JSON in `mocks/`.
-- App code never imports `mocks/`, `mockServer` or `msw` (lint). `src/index.tsx` loads the mock entry with a dynamic import behind `PUBLIC_MOCK`, which the build forces to `false`; `pnpm build` runs `check:dist` and fails if mock code reaches `dist`. The worker script lives in `public-mock/`, served in dev and tests, never copied on build.
+- Write every MSW handler with `mockEndpoint(endpoints.x, resolver)` (`src/integrations/mockEndpoint.ts`): `tsc` checks the body against the response schema and the runtime parse fails the test on a mismatch. Lint bans `http` and `HttpResponse` from `msw` and `msw/http` elsewhere.
+- Fixtures come from Test Data Builders (`src/integrations/mocks/*Builders.gen.ts`, auth in `src/core/auth/mocks/builders.ts`), with obviously fake defaults (`@example.test`). Never paste real api responses, and no JSON in `mocks/`.
+- App code never imports `mocks/`, `mockServer`, `msw` or any `msw/*` entry (lint). `src/index.tsx` loads the mock entry with a dynamic import behind `PUBLIC_MOCK`, which the build forces to `false`; `pnpm build` runs `check:dist` and fails if mock code reaches `dist`. The worker script lives in `public-mock/`, served in dev and tests, never copied on build.
 - A new endpoint goes into `contract/src/endpoints.ts` first, with `mockFirst: true` until the api serves it in the contract shape.
+- Then run `pnpm gen` before writing or changing any service, queries entry, hook or handler, bug fixes included. It lists the building blocks, when each fits and when to stop. To change a generated block (`.gen.ts`), run its command again with the new flags. If `pnpm gen` prints `stop:`, end the task and give the maintainer the line it prints.
 - Writing or changing types, props, select mappers, services, handlers or fixtures: use the `type-flow` skill, and log every breach in `docs/logs/type-flow.md`.
 
 ## Stack
@@ -37,7 +38,7 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 - for integration tests use always pattern `**/*.browser.spec.ts|tsx`
 - for unit test use always the pattern `**/*.unit.spec.ts`
 - other names are not picked up by vitest
-- `pnpm lint:fix` applies oxlint safe fixes and oxfmt formatting
+- `pnpm --filter web lint:fix` (or `pnpm lint:fix` inside `web/`) applies oxlint safe fixes and oxfmt formatting
 - Writing or fixing `*.browser.spec.tsx`: use the `web-browser-tests` skill.
 
 ### Tailwind

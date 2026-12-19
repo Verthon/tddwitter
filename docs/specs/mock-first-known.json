@@ -1,0 +1,4 @@
+{
+  "reason": "Mock-first endpoints from before the spec rule (2026-12-18). The list only shrinks: an entry goes when a locked spec names the endpoint or the api is real.",
+  "endpoints": ["createPost", "currentUser", "like", "likeMetadata", "postDetail", "timeline", "unlike"]
+}

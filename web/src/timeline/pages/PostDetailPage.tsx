@@ -7,7 +7,7 @@ import { Text } from 'src/ui/text/Text';
 import { Shell } from '../../core/shell/Shell';
 import { routesConfig } from '../../routing/routesConfig';
 import { IconButton } from '../../ui/IconButton/IconButton';
-import { usePostDetail } from '../hooks/usePostDetail';
+import { usePostDetail } from '../hooks/timelineHooks.gen';
 
 export const PostDetailPage = () => {
   const navigate = useNavigate();
@@ -15,7 +15,7 @@ export const PostDetailPage = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
 
-  const { data: post, isLoading, isError, error } = usePostDetail({ id: id! });
+  const { data: post, isLoading, isError, error } = usePostDetail(id!);
 
   const handleBack = () => {
     if (location.key === 'default') {

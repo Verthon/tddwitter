@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { engagementQueries } from '../queries/engagementQueries';
 
-export const useLikeMetadata = (postId: string) => {
+import { engagementQueries } from '../queries/engagementQueries.gen';
+import { toLikeState } from '../queries/likeState';
+
+export const useLikeState = (postId: string) => {
   const { data } = useQuery({
     ...engagementQueries.likeMetadata(postId),
-    select: (data) => ({
-      isLiked: data.isLiked,
-      likeCount: data.likeCount,
-    }),
+    select: toLikeState,
   });
 
   return {

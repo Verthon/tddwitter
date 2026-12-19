@@ -1,5 +1,5 @@
 import { useTranslation } from 'src/i18n/useTranslation';
-import { useLikeMetadata } from '../hooks/useLikeMetadata';
+import { useLikeState } from '../hooks/useLikeState';
 
 interface LikeCountProps {
   postId: string;
@@ -7,7 +7,7 @@ interface LikeCountProps {
 
 export const LikeCount = ({ postId }: LikeCountProps) => {
   const { t } = useTranslation();
-  const { likeCount } = useLikeMetadata(postId);
+  const { likeCount } = useLikeState(postId);
 
   return (
     <span className="text-sm text-gray-500">

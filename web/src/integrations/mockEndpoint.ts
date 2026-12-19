@@ -1,14 +1,13 @@
 import { type ErrorBody, errorBodySchema } from '@tddwitter/contract/auth';
+import { contractIssues } from '@tddwitter/contract/exact';
 import type { Endpoint, PathParams } from '@tddwitter/contract/http';
+import type { DefaultBodyType, JsonBodyType } from 'msw';
 import {
-  type DefaultBodyType,
   type HttpHandler,
   HttpResponse,
-  type JsonBodyType,
   type StrictRequest,
   http,
-} from 'msw';
-import { prettifyError } from 'zod/mini';
+} from 'msw/http';
 import type * as z from 'zod/mini';
 
 declare const mockReplyBrand: unique symbol;
@@ -52,12 +51,12 @@ const assertContract = (
   body: unknown,
   label: string,
 ): void => {
-  const result = schema.safeParse(body);
-  if (result.success) {
+  const issues = contractIssues(schema, body);
+  if (issues.length === 0) {
     return;
   }
   const violation = new Error(
-    `Mock for ${label} breaks the api contract:\n${prettifyError(result.error)}`,
+    `Mock for ${label} breaks the api contract:\n${issues.join('\n')}`,
   );
   contractViolations.push(violation);
   throw violation;

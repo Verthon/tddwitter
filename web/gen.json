@@ -1,0 +1,37 @@
+{
+  "blocks": [
+    {
+      "block": "mutation",
+      "slice": "composer",
+      "endpoint": "createPost",
+      "invalidates": ["timeline"]
+    },
+    {
+      "block": "mutation",
+      "slice": "engagement",
+      "endpoint": "like",
+      "sets": "likeMetadata"
+    },
+    {
+      "block": "query",
+      "slice": "engagement",
+      "endpoint": "likeMetadata"
+    },
+    {
+      "block": "mutation",
+      "slice": "engagement",
+      "endpoint": "unlike",
+      "sets": "likeMetadata"
+    },
+    {
+      "block": "query",
+      "slice": "timeline",
+      "endpoint": "postDetail"
+    },
+    {
+      "block": "infiniteQuery",
+      "slice": "timeline",
+      "endpoint": "timeline"
+    }
+  ]
+}

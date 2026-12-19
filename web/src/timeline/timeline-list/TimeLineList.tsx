@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { Button } from 'src/ui/Button/Button';
-import { useInfiniteTimeline } from '../hooks/useInfiniteTimeline';
+import { useTimelinePosts } from '../hooks/useTimelinePosts';
 import { TimelineItem } from './TimelineItem';
 
 const LoadingState = () => {
@@ -86,7 +86,7 @@ export const TimelineList = () => {
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useInfiniteTimeline({ pageSize: 10 });
+  } = useTimelinePosts();
 
   const observerRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +116,7 @@ export const TimelineList = () => {
     return <ErrorState message={error?.message} />;
   }
 
-  const allItems = data?.pages?.flatMap((page) => page.items) || [];
+  const allItems = data ?? [];
 
   if (allItems.length === 0) {
     return <EmptyState />;

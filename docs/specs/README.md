@@ -38,3 +38,18 @@ Type shapes and status codes allowed. No file paths.
 - Every test name starts with its AC ID, then states the behaviour in domain words, present tense: `it("AC-LOGIN-02: a wrong password is refused and no session starts")`. No HTTP verb, path, status code or "returns": those stay in the spec's Then and in the assertions. When one AC has several tests, each name says how its case differs.
 - `scripts/check-traceability.mjs` (in `pnpm check`) enforces this both ways: every AC of a `locked` or `done` spec has a locked test named after it, and every AC ID in an acceptance test exists in a spec. `draft` specs are exempt.
 - No `.each` in acceptance tests: one named `it()` per case, so a reviewer reads each case and a failure names it. The same check enforces it, and the naming and `describe` rules above.
+
+## Web-only features (mock-first)
+
+A feature whose api does not exist yet (the web talks only to MSW) still starts with a spec, in the short form. Nothing is exempt.
+
+- Keep: Status, Problem (one or two lines), Seam, Commands with AC lines, Out of scope, Open questions.
+- Skip: Solution and Implementation decisions.
+- Under Status, add `Mock-first: <endpoint>, <endpoint>` with the endpoints the MSW handlers fake.
+- Acceptance tests: browser tests only, in `web/src/<feature>/__tests__/<feature>.acceptance.browser.spec.tsx`. They are locked and reviewed like any other acceptance test.
+
+When api work for the feature starts, set Status back to `draft`, add the api ACs and api acceptance tests to the same spec, and remove the `Mock-first:` line when the api is real.
+
+`scripts/check-mock-first.mjs` (in `pnpm check`) fails when an endpoint marked `mockFirst` in `contract/src/endpoints.ts` is not named in the `Mock-first:` line of a `locked` or `done` spec. Endpoints from before this rule are listed in `docs/specs/mock-first-known.json`; the list only shrinks, and the check fails on an entry that is no longer needed.
+
+Why short and checked (ai-guru `sdd/research/R74-spec-first-for-mock-first-ui.md`): process rules written only in markdown are the rules agents follow least, and tests written from the AC sentences are what gives correct code.

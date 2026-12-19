@@ -1,5 +1,12 @@
 import { accountSchema, loginRequestSchema, registerRequestSchema } from "./auth.js";
+import { likeMetadataSchema } from "./engagement.js";
 import type { Endpoint } from "./http.js";
+import {
+  createPostRequestSchema,
+  postSchema,
+  timelinePageSchema,
+  timelineQuerySchema,
+} from "./timeline.js";
 
 export const endpoints = {
   register: {
@@ -18,12 +25,44 @@ export const endpoints = {
   refresh: { method: "POST", path: "/api/auth/refresh" },
   me: { method: "GET", path: "/api/auth/me", response: accountSchema },
   currentUser: { method: "GET", path: "/api/auth/user", mockFirst: true },
-  timeline: { method: "GET", path: "/api/timeline", mockFirst: true },
-  postDetail: { method: "GET", path: "/api/timeline/:id", mockFirst: true },
-  createPost: { method: "POST", path: "/api/posts", mockFirst: true },
-  likeMetadata: { method: "GET", path: "/api/posts/:postId/like", mockFirst: true },
-  like: { method: "POST", path: "/api/posts/:postId/like", mockFirst: true },
-  unlike: { method: "DELETE", path: "/api/posts/:postId/like", mockFirst: true },
+  timeline: {
+    method: "GET",
+    path: "/api/timeline",
+    mockFirst: true,
+    query: timelineQuerySchema,
+    response: timelinePageSchema,
+  },
+  postDetail: {
+    method: "GET",
+    path: "/api/timeline/:id",
+    mockFirst: true,
+    response: postSchema,
+  },
+  createPost: {
+    method: "POST",
+    path: "/api/posts",
+    mockFirst: true,
+    request: createPostRequestSchema,
+    response: postSchema,
+  },
+  likeMetadata: {
+    method: "GET",
+    path: "/api/posts/:postId/like",
+    mockFirst: true,
+    response: likeMetadataSchema,
+  },
+  like: {
+    method: "POST",
+    path: "/api/posts/:postId/like",
+    mockFirst: true,
+    response: likeMetadataSchema,
+  },
+  unlike: {
+    method: "DELETE",
+    path: "/api/posts/:postId/like",
+    mockFirst: true,
+    response: likeMetadataSchema,
+  },
 } as const satisfies Record<string, Endpoint>;
 
 export type EndpointName = keyof typeof endpoints;

@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const distDir = new URL('../dist', import.meta.url).pathname;
+const distDir = fileURLToPath(new URL('../dist', import.meta.url));
 const bannedFiles = ['mockServiceWorker.js'];
 const bannedStrings = [
   'mockServiceWorker',
