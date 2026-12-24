@@ -19,10 +19,7 @@ Features are out of scope. Add a decision log entry for each real backend choice
 3. [ ] Take seeding out of `api/docker-entrypoint.sh` (finding 1). `api/package.json` already has `db:seed`. The host loop in `docs/tasks/docker.md` uses `docker compose run --rm api true`, so it needs the explicit command.
 4. [ ] Add rate limiting on login and register (finding 3): a failure count per account with exponential delay, plus a coarse per-IP limit in nginx with `limit_req_status 429`.
    - Trap: behind a hosting proxy, `$remote_addr` may be the proxy, so one per-IP limit would apply to all users together. Check the client IP during the rehearsal.
-5. [ ] Add security headers (finding 5).
-   - One `add_header` in a `location` drops the inherited ones.
-   - Headers need `always`, or they are missing on 4xx and 5xx responses.
-   - Start HSTS without `preload`.
+5. [ ] Add security headers (finding 5). Steps and traps: `docs/tasks/security-headers.md`.
 6. [ ] Make the config work outside Compose:
    - Secrets: `api/src/infra/env.ts:11-14` and `api/docker-entrypoint.sh:4-5` accept secrets only as files. Hosting probably gives environment variables.
    - Database TLS: `api/src/infra/db.ts:10-19` sets no TLS option. Migrations connect separately in `api/docker-entrypoint.sh:11`, so check both.
