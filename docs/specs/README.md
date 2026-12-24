@@ -4,7 +4,7 @@ One file per feature: `docs/specs/<feature>.md`. Workflow from gym `docs/tasks/P
 
 1. Claude writes the spec. Open questions that affect a criterion block it.
 2. Claude turns each criterion into an acceptance test. The user reviews the tests before implementation starts.
-3. Acceptance tests are locked: the implementer never edits, skips or deletes them.
+3. The maintainer reads the acceptance tests and runs `pnpm spec:lock <name>`; agents never lock a spec or edit `locks.json`. Acceptance tests are then locked: the implementer never edits, skips or deletes them.
 4. The implementer (the `implement-spec` skill) writes code and its own tests below the seam until `pnpm check` is green.
 
 ## Template

@@ -1,6 +1,7 @@
 {
   "permissions": {
     "deny": [
+      "Edit(/docs/specs/locks.json)",
       "Bash(curl:*)",
       "Read(./.env)",
       "Read(./.env.*)",
