@@ -154,7 +154,7 @@ For required-field checks, `toBeInvalid()` on each field is enough. Don't assert
 
 Override per test with `worker.use(...)` from `src/integrations/mockServer`. The reset happens automatically after each test.
 
-Write handlers only with `mockEndpoint` (lint bans `http` and `HttpResponse` from `msw`), and build fixtures with the Test Data Builders: `src/integrations/mocks/*Builders.gen.ts` for generated blocks, `src/core/auth/mocks/builders.ts` for auth.
+Write handlers only with `mockEndpoint` (lint bans `http` and `HttpResponse` from `msw`), and build fixtures with the Test Data Builders: `src/integrations/mocks/build<Type>.ts` for api types, `src/core/auth/mocks/builders.ts` for auth.
 
 ```tsx
 import { endpoints } from '@tddwitter/contract/endpoints';

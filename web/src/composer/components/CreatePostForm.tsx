@@ -7,7 +7,7 @@ import { routesConfig } from '../../routing/routesConfig';
 import { Box } from '../../ui/box/Box';
 import { Button } from '../../ui/Button/Button';
 import { Heading } from '../../ui/heading/Heading';
-import { useCreatePost } from '../hooks/composerHooks.gen';
+import { useCreatePost } from '../hooks/useCreatePost';
 
 const MAX_CHARS = 300;
 

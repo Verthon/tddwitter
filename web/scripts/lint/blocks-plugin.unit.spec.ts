@@ -37,26 +37,7 @@ describe('building-block lint rules', () => {
       'services/x.ts',
       "export const x = () => fetch('/api/x');\n",
     ],
-    [
-      'blocks(generated-only)',
-      'hooks/y.ts',
-      "declare const client: { invalidateQueries: (x: unknown) => void };\nexport const y = () => client.invalidateQueries({ queryKey: ['x'] });\n",
-    ],
-    [
-      'blocks(generated-only)',
-      'services/y.ts',
-      "declare const apiFetch: (path: string) => void;\nexport const y = () => apiFetch('/api/y');\n",
-    ],
   ])('%s fails on %s', (rule, path, code) => {
     expect(lint(path, code)).toContain(rule);
-  });
-
-  it('allows the same calls in a generated file', () => {
-    const output = lint(
-      'hooks/z.gen.ts',
-      "declare const client: { setQueryData: (x: unknown) => void };\nexport const z = () => client.setQueryData(['x']);\n",
-    );
-
-    expect(output).not.toContain('generated-only');
   });
 });

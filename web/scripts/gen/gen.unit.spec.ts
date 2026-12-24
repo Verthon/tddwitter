@@ -1,213 +1,428 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
-  existsSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import {
+  InfiniteQueryObserver,
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from '@tanstack/react-query';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { runnerImport } from 'vite';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import type { Project } from './command.ts';
+import { commands } from './commands.ts';
+import { query } from './commands/query.ts';
 
 const gen = fileURLToPath(new URL('./gen.ts', import.meta.url));
+const webRoot = fileURLToPath(new URL('../..', import.meta.url));
+const roots: string[] = [];
 
-const tempRoot = (files: Record<string, string> = {}) => {
+afterAll(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+const write = (root: string, path: string, content: string) => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), content);
+};
+
+const project = (files: Record<string, string> = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'gen-'));
-  const all = {
-    'src/integrations/mockServer.ts':
-      'const handlers = [...generatedHandlers];\n',
-    ...files,
-  };
-  for (const [path, content] of Object.entries(all)) {
-    mkdirSync(join(root, path, '..'), { recursive: true });
-    writeFileSync(join(root, path), content);
+  roots.push(root);
+  for (const [path, content] of Object.entries(files)) {
+    write(root, path, content);
   }
   return root;
 };
 
-const run = (root: string, ...args: string[]) => {
-  const result = spawnSync('node', [gen, ...args, '--root', root], {
+const run = (root: string, line: string) =>
+  spawnSync('node', [gen, ...line.split(' '), '--root', root], {
     encoding: 'utf8',
   });
-  const stdout = result.stdout.trimEnd().split('\n');
-  return { ...result, lastLine: stdout.at(-1) };
+
+const linkWeb = (root: string) => {
+  symlinkSync(join(webRoot, 'node_modules'), join(root, 'node_modules'));
+  write(
+    root,
+    'tsconfig.json',
+    JSON.stringify({
+      extends: join(webRoot, 'tsconfig.json'),
+      compilerOptions: {
+        paths: { 'src/*': ['./src/*', join(webRoot, 'src/*')] },
+      },
+      include: ['src', join(webRoot, 'src/env.d.ts')],
+    }),
+  );
 };
 
-const read = (root: string, path: string) =>
-  readFileSync(join(root, path), 'utf8');
+const snapshot = (root: string): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .sort()
+      .map((path) => [path.slice(root.length + 1), readFileSync(path, 'utf8')]),
+  );
 
-describe('pnpm gen', () => {
-  it('records the block in gen.json and ends with what it wrote', () => {
-    const root = tempRoot();
+const ready = {
+  'src/engagement/queries/likeMetadataQuery.ts':
+    'export const likeMetadataQuery = 1;\n',
+  'src/timeline/queries/timelineKeys.ts': 'export const timelineKeys = 1;\n',
+};
 
-    const result = run(root, 'query', 'likes', 'likeMetadata');
+const examples = commands.flatMap((command) =>
+  command.examples.map((example) => example.replace('pnpm gen ', '')),
+);
 
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-    expect(JSON.parse(read(root, 'gen.json'))).toEqual({
-      blocks: [{ block: 'query', slice: 'likes', endpoint: 'likeMetadata' }],
-    });
-    expect(read(root, 'src/likes/hooks/likesHooks.gen.ts')).toContain(
-      'export const useLikeMetadata = (postId: string) =>',
+describe.each(examples)('pnpm gen %s', (line) => {
+  const start = line.startsWith('mutation') ? ready : {};
+
+  it('creates files, then refuses a second run and keeps manual edits', () => {
+    const root = project(start);
+    const first = run(root, line);
+    expect(first.stderr).toBe('');
+    expect(first.status).toBe(0);
+
+    const created = Object.entries(snapshot(root)).filter(
+      ([path]) => !(path in start),
     );
-    expect(result.lastLine).toBe('wrote: 6 created, 0 updated, 0 deleted');
-  });
+    expect(created).not.toEqual([]);
+    for (const [path, content] of created) {
+      expect(first.stdout).toContain(`created web/${path}`);
+      write(root, path, `${content}// edited by hand\n`);
+    }
+    const edited = snapshot(root);
 
-  it('changes nothing when the same command runs again', () => {
-    const root = tempRoot();
-    run(root, 'query', 'likes', 'likeMetadata');
-
-    expect(run(root, 'query', 'likes', 'likeMetadata').lastLine).toBe(
-      'nothing to change',
-    );
-    expect(run(root, 'sync').lastLine).toBe('nothing to change');
-  });
-
-  it('warns about tests when a block is run again with other flags', () => {
-    const root = tempRoot();
-    run(root, 'query', 'likes', 'likeMetadata');
-    run(root, 'mutation', 'likes', 'like', '--sets', 'likeMetadata');
-
-    const result = run(
-      root,
-      'mutation',
-      'likes',
-      'like',
-      '--invalidates',
-      'likes',
-    );
-
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('The block existed with other flags.');
-    expect(JSON.parse(read(root, 'gen.json')).blocks[0]).toEqual({
-      block: 'mutation',
-      slice: 'likes',
-      endpoint: 'like',
-      invalidates: ['likes'],
-    });
-  });
-
-  it('passes check after a run, and fails on a hand edit or an orphan file', () => {
-    const root = tempRoot();
-    run(root, 'query', 'likes', 'likeMetadata');
-    expect(run(root, 'check').status).toBe(0);
-
-    const hooks = join(root, 'src/likes/hooks/likesHooks.gen.ts');
-    writeFileSync(hooks, `${readFileSync(hooks, 'utf8')}// edited\n`);
-    writeFileSync(join(root, 'src/likes/old.gen.ts'), 'export {};\n');
-    const result = run(root, 'check');
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(
-      'changed: web/src/likes/hooks/likesHooks.gen.ts',
-    );
-    expect(result.stderr).toContain(
-      'not in gen.json: web/src/likes/old.gen.ts',
-    );
-    expect(run(root, 'sync').status).toBe(0);
-    expect(run(root, 'check').status).toBe(0);
-  });
-
-  it('removes a block and its generated files', () => {
-    const root = tempRoot();
-    run(root, 'query', 'likes', 'likeMetadata');
-
-    const result = run(root, 'remove', 'likes', 'likeMetadata');
-
-    expect(result.status).toBe(0);
-    expect(existsSync(join(root, 'src/likes/hooks/likesHooks.gen.ts'))).toBe(
-      false,
-    );
-    expect(JSON.parse(read(root, 'gen.json'))).toEqual({ blocks: [] });
+    const second = run(root, line);
+    expect(second.status).toBe(1);
+    expect(second.stderr).toMatch(/^fix: .* already exists in web\/src\//);
+    expect(snapshot(root)).toEqual(edited);
   });
 
   it('writes nothing on a dry run', () => {
-    const root = tempRoot();
+    const root = project(start);
 
-    const result = run(root, 'query', 'likes', 'likeMetadata', '--dry-run');
+    const result = run(root, `${line} --dry-run`);
 
-    expect(result.lastLine).toBe(
-      'dry run, would write: 6 created, 0 updated, 0 deleted',
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('would create web/src/');
+    expect(snapshot(root)).toEqual(start);
+  });
+});
+
+describe('generated code', () => {
+  it('passes the type check and lint before anyone edits it', () => {
+    const root = project();
+    for (const line of [
+      ...examples,
+      'mutation timeline like --invalidates timeline --invalidates engagement',
+      'mutation core/auth logout --invalidates timeline',
+    ]) {
+      expect(run(root, line).stderr).toBe('');
+    }
+    linkWeb(root);
+    symlinkSync(join(webRoot, 'scripts'), join(root, 'scripts'));
+    copyFileSync(join(webRoot, '.oxlintrc.json'), join(root, '.oxlintrc.json'));
+    const bin = (name: string, ...args: string[]) =>
+      spawnSync(join(webRoot, 'node_modules', '.bin', name), args, {
+        cwd: root,
+        encoding: 'utf8',
+      });
+
+    expect(bin('tsc', '--noEmit').stdout).toBe('');
+    const lint = bin('oxlint', '--deny-warnings', 'src');
+    expect(lint.stdout).toBe('');
+    expect(lint.status).toBe(0);
+  });
+});
+
+describe('generated code at run time', () => {
+  const root = project();
+  const oldPost = {
+    id: 'p1',
+    avatar: 'a.png',
+    username: 'ann',
+    content: 'old',
+    timestamp: '2026-01-01',
+  };
+  const newPost = { ...oldPost, id: 'p2', content: 'new' };
+  let client: QueryClient;
+
+  const load = async (path: string) => {
+    const { module } = await runnerImport<Record<string, any>>(
+      join(root, 'src', path),
+      { root, configFile: false, resolve: { tsconfigPaths: true } },
     );
-    expect(existsSync(join(root, 'gen.json'))).toBe(false);
+    return module;
+  };
+
+  const mockApi = (...replies: object[]) => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      async (url: string, init: { method: string; body?: string }) => {
+        calls.push([init.method, url, init.body].filter(Boolean).join(' '));
+        return Response.json({ ...replies.shift(), notInContract: true });
+      },
+    );
+    return calls;
+  };
+
+  const renderHook = (hook: () => any) => {
+    let result: any;
+    const Probe = () => {
+      result = hook();
+      return null;
+    };
+    renderToString(
+      createElement(QueryClientProvider, { client }, createElement(Probe)),
+    );
+    return result;
+  };
+
+  beforeAll(() => {
+    for (const line of examples) run(root, line);
+    linkWeb(root);
   });
 
-  it('exits 1 with "fix:" when the input is wrong, writing nothing', () => {
-    const root = tempRoot();
-
-    const result = run(root, 'mutation', 'likes', 'like');
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/^fix: a mutation refreshes the data/);
-    expect(existsSync(join(root, 'gen.json'))).toBe(false);
+  beforeEach(() => {
+    client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } },
+    });
   });
 
-  it('exits 2 with "stop:" and a line for the maintainer when no block fits', () => {
-    const root = tempRoot({
-      'src/timeline/queries/timelineQueries.ts':
-        'export const timelineQueries = {};\n',
+  afterEach(() => {
+    client.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('query reads, and mutation --sets writes its response into that query', async () => {
+    const { likeMetadataQuery } = await load(
+      'engagement/queries/likeMetadataQuery.ts',
+    );
+    const { useLikeMetadata } = await load(
+      'engagement/hooks/useLikeMetadata.ts',
+    );
+    const { useLike } = await load('engagement/hooks/useLike.ts');
+    const calls = mockApi(
+      { isLiked: false, likeCount: 1 },
+      { isLiked: true, likeCount: 2 },
+    );
+    const data = () => renderHook(() => useLikeMetadata('p1')).data;
+
+    new QueryObserver(client, likeMetadataQuery('p1')).subscribe(() => {});
+    await vi.waitFor(() =>
+      expect(data()).toEqual({ isLiked: false, likeCount: 1 }),
+    );
+    await renderHook(() => useLike('p1')).mutateAsync();
+
+    expect(data()).toEqual({ isLiked: true, likeCount: 2 });
+    expect(client.isFetching()).toBe(0);
+    expect(calls).toEqual([
+      'GET /api/posts/p1/like',
+      'POST /api/posts/p1/like',
+    ]);
+  });
+
+  it('infiniteQuery sends the cursor and returns the items of all pages', async () => {
+    const { timelineQuery } = await load('timeline/queries/timelineQuery.ts');
+    const { useTimeline } = await load('timeline/hooks/useTimeline.ts');
+    const calls = mockApi(
+      { items: [newPost], nextCursor: 'c2' },
+      { items: [oldPost], nextCursor: null },
+    );
+
+    const observer = new InfiniteQueryObserver(client, timelineQuery());
+    await observer.fetchNextPage();
+    expect(renderHook(useTimeline).data).toEqual([newPost]);
+    await observer.fetchNextPage();
+
+    const { data, hasNextPage } = renderHook(useTimeline);
+    expect(data).toEqual([newPost, oldPost]);
+    expect(hasNextPage).toBe(false);
+    expect(calls).toEqual(['GET /api/timeline', 'GET /api/timeline?cursor=c2']);
+  });
+
+  it('mutation --invalidates sends the body and refetches the active query', async () => {
+    const { timelineQuery } = await load('timeline/queries/timelineQuery.ts');
+    const { useCreatePost } = await load('composer/hooks/useCreatePost.ts');
+    const calls = mockApi({ items: [oldPost], nextCursor: null }, newPost, {
+      items: [newPost, oldPost],
+      nextCursor: null,
     });
 
-    const result = run(
-      root,
-      'mutation',
-      'composer',
-      'like',
-      '--invalidates',
-      'timeline',
+    const observer = new InfiniteQueryObserver(client, timelineQuery());
+    observer.subscribe(() => {});
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().data).toEqual([oldPost]),
     );
+    const created = await renderHook(useCreatePost).mutateAsync({
+      content: 'new',
+    });
 
-    expect(result.status).toBe(2);
-    expect(result.stderr).toMatch(/^stop: --invalidates timeline/);
-    expect(result.stderr).toContain(
-      'Tell the maintainer: "pnpm gen mutation composer like --invalidates timeline" stopped:',
-    );
+    expect(created).toEqual(newPost);
+    expect(calls).toEqual([
+      'GET /api/timeline',
+      'POST /api/posts {"content":"new"}',
+      'GET /api/timeline',
+    ]);
+    expect(observer.getCurrentResult().data).toEqual([newPost, oldPost]);
+  });
+});
+
+describe('texts of a new slice', () => {
+  const step = 'register it by hand in three files in web/src/i18n';
+
+  it.each(examples)('%s names the step', (line) => {
+    const result = run(project(line.startsWith('mutation') ? ready : {}), line);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(step);
   });
 
   it.each([
+    ['query engagement likeMetadata', 'src/engagement/i18n/en.json'],
+    ['query core/auth likeMetadata', 'src/core/i18n/en.json'],
+  ])('%s leaves it out when %s exists', (line, file) => {
+    const result = run(project({ [file]: '{}' }), line);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain(step);
+  });
+});
+
+describe('refusals', () => {
+  it.each([
+    ['query likes likeMetada', 'no endpoint "likeMetada" in'],
+    ['query likes like', '"like" is POST; a write uses'],
+    ['query likes timeline', '"timeline" is a paged list'],
+    ['query Likes likeMetadata', 'slice "Likes" must be a folder'],
+    ['query likes', 'usage: pnpm gen query <slice> <endpoint>'],
+    ['query likes likeMetadata --sets x', 'unknown flag --sets for query'],
+    ['infiniteQuery likes postDetail', '"postDetail" needs a query'],
+    ['mutation likes likeMetadata', '"likeMetadata" is GET; a read'],
+    ['mutation likes like', 'a mutation refreshes the data'],
+    ['mutation likes like --set x', 'did you mean "sets"?'],
+    ['mutation likes like --sets', '--sets needs a value'],
     [
-      ['mutation', 'likes', 'like', '--set', 'likeMetadata'],
-      'fix: unknown flag --set (did you mean "--sets"?',
+      'mutation likes like --sets likeMetadata',
+      'Create it first: pnpm gen query likes likeMetadata',
+    ],
+    ['mutation likes like --sets timeline', '--sets timeline: a paged list'],
+    [
+      'mutation composer createPost --invalidates timelin',
+      'did you mean "timeline"?',
     ],
     [
-      ['mutation', 'likes', 'like', '--sets'],
-      'fix: --sets needs a value, e.g. --sets likeMetadata',
+      'mutation engagement createPost --sets likeMetadata',
+      '"createPost" returns Post',
     ],
-    [
-      ['mutaton', 'likes', 'like'],
-      'fix: unknown command "mutaton" (did you mean "mutation"?',
-    ],
-    [
-      ['query', 'likes', 'likeMetadata', '--invalidates', 'x'],
-      'fix: --sets and --invalidates belong to the mutation block, not to query',
-    ],
-    [
-      ['mutation', 'likes', 'like', '--sets', 'a', '--sets', 'b'],
-      'fix: pass one --sets <query>',
-    ],
-    [['query', 'likes'], 'fix: usage: pnpm gen query <slice> <endpoint>'],
-  ])('refuses %j', (args, message) => {
-    const result = run(tempRoot(), ...args);
+    ['mutaton likes like', 'did you mean "mutation"?'],
+  ])('%s', (line, message) => {
+    const root = project(ready);
+
+    const result = run(root, line);
+
+    expect(result.stderr).toMatch(/^fix: /);
+    expect(result.stderr).toContain(message);
+    expect(result.status).toBe(1);
+    expect(snapshot(root)).toEqual(ready);
+  });
+
+  it('refuses when the same hook is written by hand in another file', () => {
+    const files = {
+      'src/likes/hooks/likes.ts': 'export const useLikeMetadata = () => 1;\n',
+    };
+    const root = project(files);
+
+    const result = run(root, 'query likes likeMetadata');
 
     expect(result.status).toBe(1);
-    expect(result.stderr.startsWith(message)).toBe(true);
+    expect(result.stderr).toContain(
+      '`useLikeMetadata` already exists in web/src/likes/hooks/likes.ts',
+    );
+    expect(snapshot(root)).toEqual(files);
   });
 
-  it('lists the blocks when called with no arguments', () => {
-    const result = spawnSync('node', [gen], { encoding: 'utf8' });
+  it('stops when no block fits the endpoint', async () => {
+    const searchEndpoint: Project = {
+      has: () => false,
+      findExport: () => {},
+      slicesWithKeys: () => [],
+      endpoint: async () => ({
+        name: 'search',
+        method: 'GET',
+        params: [],
+        query: { term: 'string' },
+        response: {
+          module: 'timeline',
+          typeName: 'Post',
+          fixture: {},
+          fields: {},
+        },
+      }),
+    };
 
-    expect(result.stdout).toContain('query: Read one api response');
-    expect(result.stdout).toContain('mutation: Send one write');
+    await expect(
+      query.create({ args: ['search', 'search'], flags: {} }, searchEndpoint),
+    ).rejects.toMatchObject({ kind: 'stop' });
   });
+});
 
-  it('shows one block with examples first when called without a slice', () => {
-    const result = run(tempRoot(), 'mutation');
+describe('two runs at the same time', () => {
+  it('creates both blocks', async () => {
+    const root = project();
+    const start = (line: string) =>
+      new Promise<number | null>((resolve) => {
+        spawn('node', [gen, ...line.split(' '), '--root', root]).on(
+          'close',
+          resolve,
+        );
+      });
 
-    expect(result.stdout.split('\n').slice(0, 2)).toEqual([
-      'mutation: Send one write to the api and refresh the data it changes.',
-      '  example:  pnpm gen mutation engagement like --sets likeMetadata',
+    const codes = await Promise.all([
+      start('query timeline postDetail'),
+      start('infiniteQuery timeline timeline'),
     ]);
+
+    expect(codes).toEqual([0, 0]);
+    expect(Object.keys(snapshot(root))).toEqual(
+      expect.arrayContaining([
+        'src/timeline/hooks/usePostDetail.ts',
+        'src/timeline/hooks/useTimeline.ts',
+        'src/timeline/queries/timelineKeys.ts',
+      ]),
+    );
+  });
+});
+
+describe('help', () => {
+  it.each(commands.map((command) => command.name))('%s --help', (name) => {
+    const result = run(project(), `${name} --help`);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`usage:    pnpm gen ${name}`);
   });
 });

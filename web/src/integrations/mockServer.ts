@@ -8,7 +8,6 @@ import {
   createPostDetailHandler,
   createTimelineHandler,
 } from 'src/timeline/mocks/timelineHandlers';
-import { generatedHandlers } from './mocks/generatedHandlers.gen';
 
 const handlers = [
   createTimelineHandler(),
@@ -16,7 +15,6 @@ const handlers = [
   ...createAuthHandlers(),
   createComposerHandler(),
   ...createEngagementHandlers(),
-  ...generatedHandlers,
 ];
 
 export const worker = setupWorker(...handlers);

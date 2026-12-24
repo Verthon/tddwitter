@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { Button } from 'src/ui/Button/Button';
-import { useTimelinePosts } from '../hooks/useTimelinePosts';
+import { useTimeline } from '../hooks/useTimeline';
 import { TimelineItem } from './TimelineItem';
 
 const LoadingState = () => {
@@ -86,7 +86,7 @@ export const TimelineList = () => {
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useTimelinePosts();
+  } = useTimeline();
 
   const observerRef = useRef<HTMLDivElement>(null);
 

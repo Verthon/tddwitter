@@ -24,6 +24,8 @@ Actor · Preconditions
 - AC-<X>-01: Given … When … Then …
 ## Implementation decisions
 Type shapes and status codes allowed. No file paths.
+## Building blocks
+Web only: the contract entries to add, then the exact `pnpm gen` commands. What they do not cover is written by hand.
 ## Out of scope
 ## Open questions
 - [blocking] …
@@ -43,7 +45,7 @@ Type shapes and status codes allowed. No file paths.
 
 A feature whose api does not exist yet (the web talks only to MSW) still starts with a spec, in the short form. Nothing is exempt.
 
-- Keep: Status, Problem (one or two lines), Seam, Commands with AC lines, Out of scope, Open questions.
+- Keep: Status, Problem (one or two lines), Seam, Commands with AC lines, Building blocks, Out of scope, Open questions.
 - Skip: Solution and Implementation decisions.
 - Under Status, add `Mock-first: <endpoint>, <endpoint>` with the endpoints the MSW handlers fake.
 - Acceptance tests: browser tests only, in `web/src/<feature>/__tests__/<feature>.acceptance.browser.spec.tsx`. They are locked and reviewed like any other acceptance test.

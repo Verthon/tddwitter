@@ -256,8 +256,7 @@
         "name": "fetch",
         "message": "Call the api through apiFetch from src/api/apiFetch (building-blocks decision 1), or run pnpm gen."
       }
-    ],
-    "blocks/generated-only": "error"
+    ]
   },
   "overrides": [
     {
@@ -405,21 +404,6 @@
         "blocks/no-local-retry": "off",
         "blocks/no-hook-on-error": "off",
         "no-restricted-globals": "off"
-      }
-    },
-    {
-      "files": [
-        "src/**/*.gen.ts",
-        "src/api/**",
-        "src/test/**",
-        "src/**/*.spec.ts",
-        "src/**/*.spec.tsx",
-        "src/**/mocks/**",
-        "src/core/auth/queries/authQueries.ts",
-        "src/core/auth/hooks/useLogin.ts"
-      ],
-      "rules": {
-        "blocks/generated-only": "off"
       }
     }
   ],
