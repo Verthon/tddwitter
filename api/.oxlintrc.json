@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["import", "node", "typescript", "unicorn", "vitest"],
+  "plugins": [
+    "import",
+    "node",
+    "typescript",
+    "unicorn",
+    "vitest"
+  ],
   "rules": {
     "import/no-cycle": "error",
     "typescript/consistent-type-exports": "error",
@@ -10,6 +16,78 @@
     "typescript/prefer-optional-chain": "error",
     "typescript/strict-void-return": "error",
     "typescript/switch-exhaustiveness-check": "error",
-    "unicorn/prefer-array-flat": "error"
-  }
+    "unicorn/prefer-array-flat": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "no-empty": "error",
+    "no-console": "error",
+    "complexity": [
+      "error",
+      15
+    ],
+    "max-depth": [
+      "error",
+      4
+    ],
+    "vitest/no-disabled-tests": "error",
+    "vitest/no-focused-tests": "error",
+    "unicorn/no-abusive-eslint-disable": "error",
+    "node/no-process-env": "error",
+    "vitest/expect-expect": [
+      "error",
+      {
+        "assertFunctionNames": [
+          "expect",
+          "expect*"
+        ]
+      }
+    ],
+    "vitest/require-to-throw-message": "off",
+    "vitest/require-mock-type-parameters": "off"
+  },
+  "options": {
+    "reportUnusedDisableDirectives": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/infra/env.ts",
+        "src/common/test-utils/testDbGlobalSetup.ts"
+      ],
+      "rules": {
+        "node/no-process-env": "off"
+      }
+    },
+    {
+      "files": [
+        "src/infra/errors.ts"
+      ],
+      "rules": {
+        "typescript/no-explicit-any": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "src/common/test-utils/**",
+        "**/*.spec.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "db/**",
+        "src/index.ts",
+        "src/common/http/handleUnexpectedError.ts",
+        "src/infra/env.ts"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

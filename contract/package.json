@@ -7,7 +7,7 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "lint": "oxlint --type-aware",
+    "lint": "oxlint --type-aware --deny-warnings --disable-nested-config",
     "type-check": "tsc --noEmit",
     "check": "pnpm lint && pnpm type-check"
   },

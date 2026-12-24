@@ -14,7 +14,7 @@
     "format": "oxfmt",
     "preview": "rsbuild preview",
     "test:browser": "vitest",
-    "lint": "oxlint --type-aware",
+    "lint": "oxlint --type-aware --deny-warnings --disable-nested-config",
     "test:browser:headless": "CI=true vitest",
     "type-check": "tsc --noEmit && tsc --noEmit -p scripts/gen",
     "lint:fix": "oxlint --type-aware --fix && oxfmt",

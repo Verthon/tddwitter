@@ -7,7 +7,7 @@
     "type-check": "tsc --noEmit",
     "db:migrate": "node-pg-migrate up --migrations-dir db/migrations",
     "db:seed": "tsx db/seed.ts",
-    "lint": "oxlint --type-aware",
+    "lint": "oxlint --type-aware --deny-warnings --disable-nested-config",
     "format": "oxfmt",
     "test:unit": "vitest run",
     "test:watch": "vitest",
