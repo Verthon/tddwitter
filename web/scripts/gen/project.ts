@@ -67,6 +67,16 @@ export const openProject = (root: string): Project => ({
     );
     return file && relative(root, file);
   },
+  findService: (endpoint) => {
+    const pattern = new RegExp(`\\bendpoints\\.${endpoint}\\b`);
+    const file = listFiles(join(root, 'src')).find(
+      (path) =>
+        /\/services\/.+\.ts$/.test(path) &&
+        !path.endsWith('.spec.ts') &&
+        pattern.test(readFileSync(path, 'utf8')),
+    );
+    return file && relative(root, file);
+  },
   slicesWithKeys: () =>
     listFiles(join(root, 'src'))
       .map((file) => relative(join(root, 'src'), file))

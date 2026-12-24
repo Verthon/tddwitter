@@ -130,6 +130,7 @@ export const mutation: Command = {
     const callArgs = [...info.params, ...(info.request ? ['body'] : [])];
     return {
       owner: `src/${slice}`,
+      endpoint,
       files: [
         serviceFile(slice, endpoint, info),
         ...(invalidates.includes(slice) ? [keysFile(slice)] : []),

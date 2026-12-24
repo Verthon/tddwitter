@@ -52,6 +52,7 @@ export const query: Command = {
     const params = info.params.join(', ');
     return {
       owner: `src/${slice}`,
+      endpoint,
       files: [
         serviceFile(slice, `fetch${Name}`, info),
         keysFile(slice),

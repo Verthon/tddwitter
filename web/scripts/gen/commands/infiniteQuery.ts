@@ -68,6 +68,7 @@ export const infiniteQuery: Command = {
     const params = info.params.join(', ');
     return {
       owner: `src/${slice}`,
+      endpoint,
       files: [
         serviceFile(slice, `fetch${Name}`, info, {
           args: ['cursor: string | null'],

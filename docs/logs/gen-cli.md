@@ -115,3 +115,9 @@ Saving typing is not a goal. One correct way per block is the goal, and `pnpm ch
 - Evidence: in a scratch copy, `invalidateQueries` changed to `cancelQueries`, and the service method fixed to `'GET'`. All 37 tests passed for both.
 - Change: three tests in `gen.unit.spec.ts` load fresh output with Vite's `runnerImport` and run it against a stubbed `fetch`. They compare the requests with literal methods and paths, and check the cache after `--sets` and the refetch after `--invalidates`. Both breaks now fail, and so does a `--sets` that does not write or that also refetches. Cost: about 1 second.
 - Lesson: types and lint prove that a template is valid code, not that it is the right code. Run the output once, with expected values that do not come from the generator.
+
+### 2026-12-24, one endpoint could be created in two slices
+- Challenge: the check for an existing block looked only inside the slice named in the command.
+- Evidence: `pnpm gen mutation engagement createPost --invalidates timeline --dry-run` offered 4 new files, although `composer` already had `createPost`.
+- Change: a command refuses when any `services/` file in `web/src` already uses `endpoints.<name>`, and names that file. It searches for the endpoint, not the function name, so a renamed function is still found.
+- Lesson: look for duplicates by what the code does (the endpoint it calls), not by where the caller said to put it.

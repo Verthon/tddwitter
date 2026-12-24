@@ -18,6 +18,12 @@ const refuseExisting = (output: Output, project: Project): void => {
       : project.findExport(output.owner, file.name);
     if (found) throw exists(file.name, found);
   }
+  const service = project.findService(output.endpoint);
+  if (service) {
+    throw fix(
+      `web/${service} already calls "${output.endpoint}". One endpoint has one slice: use its block there, and export what another slice needs through that slice's public/ folder. Nothing was written.`,
+    );
+  }
 };
 
 const read = (argv: string[]) => {

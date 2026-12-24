@@ -137,7 +137,7 @@ describe('generated code', () => {
     const root = project();
     for (const line of [
       ...examples,
-      'mutation timeline like --invalidates timeline --invalidates engagement',
+      'mutation timeline unlike --invalidates timeline --invalidates engagement',
       'mutation core/auth logout --invalidates timeline',
     ]) {
       expect(run(root, line).stderr).toBe('');
@@ -366,10 +366,30 @@ describe('refusals', () => {
     expect(snapshot(root)).toEqual(files);
   });
 
+  it('refuses an endpoint that another slice already calls', () => {
+    const root = project(ready);
+    expect(
+      run(root, 'mutation composer createPost --invalidates timeline').status,
+    ).toBe(0);
+    const before = snapshot(root);
+
+    const result = run(
+      root,
+      'mutation engagement createPost --invalidates timeline',
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'fix: web/src/composer/services/createPost.ts already calls "createPost"',
+    );
+    expect(snapshot(root)).toEqual(before);
+  });
+
   it('stops when no block fits the endpoint', async () => {
     const searchEndpoint: Project = {
       has: () => false,
       findExport: () => {},
+      findService: () => {},
       slicesWithKeys: () => [],
       endpoint: async () => ({
         name: 'search',
