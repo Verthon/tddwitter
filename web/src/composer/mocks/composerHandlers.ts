@@ -1,8 +1,8 @@
 import { endpoints } from '@tddwitter/contract/endpoints';
 import { dateService } from 'src/core/services/dateService';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { buildPost } from 'src/integrations/mocks/buildPost';
 import { addPost } from 'src/integrations/mocks/postStore';
-import { buildPost } from 'src/integrations/mocks/timelineBuilders.gen';
 
 export const createComposerHandler = () =>
   mockEndpoint(endpoints.createPost, async ({ request, ok }) => {

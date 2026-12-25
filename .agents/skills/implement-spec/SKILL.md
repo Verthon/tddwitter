@@ -16,10 +16,11 @@ Never edit, skip, or delete the spec or the acceptance tests. Never edit files o
 ## Steps
 
 1. From the spec's Seam and Implementation decisions, list the building blocks you need.
-2. Build bottom-up, so a file is written only after the files it imports: model → repository → service → route (api), then services → queries/hooks → components → page (web). Before writing a block, read only its row in the table below.
-3. Before writing your own tests, read [unit-tests.md](unit-tests.md).
-4. Run `pnpm check` from the repo root. While fixing, narrow the loop: `pnpm --filter api exec vitest run <path>`, `pnpm --filter web exec vitest run <path>`, `pnpm lint`, `pnpm type-check`.
-5. When `pnpm check` is green, write the report immediately. Don't run `git`, `find`, or `ls` to verify anything.
+2. If the spec has a Building blocks section, add its contract entries, then run its `pnpm gen` commands. They create the first version; edit those files to meet the acceptance tests.
+3. Build the rest bottom-up, so a file is written only after the files it imports: model → repository → service → route (api), then services → queries/hooks → components → page (web). Before writing a block, read only its row in the table below.
+4. Before writing your own tests, read [unit-tests.md](unit-tests.md).
+5. Run `pnpm check` from the repo root. While fixing, narrow the loop: `pnpm --filter api exec vitest run <path>`, `pnpm --filter web exec vitest run <path>`, `pnpm lint`, `pnpm type-check`.
+6. When `pnpm check` is green, write the report immediately. Don't run `git`, `find`, or `ls` to verify anything.
 
 ## Load on demand
 

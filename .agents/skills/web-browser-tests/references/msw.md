@@ -4,7 +4,7 @@ Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrat
 
 `ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. Endpoints marked `mockFirst` have no schema yet: annotate the fixture with the slice's web type.
 
-Fixtures come from Test Data Builders. Builders for generated blocks (`buildPost`, `buildTimelinePage`, `buildLikeMetadata`) are in `src/integrations/mocks/<contract module>Builders.gen.ts`, written by `pnpm gen`. Auth builders (`buildAccount`, `buildUser`) are in `src/core/auth/mocks/builders.ts`. Override only the fields the test is about. No JSON files in `mocks/` (`pnpm check:mocks` fails).
+Fixtures come from Test Data Builders. Builders for api types (`buildPost`, `buildTimelinePage`, `buildLikeMetadata`) are in `src/integrations/mocks/build<Type>.ts`; `pnpm gen` creates a missing one. Auth builders (`buildAccount`, `buildUser`) are in `src/core/auth/mocks/builders.ts`. Override only the fields the test is about. No JSON files in `mocks/` (`pnpm check:mocks` fails).
 
 The worker comes from `src/integrations/mockServer.ts`. `setup.browser.ts` resets runtime handlers after each test, so put `worker.use` at the top of a test, before you render.
 

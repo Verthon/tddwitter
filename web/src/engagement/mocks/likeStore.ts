@@ -1,7 +1,7 @@
 import { createMockStore } from 'src/integrations/mockStore';
 
 import type { LikeMetadata } from '@tddwitter/contract/engagement';
-import { buildLikeMetadata } from 'src/integrations/mocks/engagementBuilders.gen';
+import { buildLikeMetadata } from 'src/integrations/mocks/buildLikeMetadata';
 
 const likes = createMockStore<string, LikeMetadata>();
 

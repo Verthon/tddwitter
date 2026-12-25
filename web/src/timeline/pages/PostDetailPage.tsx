@@ -7,7 +7,7 @@ import { Text } from 'src/ui/text/Text';
 import { Shell } from '../../core/shell/Shell';
 import { routesConfig } from '../../routing/routesConfig';
 import { IconButton } from '../../ui/IconButton/IconButton';
-import { usePostDetail } from '../hooks/timelineHooks.gen';
+import { usePostDetail } from '../hooks/usePostDetail';
 
 export const PostDetailPage = () => {
   const navigate = useNavigate();

@@ -155,7 +155,7 @@
     "react/jsx-no-comment-textnodes": "error",
     "react/jsx-no-duplicate-props": "error",
     "react/jsx-no-target-blank": "error",
-    "react/jsx-no-useless-fragment": "warn",
+    "react/jsx-no-useless-fragment": "off",
     "react/no-array-index-key": "error",
     "react/no-children-prop": "error",
     "react/no-danger": "error",
@@ -165,20 +165,20 @@
     "react/void-dom-elements-no-children": "error",
     "require-yield": "error",
     "typescript/adjacent-overload-signatures": "warn",
-    "typescript/ban-ts-comment": "warn",
+    "typescript/ban-ts-comment": "error",
     "typescript/ban-types": "warn",
     "typescript/consistent-type-exports": "error",
     "typescript/consistent-type-imports": "warn",
     "typescript/dot-notation": "error",
     "typescript/no-empty-interface": "error",
-    "typescript/no-explicit-any": "warn",
+    "typescript/no-explicit-any": "error",
     "typescript/no-extra-non-null-assertion": "warn",
     "typescript/no-floating-promises": "error",
     "typescript/no-invalid-void-type": "warn",
     "typescript/no-misused-new": "error",
     "typescript/no-misused-promises": "error",
     "typescript/no-non-null-asserted-optional-chain": "error",
-    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-non-null-assertion": "error",
     "typescript/no-this-alias": "warn",
     "typescript/no-restricted-types": [
       "error",
@@ -214,7 +214,7 @@
     "use-isnan": "error",
     "valid-typeof": "error",
     "vitest/no-duplicate-hooks": "error",
-    "vitest/no-focused-tests": "warn",
+    "vitest/no-focused-tests": "error",
     "no-restricted-imports": [
       "error",
       {
@@ -257,7 +257,21 @@
         "message": "Call the api through apiFetch from src/api/apiFetch (building-blocks decision 1), or run pnpm gen."
       }
     ],
-    "blocks/generated-only": "error"
+    "typescript/no-unsafe-type-assertion": "error",
+    "no-empty": "error",
+    "no-console": "error",
+    "complexity": ["error", 15],
+    "max-depth": ["error", 4],
+    "vitest/no-disabled-tests": "error",
+    "unicorn/no-abusive-eslint-disable": "error",
+    "import/no-default-export": "error",
+    "house/no-class-name-prop": "error",
+    "house/no-class-name-interpolation": "error",
+    "house/no-react-fc": "error",
+    "house/no-window-fetch": "error",
+    "house/no-literal-text": "error",
+    "house/no-fetch-in-effect": "error",
+    "house/no-inline-on-error": "error"
   },
   "overrides": [
     {
@@ -408,20 +422,95 @@
       }
     },
     {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-console": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-explicit-any": "off",
+        "complexity": "off",
+        "import/no-default-export": "off"
+      }
+    },
+    {
       "files": [
-        "src/**/*.gen.ts",
-        "src/api/**",
-        "src/test/**",
-        "src/**/*.spec.ts",
-        "src/**/*.spec.tsx",
-        "src/**/mocks/**",
-        "src/core/auth/queries/authQueries.ts",
-        "src/core/auth/hooks/useLogin.ts"
+        "*.config.ts",
+        "*.config.mjs",
+        "src/**/pages/**",
+        "src/timeline/Timeline.tsx"
       ],
       "rules": {
-        "blocks/generated-only": "off"
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["src/env.d.ts"],
+      "rules": {
+        "house/no-react-fc": "off"
+      }
+    },
+    {
+      "files": ["**/*.spec.tsx"],
+      "rules": {
+        "house/no-literal-text": "off"
+      }
+    },
+    {
+      "files": ["src/i18n/useTranslation.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": [
+        "src/ui/IconButton/IconButton.tsx",
+        "src/integrations/mockEndpoint.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["src/timeline/pages/PostDetailPage.tsx"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "src/core/shell/shell-sidebar/ShellSidebar.tsx",
+        "src/ui/PageLoader/PageLoader.tsx"
+      ],
+      "rules": {
+        "house/no-literal-text": "off"
+      }
+    },
+    {
+      "files": ["src/core/auth/hooks/useRegister.ts"],
+      "rules": {
+        "house/no-inline-on-error": "off"
+      }
+    },
+    {
+      "files": ["src/i18n/types.ts"],
+      "rules": {
+        "typescript/ban-types": "off"
+      }
+    },
+    {
+      "files": [
+        "src/core/auth/hooks/useRegister.ts",
+        "src/core/auth/components/RegisterForm.tsx"
+      ],
+      "rules": {
+        "no-console": "off"
       }
     }
   ],
-  "jsPlugins": ["./scripts/lint/blocks-plugin.mjs"]
+  "jsPlugins": [
+    "./scripts/lint/blocks-plugin.mjs",
+    "./scripts/lint/house-plugin.mjs"
+  ],
+  "options": {
+    "reportUnusedDisableDirectives": "error"
+  }
 }

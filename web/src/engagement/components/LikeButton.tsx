@@ -2,8 +2,9 @@ import { HeartIcon as HeartOutline } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolid } from '@heroicons/react/24/solid';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { IconButton } from '../../ui/IconButton/IconButton';
-import { useLike, useUnlike } from '../hooks/engagementHooks.gen';
+import { useLike } from '../hooks/useLike';
 import { useLikeState } from '../hooks/useLikeState';
+import { useUnlike } from '../hooks/useUnlike';
 
 interface LikeButtonProps {
   postId: string;

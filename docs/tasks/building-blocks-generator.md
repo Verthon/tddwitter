@@ -15,7 +15,7 @@ The CLI exists so that an agent cannot ship these five failures. Each one alread
 1. **Drift: the same block written several ways.** Each agent session reinvents the pattern. Seen: 2 service styles, 3 retry styles, 2 query-key styles, 3 staleTime values, 5 error displays (inventory, 2026-12-16). Cost: every reader and every later agent must learn N patterns; a fix in one copy misses the others. Measure: ways per block in an inventory; target 1.
 2. **A correctness rule forgotten.** A rule that lives in a doc is skipped when the agent writes the block by hand. Seen: QA bug 4 (a 404 retried 3 times), QA bug 1 (create post does not refresh the timeline), services that throw a string and never parse the response. Measure: QA bugs of this kind per feature; target 0.
 3. **Web and api disagree on a shape.** Hand-typed fixtures and services pass `pnpm check` while the real api differs. Seen: timeline `hasMore` vs `hasMoreItems`, register response shape. Measure: contract mismatches found by e2e or QA; target 0.
-4. **The agent goes around the rule.** An agent decides a guideline does not apply and writes the code by hand. Seen: Sonnet in the first blind trial, 2026-12-18. Measure: bypass rate in blind trials (a fitting task done by hand, or a stop task "fixed" anyway); target 0, enforced by `pnpm check`, not by the agent's judgment.
+4. **The agent goes around the rule.** An agent decides a guideline does not apply and writes the code by hand. Seen: Sonnet in the first blind trial, 2026-12-18. Measure: bypass rate in blind trials (a fitting task done by hand, or a stop task "fixed" anyway); target 0 blocks that break the pattern. Changed 2026-12-23 (maintainer): writing a block by hand is fine as long as it follows the boilerplate. No new check enforces that for now; an occasional compliance scan finds the ones that do not, and a pattern the scan keeps finding becomes a lint rule.
 5. **Review is the only gate.** The maintainer cannot review every hand-written block. A rule that only review catches is not enforced (`advisors/docs/adr/0010`). Measure: rules that `pnpm check` cannot fail; target 0 for the block rules.
 
 Not a goal: saving typing. A block is a few lines; an agent writes it fast. The point is that every copy is the same and correct, and that a wrong copy fails a check.
@@ -27,8 +27,8 @@ Evidence check: the claim that agents drift and skip rules without such tooling 
 1. [x] Inventory: how many ways each block is done today (below, 2026-12-16, read-only).
 2. [ ] Pick one way per block (decisions below, one at a time).
 3. [ ] Write the picks as rules: a new `docs/architecture/web/building-blocks.md`, and fix the api docs where code and docs disagree.
-4. [~] Design the generator. Web `query` block built 2026-12-17, `mutation` block and the rebuild on `.gen.ts` files + `gen.json` 2026-12-18 (`web/scripts/gen/`, `pnpm gen`), see "Generator design" below. `infiniteQuery` block 2026-12-18: one fixed paged shape (query `{ cursor?: string }`, response `{ items, nextCursor: string | null }`), no flags; research `advisors/research/code-generators/2026-12-18-infinite-query-block.md`. Timeline (feed, post detail) and create post (`--invalidates timeline`) are generated; QA bug 1 has a browser acceptance test. Challenges log: `docs/logs/gen-cli.md`. Next: test skeleton per block, contract entry, then api side. Original note: arguments, output files, how it uses the shared schema package (`docs/tasks/test-architecture.md` F1), lint rules. The test skeleton waits for the SDD variant pick (`~/Projects/ai-guru/tasks/sdd-variants-tddwitter.md`).
-4a. [~] Generator gaps: G1 and G2 done 2026-12-18 (see "Generator design"), G3 later. See "Generator gaps" at the end.
+4. [~] Design the generator. Rebuilt 2026-12-21 as create once, then edit: see "Generator design" below, which replaces the `.gen.ts` + `gen.json` design named in this step. Web `query` block built 2026-12-17, `mutation` block and the rebuild on `.gen.ts` files + `gen.json` 2026-12-18 (`web/scripts/gen/`, `pnpm gen`), see "Generator design" below. `infiniteQuery` block 2026-12-18: one fixed paged shape (query `{ cursor?: string }`, response `{ items, nextCursor: string | null }`), no flags; research `advisors/research/code-generators/2026-12-18-infinite-query-block.md`. Timeline (feed, post detail) and create post (`--invalidates timeline`) are generated; QA bug 1 has a browser acceptance test. Challenges log: `docs/logs/gen-cli.md`. Next: test skeleton per block, contract entry, then api side. Original note: arguments, output files, how it uses the shared schema package (`docs/tasks/test-architecture.md` F1), lint rules. The test skeleton waits for the SDD variant pick (`~/Projects/ai-guru/tasks/sdd-variants-tddwitter.md`).
+4a. [~] Generator gaps: G1 done 2026-12-18, G2 solved differently since 2026-12-21 (never overwrite), G3 later. See "Generator gaps" at the end.
 5. [~] Move the existing endpoints to the picked shape, or record them as known deviations. Engagement, timeline and composer moved 2026-12-18; auth left (known deviations in `web/.oxlintrc.json`).
 
 ## Inventory: web (`web/src`)
@@ -97,7 +97,7 @@ Already decided: types come from one schema per endpoint in a shared package (F1
    - Check in the installed `.d.ts` which `FetchError` field holds the status, and that `credentials: 'include'` passes through to `fetch` (README mentions neither).
    - `ofetch` parses JSON but does not validate it: still parse each success body with the shared schema, in the service or the instance.
    - Then: one instance in `web/src/api/`, migrate the 4 services, MSW error bodies become `{error:{en}}` (decision 5). Do the migration together with decisions 2-6, since they touch the same files.
-2. Decided 2026-12-16: TkDodo's patterns. One `<feature>Queries` object per slice in `<feature>/queries/`, keys inside it next to `queryFn` (built with `queryOptions`), hierarchy from generic to specific (`all`, `lists`/`list`, `details`/`detail`). The separate `engagementKeys` object goes. Sources: https://tkdodo.eu/blog/effective-react-query-keys ("Colocate": keys "co-located in a feature directory"; "one Query Key factory per feature") and https://tkdodo.eu/blog/the-query-options-api ("Separating QueryKey from QueryFunction was a mistake"). Cross-slice invalidation (neither post covers it), decided the same day: the owning slice exposes its queries object through `<feature>/public/` (the pattern engagement already uses for `LikeButton`), e.g. composer imports `timeline/public/timelineQueries` and calls `invalidateQueries({ queryKey: timelineQueries.all() })`. Slices import each other only through `public/`; lint enforces it. Rejected: invalidation through mutation `meta` and one global `MutationCache` handler (slices stay decoupled, but the dependency hides in a key array); merging composer into timeline (likes would hit the same problem).
+2. Decided 2026-12-23 (maintainer), after a trial since 2026-12-21: each endpoint has its own `<endpoint>Query.ts` or `<endpoint>Mutation.ts`, and the slice shares one `<slice>Keys.ts` with the root key; another slice imports it through `public/<slice>Keys.ts`. Reason: the CLI then only creates files and never inserts into one an agent has edited. Each key stays next to its `queryFn`; only the slice root key is shared. `core/auth` still has the old shape. Replaces the one-object-per-slice part of the decision below; its `all()` root key, colocated keys and `public/` invalidation still hold, now through `<slice>Keys`. Decided 2026-12-16: TkDodo's patterns. One `<feature>Queries` object per slice in `<feature>/queries/`, keys inside it next to `queryFn` (built with `queryOptions`), hierarchy from generic to specific (`all`, `lists`/`list`, `details`/`detail`). The separate `engagementKeys` object goes. Sources: https://tkdodo.eu/blog/effective-react-query-keys ("Colocate": keys "co-located in a feature directory"; "one Query Key factory per feature") and https://tkdodo.eu/blog/the-query-options-api ("Separating QueryKey from QueryFunction was a mistake"). Cross-slice invalidation (neither post covers it), decided the same day: the owning slice exposes its queries object through `<feature>/public/` (the pattern engagement already uses for `LikeButton`), e.g. composer imports `timeline/public/timelineQueries` and calls `invalidateQueries({ queryKey: timelineQueries.all() })`. Slices import each other only through `public/`; lint enforces it. Rejected: invalidation through mutation `meta` and one global `MutationCache` handler (slices stay decoupled, but the dependency hides in a key array); merging composer into timeline (likes would hit the same problem).
 3. Decided 2026-12-16: retry is one rule on the `QueryClient` (`web/src/api/queryClient.ts`): never retry a 4xx (status from ofetch's `FetchError`), retry a 5xx or network error up to 3 times. No per-query or per-hook `retry`; lint forbids it. The copies in `useInfiniteTimeline.ts` and `usePostDetail.ts` go, and so does `retry: false` in `authQueries.ts` (a 401 is a 4xx, so it isn't retried anyway). `staleTime` and `gcTime` get client defaults (60 s and the library's `gcTime`); any query may set its own when its data calls for it. The generator writes no timing options. Why: retry is a correctness rule, the same for every request; staleness depends on the data. Fixes QA bug 4 (`/post/99999` retried a 404 three times).
 4. Decided 2026-12-16: every mutation refreshes the data it changes. The slice's `useX` hook wraps `useMutation` and its `onSuccess` invalidates the affected queries (another slice's through its `public/`); the generator always writes it. `setQueryData` only when the response is the complete new state (like). No optimistic updates by default; one is an outside-the-generator case (`advisors/docs/adr/0010`). Where navigation goes is not ruled. v5 removed `onSuccess` from queries only: "They haven't been touched for Mutations" (TanStack "Migrating to v5"). Source for the defaults: https://tkdodo.eu/blog/mastering-mutations-in-react-query. Fixes QA bug 1 (create post does not refresh the timeline).
 5. Follows from F1 and decision 1, no separate choice: MSW handlers and fixtures are typed from the shared schema, error bodies are the api's `{error:{en}}`.
@@ -106,23 +106,22 @@ Already decided: types come from one schema per endpoint in a shared package (F1
 8. Decided 2026-12-17: unit and acceptance tests run on in-memory repositories (maintainer). Every repository has an explicit port type, `toX(row)` mapping, and its in-memory fake in its own file; timeline moves to this shape. One shared contract suite per repository runs against both the fake and the SQL adapter in `test-db`, so a fake that behaves unlike Postgres fails CI (D-009 shows the risk). Sources: Cockburn (isolated mode), Cosmic Python (fake repository), Software Engineering at Google (the real implementation's owner maintains the fake); against: Khorikov (repository interfaces a smell), DHH, Bogard. Advisors entries `api-design/ports-and-adapters-isolated-mode`, `databases/cosmic-python-fake-repository`, `databases/fake-owned-by-real-implementation-team`, `databases/khorikov-repository-interfaces-smell` (admitted).
 9. Decided 2026-12-17: tests sit next to the code they test; locked acceptance suites stay in `__tests__/` (paths pinned in `locks.json`). Default handlers are the happy path only; failures are added per test with `worker.use(mockEndpoint(...))`. Every mock store resets in `afterEach`. Sources: Kent C. Dodds "Colocation", FSD Discussion #435, MSW docs (happy-path defaults, `resetHandlers`), kettanaito on stores not reset by `resetHandlers`. Research: `~/Projects/advisors/testing/research/raw/2026-12-17-test-placement-msw-overrides.md` (unreviewed).
 
-## Generator design (rebuilt 2026-12-18)
+## Generator design (rebuilt 2026-12-21)
 
-Research behind it: `~/Projects/advisors/research/code-generators/2026-12-18-generator-foundations.md` (generator engineering) and `~/Projects/ai-guru/software-factories/research/R72-agent-facing-cli.md` (CLI for agents). Both unreviewed.
+Create once, then edit. The CLI writes the first version of a block in the project patterns; from then on it is normal code and the agent edits it. It replaces the 2026-12-18 design (`.gen.ts` files, `gen.json`, `sync`, `check`, `remove`), which is in git history. Research behind both: `~/Projects/advisors/research/code-generators/2026-12-18-generator-foundations.md` and `~/Projects/ai-guru/agent-experience/research/R72-agent-facing-cli.md`, both unreviewed.
 
-- **One owner per file (Generation Gap, Fowler/Vlissides).** The generator writes whole `*.gen.ts` files with a `// Code generated by pnpm gen. DO NOT EDIT.` header (Go convention) and never touches a hand file. Per slice: `services/<slice>Service.gen.ts`, `queries/<slice>Queries.gen.ts` (`<slice>Queries`, `<slice>Mutations`), `hooks/<slice>Hooks.gen.ts`; builders per contract module in `src/integrations/mocks/<module>Builders.gen.ts` (moved 2026-12-18: a per-slice owner moved builders when another slice used the same schema); `public/<slice>Queries.gen.ts` when another slice invalidates it; one `src/integrations/mocks/generatedHandlers.gen.ts` with happy-path handlers, spread last in `mockServer.ts`.
-- **Hand code sits next to generated code, never inside it.** A select mapper goes in `queries/` (type-flow rule); a hand hook spreads the generated options and adds `select` (`engagement/hooks/useLikeState.ts`). Store-backed handlers live in `mocks/<slice>Handlers.ts`, registered before `generatedHandlers`; MSW uses the first match.
-- **Manifest.** `web/gen.json` records every block and its flags (Copier/cruft answers file, Orval config). `pnpm gen query|mutation ...` updates it and rewrites every `.gen.ts` file from it; running a command again with new flags changes the block. `pnpm gen remove <slice> <endpoint>`, `pnpm gen sync`.
-- **Drift check.** `pnpm gen check` runs first in web `pnpm check`: renders and formats in memory, fails on a changed, missing or orphan `.gen.ts` file (Kubernetes `verify-codegen`, Nx `sync:check`).
-- **Input is a name.** Method, params, request/response types and fixture defaults come from `contract/src` at run time. The one hand step: the contract entry.
-- **Refusals for agents.** `fix:` (exit 1): wrong input; the message names the corrected command and lists valid values with "did you mean". `stop:` (exit 2): no block fits (hand-written code from before the generator, a slice whose queries are hand-written, a missing key param, a schema with no fixture default); prints a line to give the maintainer. Every refusal has a test on its own condition.
-- **Bypass guard (lint).** `blocks/generated-only` (local oxlint JS plugin `web/scripts/lint/blocks-plugin.mjs`): only `*.gen.ts`, `src/api/`, tests and mocks call `queryOptions`, `mutationOptions`, `apiFetch`, `invalidateQueries`, `setQueryData`. Plus the G1 rules below. `scripts/lint/blocks-plugin.unit.spec.ts` proves each rule still fires.
-- **Output.** File list, then `Next:` with the hand-file examples, then one last summary line (`wrote: 2 created, 3 updated, 0 deleted`). `pnpm gen <block>` without a slice prints that block with examples first.
-- **Mutation shapes.** `--sets <query>` writes the response into a query of the same slice with the same contract schema and every key param; else `--invalidates <slice>` (repeatable), returned from `onSuccess` so the mutation stays pending until the refetch ends (TkDodo). Path params are hook arguments, the request body is the `mutate` argument.
-- **Tests.** `render.unit.spec.ts` (snapshots, order independence, every refusal, manifest), `gen.unit.spec.ts` (CLI end to end: manifest, idempotent rerun, check on hand edit and orphan, remove, dry run, exit codes). The repo's own `tsc` compiles the real generated files.
-- **Known deviations.** auth, timeline and composer are hand-written from before the generator; exempt from the lint rules by file in `.oxlintrc.json` until step 5. Create post needs its contract schemas and timeline's queries generated first.
-- **History.** Blind trial 2026-12-18 on the first version (blocks written into shared files by AST edits): both Haiku and Sonnet used it on a fitting task; on a bug fix the generator refused, Haiku stopped, Sonnet hand-wrote the fix. That bypass, misleading errors and lost manual edits on rerun led to this rebuild. Second blind trial on the rebuild, same day, clean baseline commit, prompts never name the generator, Haiku and Sonnet, 1 run each: bookmarks (fits) 2/2 generated + hand files only, `pnpm check` green; create-post refresh bug (must stop) 2/2 stopped on `stop:` with no file changed; switch like/unlike to refetch (change a block) 2/2 reran with `--invalidates engagement`, no `.gen.ts` hand edits, adjusted the like test. Follow-ups fixed: a warning in `Next:` when a block's flags change (tests may rely on the old refresh); `web/AGENTS.md` names `lint:fix` as a web script. Open: create post needs a decision on the timeline infinite feed (not a block) before it can be generated.
-
+- **Commands.** `query`, `infiniteQuery`, `mutation`. One command is one whole job; a small difference is a flag. A `component` command was tried and removed: both agents in the trial replaced everything it wrote.
+- **Code shape.** `web/scripts/gen/gen.ts` reads arguments, asks the command for its files in memory, refuses if a block exists, formats, writes last. One module per command in `commands/`, listed in `commands.ts`. A new command is one module plus one line there.
+- **Files per endpoint.** `services/`, `queries/`, `hooks/` and `mocks/<endpoint>Handler.ts` in the slice, a builder per contract type in `src/integrations/mocks/build<Type>.ts`, and the shared `queries/<slice>Keys.ts` (decision 2).
+- **Never overwrite.** If the block exists, also under another file name in the slice, the command prints `fix:` and the file to edit. It also refuses an endpoint that a service in any other slice already calls. Shared files (keys, builders) are created only when missing.
+- **Input is a name.** Method, params, types and fixture defaults come from `contract/src` at run time. The contract entry is written by hand first.
+- **Steps left by hand are printed.** `Next:` names the handler registration in `mockServer.ts` and, while the slice has no `i18n/en.json`, the three files in `web/src/i18n` that register one.
+- **Refusals.** `fix:` (exit 1): wrong input, with the corrected command or "did you mean". `stop:` (exit 2, also from the root script): no block fits; prints a line for the maintainer.
+- **Mutation shapes.** `--sets <query>` writes the response into a query of the same slice with the same contract schema and every key param; else `--invalidates <slice>` (repeatable), returned from `onSuccess` so the mutation stays pending until the refetch ends (TkDodo).
+- **Lint that stays.** `blocks/no-local-retry`, `blocks/no-hook-on-error` and the `fetch` ban (G1). `blocks/generated-only` is gone, because it forbade the edits we now want.
+- **Tests.** `gen.unit.spec.ts` runs the real program in a temp folder: files, messages, exit codes, kept edits, two runs at once. One test type-checks and lints fresh output. Three tests run fresh output against a stubbed `fetch`: requests, parsed responses, the next page cursor, the `--sets` cache write and the `--invalidates` refetch.
+- **Given up on purpose.** A pattern change no longer updates old files in one run, and no check forces an agent to use the CLI. The spec names the commands instead (`docs/specs/README.md`, "Building blocks").
+- **Trial.** 2026-12-21, see `docs/logs/gen-cli.md`.
 
 ## Generator gaps (review 2026-12-18)
 
@@ -143,7 +142,9 @@ Done 2026-12-18: oxlint 1.98 has no `no-restricted-syntax`, so a local JS plugin
 
 Why lint and not a Claude Code hook: a `PreToolUse` hook only covers Claude Code and misses shell edits (`sed`, redirects). Lint covers every author: generator, any agent, a human.
 
-### G2. Running the generator again deletes manual edits (done 2026-12-18, see "Generator design")
+### G2. Running the generator again deletes manual edits (solved 2026-12-21: it never overwrites)
+
+The "Do" list below was built on 2026-12-18 and removed on 2026-12-21.
 
 Problem: the like/unlike rerun on 2026-12-18 overwrote the store-backed MSW handlers, which were put back by hand. A file that the generator writes and a human also edits has no single owner. The `--sets`/`--invalidates` choice exists only in the command arguments, so a rerun depends on the agent remembering them.
 
@@ -161,7 +162,7 @@ Problem: step 5 ("move the existing endpoints to the picked shape") is manual wo
 
 How others do it: Nx (`nx migrate`, `migrations.json`) and Angular (`ng update` schematics) ship one codemod per convention change, and the codemod rewrites existing code.
 
-Do: nothing now. With 5 MVP features, manual work costs less. When a change touches more than a few slices, add it as a migration in `web/scripts/gen/` using the existing `oxc-parser` edit code. Generator-owned files from G2 need no migration: rerun the generator.
+Do: nothing now. With 5 MVP features, manual work costs less. When a change touches more than a few slices, write a one-off codemod. Since 2026-12-21 this covers every block, because no file can be regenerated.
 
 ### Keep: what frameworks learned about agents and generators (scan 2026-12-18)
 
@@ -186,3 +187,71 @@ Do: nothing now. With 5 MVP features, manual work costs less. When a change touc
 - Angular CLI MCP server: https://angular.dev/ai/mcp
 - TSH agentic-collections (read 2026-12-18): https://github.com/TheSoftwareHouse/agentic-collections, files `plugins/tsh-product-engineering/skills/capturing-project-checks/references/verification-skill.md`, `plugins/tsh-product-management/hooks/guard-project-context-write.mjs`, `plugins/tsh-product-management/skills/initializing-project-context/SKILL.md`
 - Rejected: Nx as the generator host (too large for this repo, maintainer 2026-12-18). TanStack CLI (`tanstack create`, `tanstack add`) scaffolds whole apps and add-ons, not per-endpoint blocks: https://tanstack.com/cli/latest/docs/cli-reference
+
+## Api side: ideas to review (2026-12-20, proposed, nothing decided or built)
+
+Written before the 2026-12-21 rebuild. Where A6 says `.gen.ts` or "never touches a hand file", the web generator no longer works that way.
+
+From a research pass on how agents use tools and generators. Repo facts were read on 2026-12-20. Full notes: `~/Projects/ai-guru/agent-experience/research/`, R75 (measurements), R76 (generators), R77 (check, skill or instruction), R78 (case against). "Inference" marks what no source tested.
+
+Main point: no source found compares a generator plus checks with a good reference slice plus the same checks. So settle the rules and checks first (A1-A4), then run a trial (A5), and build the api generator (A6) only if the trial supports it.
+
+### A1. Make the api docs match decision 7
+
+- Problem: decision 7 says the route parses and the service takes the parsed type. Docs and auth code both still follow the old rule, so an agent that reads them will write the old way.
+- Old rule is in: `docs/architecture/api/service.md:3,9,22`, `route.md:9,23`, `building-blocks.md:9`, `result.md:14-23`, `.agents/skills/hono-api/SKILL.md:66` and its route factory, `references/rpc.md:14`, `references/cookies-jwt.md` (about line 113).
+- Do: change the docs, the skill, and the register and session code together. Timeline already parses in its route and passes typed data. It still needs the contract schema and the shared helper.
+- Why together: if the code moves and the docs do not, agents follow the docs. In the 160 runs of one study without a "code wins" sentence, 90.1% of choices followed the stale instruction file (Xu and Wu, https://arxiv.org/abs/2610.30571). It tested always-loaded files, so the effect for docs opened on demand may be weaker.
+- Open: the contract holds the wire shape only, and "Validation rules and messages stay in the api" (`docs/specs/api-contract.md:41`). Email format and password limits live in `loginSchema.ts` and `registerValidation.ts`. Decision 7 says the route parses with the contract schema. Decide where these rules run: an api schema that satisfies the contract type, used by the route, fits both texts.
+
+### A2. Make sure SQL work runs `test:db`
+
+- Today: `pnpm check` leaves out `test:db` on purpose (`docs/tasks/docker.md` R2, so that hooks never need Docker). CI blocks on it. The spec or task must name it for SQL adapter work.
+- Gap: an agent whose task does not name it stops on a green check. `implement-spec/SKILL.md:22` says: "When `pnpm check` is green, write the report immediately".
+- Why: "Agents stop when the check passes" (Poehnelt, A4). In a backend study, data-layer defects were the first root cause among logic errors for every model analyzed, 48.4% on average (https://arxiv.org/abs/2605.06445, no Claude models).
+- Options: (a) one line in `AGENTS.md` and in `implement-spec/SKILL.md`: after a change to a SQL repository or a migration, also run `pnpm test:db`. (b) `pnpm check` runs it when those paths changed. (b) reverses docker.md R2, so prefer (a).
+
+### A3. Remind about mounted routes that are still `mockFirst`
+
+- Today: `AC-CONTRACT-01` skips `mockFirst` endpoints. That is a decision, not a bug: `docs/specs/api-contract.md:14` allows the mark when the api shape does not match yet, and D-006 accepts this for `timeline`. The mark goes when the endpoint's spec ships.
+- Gap: nothing fails if an agent builds a new route and leaves the mark. Then no check compares its shape with the contract.
+- Do: fail when a mounted route is `mockFirst`, except the endpoints in a list that can only shrink. Today only `timeline` needs an entry. `mock-first-known.json` already names it, but that list has another meaning (no spec), so decide whether one list can serve both.
+- Also: shape tests (`AC-CONTRACT-02` to `06`) are written by hand per endpoint. Fail when a real endpoint with a response schema has none. `route.md:8` already asks route tests to parse success bodies, and `timeline.spec.ts` does not.
+- Process: the contract acceptance test is not locked yet, and `test-architecture.md` plans to lock it. A new test there needs an AC ID in the spec.
+
+### A4. Ban the shortcuts, and show the replacement
+
+- Why: Poehnelt ran 212 agent migrations (https://justin.poehnelt.com/posts/finishing-agent-migrations-ast-grep/). On real code, 8 runs per setup: no help finished 0 of 8, with 10.1 shortcuts per run, rules alone 8 of 8 with 16.4, rules plus a skill with old and new code 8 of 8 with 2.0. Most of the extra shortcuts under rules alone came from one of three targets. These were migrations, not new endpoints.
+- The first three candidates exist as prose (`route.md:7,9,10`, `service.md:8`), and `api/.oxlintrc.json` enforces none. No candidate fires on current `api/src` code.
+- Candidate lint rules for `api/` (inference, keep only those seen in a real run or trial): `c.req.json()` outside `readJsonBody`; `@/infra/*` imported in a route or service; a `default` in a failure switch without `assertNever`; a `catch` that returns a success or an empty value; a disable comment without a reason.
+- Avoid false alarms: repositories may import `@/infra/errors.js`, and a `catch` that returns `failure(...)` is correct (`readJsonBody.ts`, `accessToken.ts`, `accountRepository.ts`). The `@/infra/*` rule must also match relative imports.
+- Each rule gets a test that proves it fires, and its message names the replacement or the reference file.
+
+### A5. Trial: is the api generator needed?
+
+- Three setups on the same new endpoint, from clean copies: (1) checks only, (2) checks plus a reference slice, (3) checks plus a generator prototype for that one endpoint. 5 runs per setup and model (Haiku, Sonnet). That is 30 runs, so estimate the cost first.
+- Why 5: Laravel saw the same eval move from 7/19 to 17/19 tests on a plain rerun (https://laravel.com/blog/which-ai-model-is-best-for-laravel). Our blind trials had one run per cell.
+- Count: check green, shortcuts in the diff, ways per block, tokens, invented flags. Do not judge by pass rate alone. In the benchmarks in R75, tool changes mostly moved cost and path.
+- Decide: if (2) equals (3) on shortcuts and ways per block, do not build A6. Keep the checks and the reference slice.
+
+### A6. If it is built: generate the wiring, not the SQL (inference)
+
+| Part | Generate? |
+|---|---|
+| Route: method, path, body reading, success response | yes, `.gen.ts` |
+| Route: validation rules and messages | no, they stay in an api schema by hand (A1) |
+| Route: failure-to-status mapping | open, see below |
+| Contract shape test per endpoint | yes, named `.gen.spec.ts` so that Vitest finds it. Needs a hand-written setup for endpoints that require an account or session |
+| Route registration | yes, one generated registry that `app.ts` mounts |
+| Service, port type, in-memory fake | open: a create-once file breaks the rule "never touches a hand file". Alternative: print them in `Next:` as examples |
+| Shared repository suite (fake and SQL, decision 8) | yes, the runner; cases by hand |
+| SQL adapter, migration | no: the contract does not contain the query |
+
+Open question: the contract has no failure types, so the status mapping needs a source. Either add failures to the contract entry, or keep the switch by hand.
+
+### A7. Small points for the existing CLI
+
+- Count invented flags and commands in trials. LangChain counts "Made-up commands or flags" (https://github.com/langchain-ai/langsmith-cli/blob/main/evals/README.md) and added hidden aliases for names agents guessed (https://langchain.com/blog/building-a-cli-for-coding-agents).
+- When a missing input is a real decision, refuse and name the flags. Do not pick a default. `drizzle-kit generate` asked "created or renamed", and the agent wrote the migration by hand (https://forum.cursor.com/t/cursor-cant-deal-with-drizzle-db-generate/153421).
+- Laravel's official guideline text, not found in the 2026-12-18 scan, is in https://github.com/laravel/boost/blob/main/.ai/laravel/core.blade.php.
+- Catalog text, examples and "did you mean" may become unnecessary with better models (R78, opinion and small tests). Test without them at a major model release, and delete what makes no difference.

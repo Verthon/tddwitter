@@ -4,7 +4,7 @@ One file per feature: `docs/specs/<feature>.md`. Workflow from gym `docs/tasks/P
 
 1. Claude writes the spec. Open questions that affect a criterion block it.
 2. Claude turns each criterion into an acceptance test. The user reviews the tests before implementation starts.
-3. Acceptance tests are locked: the implementer never edits, skips or deletes them.
+3. The maintainer reads the acceptance tests and runs `pnpm spec:lock <name>`; agents never lock a spec or edit `locks.json`. Acceptance tests are then locked: the implementer never edits, skips or deletes them.
 4. The implementer (the `implement-spec` skill) writes code and its own tests below the seam until `pnpm check` is green.
 
 ## Template
@@ -24,6 +24,8 @@ Actor · Preconditions
 - AC-<X>-01: Given … When … Then …
 ## Implementation decisions
 Type shapes and status codes allowed. No file paths.
+## Building blocks
+Web only: the contract entries to add, then the exact `pnpm gen` commands. What they do not cover is written by hand.
 ## Out of scope
 ## Open questions
 - [blocking] …
@@ -43,7 +45,7 @@ Type shapes and status codes allowed. No file paths.
 
 A feature whose api does not exist yet (the web talks only to MSW) still starts with a spec, in the short form. Nothing is exempt.
 
-- Keep: Status, Problem (one or two lines), Seam, Commands with AC lines, Out of scope, Open questions.
+- Keep: Status, Problem (one or two lines), Seam, Commands with AC lines, Building blocks, Out of scope, Open questions.
 - Skip: Solution and Implementation decisions.
 - Under Status, add `Mock-first: <endpoint>, <endpoint>` with the endpoints the MSW handlers fake.
 - Acceptance tests: browser tests only, in `web/src/<feature>/__tests__/<feature>.acceptance.browser.spec.tsx`. They are locked and reviewed like any other acceptance test.

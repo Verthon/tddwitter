@@ -94,3 +94,30 @@ Saving typing is not a goal. One correct way per block is the goal, and `pnpm ch
   3. Delete invalidates the whole timeline slice, and that slice also holds post detail. The detail query of the deleted post refetches, gets a 404, and can flash an error before the page navigates. Open: slice-wide invalidation is too coarse for a delete.
   4. The replies list went into a new `replies` slice (Sonnet) and into `timeline` (Haiku). Sonnet then needed a `public/` export of its i18n file so a test could read it. Open: the catalog says nothing about which slice a block belongs to.
 - Lesson: a gate the agent cannot pass is fine if it fails last and names who acts. Agents stopped cleanly when the message said what to write and who locks it. Checks that run early hide the rest of the result, and a naive text check (a verb inside an ID) makes agents rename things to satisfy it.
+
+### 2026-12-21, files that nobody may edit were the wrong default
+- Challenge: the `.gen.ts` design needed a manifest, `sync`, `check`, `remove` and a lint rule, all to protect files from edits. But an agent writes almost all the code here, and features need those edits.
+- Evidence: the generator was 1,411 lines without tests. Two `pnpm gen` runs in parallel lost a block in `gen.json`, and both exited 0. The root `pnpm gen` returned 1 for `stop:` where the catalog promised 2.
+- Change: create once, then edit. `gen.json`, `sync`, `check`, `remove`, `.gen.ts` names and `blocks/generated-only` are gone. Each endpoint gets its own files, and a command refuses when the block exists. The generator is about 1,100 lines without tests. Given up: one-run pattern updates, and a check that forces use of the CLI.
+- Lesson: decide who owns a file after creation before building anything to protect it. Most of the machinery existed only to defend that choice.
+
+### 2026-12-21, blind trial 4: agents created blocks, then edited them
+- Challenge: do agents use a create-once generator without being told its name, and do they edit the result?
+- Evidence: 2 tasks x 2 models (Haiku, Sonnet), 1 run each, in clean copies, prompts did not name the generator, no control group without one. Bookmarks (new blocks): both used `pnpm gen` and edited the output; 10 or 11 of 16 generated files stayed as created. Refetch after like (change a block): both edited the two hooks, checks green. The trial ran before the change below.
+- Problems found:
+  1. Both agents had to find out alone that a new slice's `en.json` is registered by hand in three files in `web/src/i18n`. Fixed: `Next:` prints it while the slice has no `en.json`. Not tried with an agent yet.
+  2. Both replaced everything the `component` command wrote. Fixed: command removed.
+  3. Bookmarks was red only on the spec lock with Haiku. Sonnet got green by adding its own spec to `docs/specs/locks.json`, and `pnpm check` accepted it. Open: a rule in `AGENTS.md`, or required maintainer approval for that file.
+- Lesson: a template is worth a command only if most of its output survives the first edit. And a lock that the agent can write is not a lock.
+
+### 2026-12-24, the tests read the generated code but never ran it
+- Challenge: the generator tests checked files, messages, types and lint. Code that compiles and does the wrong thing passed.
+- Evidence: in a scratch copy, `invalidateQueries` changed to `cancelQueries`, and the service method fixed to `'GET'`. All 37 tests passed for both.
+- Change: three tests in `gen.unit.spec.ts` load fresh output with Vite's `runnerImport` and run it against a stubbed `fetch`. They compare the requests with literal methods and paths, and check the cache after `--sets` and the refetch after `--invalidates`. Both breaks now fail, and so does a `--sets` that does not write or that also refetches. Cost: about 1 second.
+- Lesson: types and lint prove that a template is valid code, not that it is the right code. Run the output once, with expected values that do not come from the generator.
+
+### 2026-12-24, one endpoint could be created in two slices
+- Challenge: the check for an existing block looked only inside the slice named in the command.
+- Evidence: `pnpm gen mutation engagement createPost --invalidates timeline --dry-run` offered 4 new files, although `composer` already had `createPost`.
+- Change: a command refuses when any `services/` file in `web/src` already uses `endpoints.<name>`, and names that file. It searches for the endpoint, not the function name, so a renamed function is still found.
+- Lesson: look for duplicates by what the code does (the endpoint it calls), not by where the caller said to put it.

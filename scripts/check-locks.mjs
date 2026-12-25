@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 const LOCKS_PATH = "docs/specs/locks.json";
+const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", ".turbo"]);
+const ACCEPTANCE = /\.acceptance\.(?:.+\.)?spec\.(?:ts|tsx|js|mjs)$/;
 const BANNED = /\b(?:it|test|describe)\.(?:skip|only|todo)\b|\bx(?:it|describe)\(/;
 
 const hash = (path) =>
@@ -9,15 +12,34 @@ const hash = (path) =>
 
 const locks = JSON.parse(readFileSync(LOCKS_PATH, "utf-8"));
 
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : walk(join(dir, entry.name));
+    return ACCEPTANCE.test(entry.name) ? [join(dir, entry.name)] : [];
+  });
+
 if (process.argv[2] === "--update") {
-  const spec = process.argv[3];
-  if (!locks[spec]) {
-    console.error(`No lock entry for ${spec} in ${LOCKS_PATH}`);
+  const name = basename(process.argv[3] ?? "", ".md");
+  const spec = `docs/specs/${name}.md`;
+  if (!name || !existsSync(spec)) {
+    console.error(`No spec ${spec}. Usage: pnpm spec:lock <name>, for example pnpm spec:lock login`);
     process.exit(1);
   }
-  for (const path of Object.keys(locks[spec])) locks[spec][path] = hash(path);
+  const text = readFileSync(spec, "utf-8");
+  const ids = [...text.matchAll(/^- (AC-[A-Z0-9]+-\d+)\b/gm)].map(([, id]) => id);
+  const found = ["api", "web"].flatMap(walk).filter((path) => {
+    const test = readFileSync(path, "utf-8");
+    return ids.some((id) => test.includes(`${id}:`));
+  });
+  const paths = [...new Set([...Object.keys(locks[spec] ?? {}), ...found])].sort();
+  if (paths.length === 0) {
+    console.error(`No acceptance test names an AC of ${spec}`);
+    process.exit(1);
+  }
+  locks[spec] = Object.fromEntries(paths.map((path) => [path, hash(path)]));
   writeFileSync(LOCKS_PATH, `${JSON.stringify(locks, null, 2)}\n`);
-  console.log(`Re-locked ${spec}`);
+  writeFileSync(spec, text.replace(/^Status:\s*draft\s*$/m, "Status: locked"));
+  console.log(`Locked ${spec}:\n${paths.map((path) => `  ${path}`).join("\n")}`);
   process.exit(0);
 }
 
@@ -37,7 +59,7 @@ for (const [spec, files] of Object.entries(locks)) {
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));
-  console.error("Locked acceptance tests change only with the user's approval: node scripts/check-locks.mjs --update <spec>");
+  console.error("Locked acceptance tests change only with the maintainer's approval. Only the maintainer runs: pnpm spec:lock <name>");
   process.exit(1);
 }
 console.log("Locks OK");

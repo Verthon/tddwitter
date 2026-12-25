@@ -1,6 +1,6 @@
 import { endpoints } from '@tddwitter/contract/endpoints';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
-import { buildLikeMetadata } from 'src/integrations/mocks/engagementBuilders.gen';
+import { buildLikeMetadata } from 'src/integrations/mocks/buildLikeMetadata';
 import { worker } from 'src/integrations/mockServer';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { describe, expect, it } from 'vitest';
