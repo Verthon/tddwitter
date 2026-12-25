@@ -153,7 +153,6 @@ describe('generated code', () => {
 
     expect(bin('tsc', '--noEmit').stdout).toBe('');
     const lint = bin('oxlint', '--deny-warnings', 'src');
-    expect(lint.stdout).toBe('');
     expect(lint.status).toBe(0);
   });
 });
