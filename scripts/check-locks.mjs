@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { specAcIds, testIds } from "./acceptance-tests.mjs";
+import { ACCEPTANCE_FILE, specAcIds, testIds } from "./acceptance-tests.mjs";
 
 const LOCKS_PATH = "docs/specs/locks.json";
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", ".turbo"]);
-const ACCEPTANCE = /\.acceptance\.(?:.+\.)?spec\.(?:ts|tsx|js|mjs)$/;
 const BANNED = /\b(?:it|test|describe)\.(?:skip|only|todo)\b|\bx(?:it|describe)\(/;
 
 const hash = (path) =>
@@ -16,7 +15,7 @@ const locks = JSON.parse(readFileSync(LOCKS_PATH, "utf-8"));
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : walk(join(dir, entry.name));
-    return ACCEPTANCE.test(entry.name) ? [join(dir, entry.name)] : [];
+    return ACCEPTANCE_FILE.test(entry.name) ? [join(dir, entry.name)] : [];
   });
 
 if (process.argv[2] === "--update") {
@@ -64,7 +63,7 @@ for (const [spec, files] of Object.entries(locks)) {
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));
-  console.error("Locked acceptance tests change only with the maintainer's approval. Only the maintainer runs: pnpm spec:lock <name>");
+  console.error("A locked test changes only after the maintainer's ok to the behaviour, and before the code work starts. Rule: docs/specs/README.md");
   process.exit(1);
 }
 console.log("Locks OK");

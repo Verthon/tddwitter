@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { AC_PREFIX, specAcIds, testIds, testTitles } from "./acceptance-tests.mjs";
+import { ACCEPTANCE_FILE, AC_PREFIX, specAcIds, testIds, testTitles } from "./acceptance-tests.mjs";
 
 const root = process.argv[2] ?? ".";
 const SPECS_DIR = join(root, "docs/specs");
@@ -60,7 +60,7 @@ for (const name of specFiles) {
 const allIds = new Map();
 for (const [key, { ids }] of specAcs) for (const id of ids) allIds.set(id, key);
 
-const testFiles = walk(root).filter((path) => /\.acceptance\.(?:[^/]+\.)?spec\.(?:ts|tsx|js|mjs)$/.test(path));
+const testFiles = walk(root).filter((path) => ACCEPTANCE_FILE.test(path));
 for (const path of testFiles) {
   const text = readFileSync(path, "utf-8");
   for (const id of testIds(text)) {

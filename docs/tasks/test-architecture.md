@@ -72,7 +72,7 @@ The Playwright suite from onboarding decision 6 (one suite, MSW mode first, real
 1. [x] F1: spec the shared contract, the endpoint list and the mock-first mark (`docs/specs/`)
 2. [x] F1: implement it for the auth endpoints, and update both Dockerfiles
 3. [x] F1: list the timeline and the MSW-only endpoints (`/posts`, likes, `/timeline/:id`) as mock-first
-   - [ ] F1, still open: the MSW auth mocks are looser than the api (session-blind `/me`, any credentials, no logout handler). `docs/specs/api-contract.md` is `draft`: the maintainer reviews it and locks `api/src/contract/__tests__/contract.acceptance.spec.ts`.
+   - [ ] F1, still open: the MSW auth mocks are looser than the api (session-blind `/me`, any credentials, no logout handler). `docs/specs/api-contract.md` is `draft`: it needs the maintainer's "ok" to the behaviour, then the agent locks it.
 4. [x] F2: `pnpm test:db` and SQL adapter tests (tracked in `docker.md` Next 4)
    - [ ] F2, still open: one shared suite per repository for both adapters (`docs/architecture/testing.md` rule 2).
 5. [ ] F3: `pnpm e2e` mock mode (`onboarding.md` Next 8), then real mode in CI (closes `docker.md` Next 3)

@@ -8,12 +8,7 @@ Every CodeRabbit comment from PRs #1 to #6 was compared with the code on 2026-12
 
 ## Next
 
-1. [ ] Lock hook, `.claude/hooks/block-hook-bypass.sh` (PR #6). Checked by feeding it commands as text:
-   - Lets through `pnpm "spec:lock" login` and `node "scripts/check-locks.mjs" --update login`.
-   - Blocks a plain search: `rg -n 'pnpm spec:lock' docs/specs/README.md`.
-   - Not changed by the agent, because the hook is the maintainer's guard against agents. Needs the maintainer's OK.
 2. [ ] Spec locks (PR #6):
-   - Nothing proves that the maintainer approved a lock. Another tool or a person can run the command, and `pnpm check` accepts the result.
    - `scripts/check-locks.mjs --update` writes `locks.json` first and the spec's status second. An interrupted run leaves them out of step, and two runs at once can lose an entry. From reading the code, not reproduced.
 3. [ ] `scripts/check-mock-first.mjs` (PR #5):
    - It accepts a new entry in `docs/specs/mock-first-known.json`, although the list should only shrink. A fix needs a baseline to compare with.
@@ -24,4 +19,3 @@ Every CodeRabbit comment from PRs #1 to #6 was compared with the code on 2026-12
    - A request that settles after the client stops mocking gets no final message.
    - Closing one window can delete the saved activation of a window that opened meanwhile.
    - An iframe navigation without a client id may get another window's handlers. CodeRabbit marked this one unverified.
-7. [ ] `docs/tasks/pr-workflow-rollout.md` line 16 (PR #1): MD038, a space inside a code span. Proposed: reject, the span is intentional.
