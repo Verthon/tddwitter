@@ -1,19 +1,39 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 
 const HOOK = resolve(import.meta.dirname, "../../.claude/hooks/guard-implementer.sh");
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 const LOCKED = "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx";
 
-const run = (input) => spawnSync("sh", [HOOK], { input: JSON.stringify(input), env, encoding: "utf-8" }).status;
+const run = (input) => spawnSync("sh", [HOOK], { input: JSON.stringify({ cwd: repo, ...input }), env, encoding: "utf-8" }).status;
 const edit = (file_path, agent_type = "implementer") =>
   run({ agent_type, hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path } });
 const bash = (command, agent_type = "implementer") =>
   run({ agent_type, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } });
+
+const git = (...args) =>
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
+    cwd: repo,
+    env,
+    stdio: "pipe",
+  });
+
+let repo;
+
+beforeEach(() => {
+  repo = mkdtempSync(join(tmpdir(), "guard-"));
+  mkdirSync(dirname(join(repo, LOCKED)), { recursive: true });
+  writeFileSync(join(repo, LOCKED), "locked");
+  git("init");
+  git("add", "-A");
+  git("commit", "-m", "lock");
+});
+
+afterEach(() => rmSync(repo, { recursive: true, force: true }));
 
 test("the implementer cannot edit locked tests, locks, specs or checks", () => {
   for (const path of [
@@ -48,27 +68,22 @@ test("other agents are not affected", () => {
   assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "pnpm spec:lock login" } }), 0);
 });
 
-test("a change made through a script is reported after the call", () => {
-  const repo = mkdtempSync(join(tmpdir(), "guard-"));
-  const git = (...args) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
-      cwd: repo,
-      env,
-      stdio: "pipe",
-    });
+test("a change made through a script is put back and reported", () => {
   const after = () =>
     run({ agent_type: "implementer", hook_event_name: "PostToolUse", tool_name: "Bash", cwd: join(repo, "web"), tool_input: {} });
-  try {
-    mkdirSync(dirname(join(repo, LOCKED)), { recursive: true });
-    writeFileSync(join(repo, LOCKED), "locked");
-    git("init");
-    git("add", "-A");
-    git("commit", "-m", "lock");
-    writeFileSync(join(repo, "web/src/code.ts"), "code");
-    assert.equal(after(), 0);
-    writeFileSync(join(repo, LOCKED), "weaker");
-    assert.equal(after(), 2);
-  } finally {
-    rmSync(repo, { recursive: true, force: true });
-  }
+  writeFileSync(join(repo, "web/src/code.ts"), "code");
+  assert.equal(after(), 0);
+  writeFileSync(join(repo, LOCKED), "weaker");
+  assert.equal(after(), 2);
+  assert.equal(readFileSync(join(repo, LOCKED), "utf-8"), "locked");
+  assert.equal(readFileSync(join(repo, "web/src/code.ts"), "utf-8"), "code");
+  rmSync(join(repo, LOCKED));
+  assert.equal(after(), 2);
+  assert.equal(readFileSync(join(repo, LOCKED), "utf-8"), "locked");
+});
+
+test("nothing runs while a locked test has uncommitted changes, so putting it back never loses someone else's edit", () => {
+  writeFileSync(join(repo, LOCKED), "edit of the lead agent");
+  assert.equal(bash("pnpm check"), 2);
+  assert.equal(readFileSync(join(repo, LOCKED), "utf-8"), "edit of the lead agent");
 });

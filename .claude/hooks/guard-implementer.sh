@@ -9,12 +9,19 @@ block() {
   exit 2
 }
 
+root=$(git -C "$(field .cwd)" rev-parse --show-toplevel) || block "cannot check the locked files"
+cd "$root" || block "cannot check the locked files"
+dirty() { git status --porcelain -- "$@"; }
+locked_diff() { git diff --name-only -z HEAD -- docs/specs/locks.json ':(glob)**/*.acceptance.*'; }
+
 if [ "$(field .hook_event_name)" = "PostToolUse" ]; then
-  root=$(git -C "$(field .cwd)" rev-parse --show-toplevel) || block "cannot check the locked files"
-  changed=$(git -C "$root" status --porcelain -- docs/specs .claude .agents .githooks .github scripts ':(glob)**/*.acceptance.*') || block "cannot check the locked files"
-  [ -z "$changed" ] || block "locked files differ from the lock commit: $changed"
-  exit 0
+  changed=$(dirty docs/specs .claude .agents .githooks .github scripts ':(glob)**/*.acceptance.*') || block "cannot check the locked files"
+  [ -z "$changed" ] && exit 0
+  locked_diff | xargs -0 git checkout -q HEAD -- || block "your last call changed locked files and they could not be put back: $changed"
+  block "your last call changed locked files. Tests and locks were put back: $changed"
 fi
+
+[ -z "$(locked_diff | tr '\0' ' ')" ] || block "tests or locks have uncommitted changes, the lead agent commits the lock first"
 
 if [ "$(field .tool_name)" = "Bash" ]; then
   cmd=$(field .tool_input.command)
