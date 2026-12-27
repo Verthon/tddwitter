@@ -1,5 +1,6 @@
 {
   "timeline.empty": "Nothing to see here yet.",
+  "timeline.feedLabel": "Timeline feed",
   "timeline.heading": "TDDWitter",
   "timeline.loading": "Loading timeline...",
   "timeline.error": "Failed to load timeline",

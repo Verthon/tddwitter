@@ -4,6 +4,7 @@
   "core.welcome": "Welcome to <strong>TDDwitter</strong>",
   "core.greeting": "Hello {name}, you have {count} new messages",
   "core.nav.home": "Home",
+  "core.nav.primaryMobile": "Primary mobile",
   "core.nav.createPost": "Create Post",
   "core.auth.sidebar.login": "Log in",
   "core.auth.sidebar.createAccount": "Create account",
