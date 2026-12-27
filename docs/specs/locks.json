@@ -1,6 +1,9 @@
 {
   "docs/specs/login.md": {
-    "api/src/auth/__tests__/login.acceptance.spec.ts": "6728eadd06b401b23c4ffad089ef9631670c8279cc054cef56eb6fb0a459ae08",
+    "api/src/auth/__tests__/login.acceptance.spec.ts": "d7a5455c890bcf03e4eb939467346da4894c73148f4d1bbfb41fe1fea1fe9d31",
     "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx": "cb7bd92831afeb3079cf6bd9ff9bf85ac26eff7e405ff597d569f8d453aa99b5"
+  },
+  "docs/specs/errors.md": {
+    "api/src/errors/__tests__/errors.acceptance.spec.ts": "1d1d046bfe81a81df24d74769e229fc33fe25f996c529eb9aee430b7418a5ee0"
   }
 }

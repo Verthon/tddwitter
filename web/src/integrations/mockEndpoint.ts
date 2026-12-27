@@ -1,4 +1,8 @@
-import { type ErrorBody, errorBodySchema } from '@tddwitter/contract/auth';
+import {
+  type ErrorBody,
+  type ErrorCode,
+  errorBodySchema,
+} from '@tddwitter/contract/auth';
 import { contractIssues } from '@tddwitter/contract/exact';
 import type { Endpoint, PathParams } from '@tddwitter/contract/http';
 import type { DefaultBodyType, JsonBodyType } from 'msw';
@@ -35,7 +39,7 @@ export type MockResolverInfo<E extends Endpoint> = {
   request: StrictRequest<MockRequestBody<E>>;
   params: MockParams<E>;
   ok: (body: MockResponseBody<E>, status?: number) => MockReply;
-  error: (status: number, message: string) => MockReply;
+  error: (status: number, code: ErrorCode, message: string) => MockReply;
   noContent: () => MockReply;
   networkError: () => MockReply;
 };
@@ -85,8 +89,12 @@ export const mockEndpoint = <E extends Endpoint>(
     return reply(HttpResponse.json(body, { status }));
   };
 
-  const error = (status: number, message: string): MockReply => {
-    const body: ErrorBody = { error: { en: message } };
+  const error = (
+    status: number,
+    code: ErrorCode,
+    message: string,
+  ): MockReply => {
+    const body: ErrorBody = { error: { code, en: message } };
     assertContract(errorBodySchema, body, label);
     return reply(HttpResponse.json(body, { status }));
   };

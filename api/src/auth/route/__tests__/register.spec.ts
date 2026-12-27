@@ -64,7 +64,7 @@ describe("POST /register", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Malformed JSON body" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } });
   });
 
   it("returns a generic 500 without leaking details when the repository throws", async () => {
@@ -77,7 +77,7 @@ describe("POST /register", () => {
     const res = await post(app, { email: "user@example.com", password: "correct-horse-1" });
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toStrictEqual({ error: { en: "Something went wrong" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "INTERNAL_ERROR", en: "Something went wrong" } });
     expect(logError).toHaveBeenCalledOnce();
     logError.mockRestore();
   });

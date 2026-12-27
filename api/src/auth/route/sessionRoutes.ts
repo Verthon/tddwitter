@@ -1,9 +1,9 @@
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
+import { errorBody } from "@/common/http/errorBody.js";
 import { readJsonBody } from "@/common/http/readJsonBody.js";
 import { assertNever } from "@/common/result/Result.js";
-import { localizedMessage } from "@/i18n/localizedResponse.js";
 import { authConfig } from "../config/jwt.js";
 import type { SessionService } from "../session/sessionService.js";
 import { createRequireAuth, unauthorizedBody } from "./requireAuth.js";
@@ -54,11 +54,11 @@ export const createSessionRoutes = ({ sessionService, jwtSecret }: SessionRoutes
       const { error } = result;
       switch (error.type) {
         case "MALFORMED_JSON":
-          return c.json({ error: localizedMessage({ en: "Malformed JSON body" }) }, 400);
+          return c.json(errorBody("MALFORMED_JSON", "Malformed JSON body"), 400);
         case "VALIDATION_ERROR":
-          return c.json({ error: localizedMessage({ en: error.message }) }, 400);
+          return c.json(errorBody("VALIDATION_FAILED", error.message), 400);
         case "INVALID_CREDENTIALS":
-          return c.json({ error: localizedMessage({ en: "Invalid email or password" }) }, 401);
+          return c.json(errorBody("INVALID_CREDENTIALS", "Invalid email or password"), 401);
         default:
           return assertNever(error);
       }

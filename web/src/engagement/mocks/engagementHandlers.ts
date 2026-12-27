@@ -11,11 +11,13 @@ export const createEngagementHandlers = () => [
     const metadata = toggleLike(params.postId);
     return metadata.isLiked
       ? ok(metadata)
-      : error(400, 'Post was already liked');
+      : error(400, 'VALIDATION_FAILED', 'Post was already liked');
   }),
 
   mockEndpoint(endpoints.unlike, ({ params, ok, error }) => {
     const metadata = toggleLike(params.postId);
-    return metadata.isLiked ? error(400, 'Post was not liked') : ok(metadata);
+    return metadata.isLiked
+      ? error(400, 'VALIDATION_FAILED', 'Post was not liked')
+      : ok(metadata);
   }),
 ];
