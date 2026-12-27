@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slice 0 is merged (PR #8). Slice 1 is implemented and waits for its PR and merge. Then: 0b, then 2. The maintainer chose this order on 2026-12-27; 0b must come before slice 2.
+Status: slices 0 (PR #8) and 1 (PR #10) are merged. Next: 0b, then a PR that makes CI break the changed code on purpose and run a real login against the running app, then slice 2. The maintainer chose this order on 2026-12-27.
 
 ## Goals
 
@@ -31,31 +31,23 @@ Ask each one when its slice starts, not all at once.
 | 4 | slice 2 | Minimum password length: 12 today (FR-06), NIST asks for 15 when the password is the only factor | 15 |
 | 5 | reset | Can a logged-in user change their password? Not in the requirements; OWASP ASVS level 1 expects it | Yes, built with password reset |
 
-Most auth requirements are still "Assumed". The maintainer confirms those of a slice when they review its tests.
-
-## Before slice 0
-
-- `docs/requirements/` and D-015 are on `origin/main` since PR #7. Update local `main` and start from it, not from `review-leftovers`.
-- Commit this file.
-- One branch and one PR per slice.
+Most auth requirements are still "Assumed". The maintainer confirms those of a slice with their "ok" to its behaviour.
 
 ## Every slice
 
 Before step 1, the strong model reads `docs/architecture/README.md` and the pages for this slice, so it does not propose a rule that exists. Then it searches **every** `INDEX.md` in `~/Projects/advisors/` for the slice's questions, not only the module that sounds right, and lists the cards it uses. `accepted` cards win over `admitted` ones. Slice 0 named only `api-design/` and missed two accepted cards in `i18n/`.
 
-| Step | Who | Output |
-|---|---|---|
-| 1. Concepts and open questions | strong model with the maintainer | the maintainer's decisions |
-| 2. Spec and acceptance tests | strong model | `Status: draft` |
-| 3. Review, then `pnpm spec:lock <name>`, at the end of the same discussion as step 2 | maintainer | locked tests, for every spec the slice changes. Agents never lock |
-| 4. Implement, without the maintainer | **Sonnet, fresh context**, started by the strong model, `implement-spec` skill | green `pnpm check`, also `pnpm test:db` when SQL changes |
-| 5. Break it on purpose, then open the PR, without the maintainer | strong model, on a scratch copy | which breaks the locked tests miss, and an open PR |
-| 6. Explain one request back | maintainer | gaps in understanding, then the merge |
-| 7. Retro | strong model writes, maintainer reads | one entry in `docs/logs/auth-slices.md` |
+Workflow, who does what, and what to do when stuck: `docs/specs/README.md`. A slice adds:
+
+- With the plain lines of step 2, explain the slice's concepts and ask its open questions.
+- Before the PR, break the code on purpose on a scratch copy, next to an unbroken copy. The PR body lists the breaks the locked tests missed.
+- Run `pnpm test:db` when SQL changes.
+- Write the retro entry in `docs/logs/auth-slices.md` in the same PR.
+- The PR body explains one request from start to end. The maintainer may explain it back; that never holds the PR.
 
 A slice that changes a rule or decision also follows `docs/architecture/README.md`, "When a decision is made or changed".
 
-The prompt for step 4 holds only the spec path, the locked tests and the allowed paths. If Sonnet needs more than that, the need itself is a finding. Do not help it mid-run: let it stop and report.
+If the `implementer` needs more than its three inputs, the need itself is a finding. Do not help it mid-run: let it stop and report.
 
 ## Slice 0: error format
 
@@ -89,7 +81,7 @@ Tasks:
 1. Move `core/auth` to the shape in `docs/architecture/web/data-layer.md`: `apiFetch` instead of plain `fetch`. Then remove its exemptions in `web/.oxlintrc.json`.
 2. Build rules 1 to 4 of `errors.md`, and update its "State" and "Checked by" columns.
 3. Map each error code to a translated text, with a general text for an unknown code. Never show the api's `en` text. No component reads `error.message`. A type or lint rule checks both.
-4. Fix two conflicts in the locked `docs/specs/errors.md`, with the maintainer's approval:
+4. Fix two conflicts in the locked `docs/specs/errors.md`, covered by the "ok" to this slice's behaviour:
    - It says the web accepts an unknown code, but `errorBodySchema` refuses one (AC-ERRORS-08). The api needs the strict check, the web a tolerant one.
    - Its "Out of scope" says the web starts reading codes in slice 2. It is this slice.
 
@@ -115,7 +107,7 @@ Concepts:
 - What HttpOnly, Secure and SameSite each protect against.
 - Time without use and a fixed maximum.
 
-State, 2026-12-27: implemented by Sonnet and checked. Left: the PR, the maintainer explains one request back, the merge.
+State, 2026-12-27: merged, PR #10.
 
 Only the maintainer can do these, because agents never read these files: remove the signing secret's variable from `api/.env.example` and their own `api/.env`, and delete its file in `secrets/`. `check-removed-words` skips them.
 
@@ -123,7 +115,7 @@ Cards used, all in `~/Projects/advisors/security/` and all `admitted`: `server-s
 
 This is the first slice Sonnet implements. Slice 0 was implemented by Opus.
 
-Breaks to try in step 7: skip the 30-day limit; let one logout end all sessions of the account; store the ID in plain text; logout only clears the cookie; ignore the fixed maximum; keep the old session at login; skip the account lookup. On 2026-12-27 all seven turned an acceptance test red on Sonnet's code. Recording every use instead of once a day is caught by unit tests only.
+Breaks to try: skip the 30-day limit; let one logout end all sessions of the account; store the ID in plain text; logout only clears the cookie; ignore the fixed maximum; keep the old session at login; skip the account lookup. On 2026-12-27 all seven turned an acceptance test red on Sonnet's code. Recording every use instead of once a day is caught by unit tests only.
 
 Done when: logout ends the session at once, other devices stay logged in, all seven breaks turn a locked test red, and `check-removed-words` is green.
 
@@ -134,7 +126,7 @@ Spec: `docs/specs/register.md` (new). Requirements: FR-01 to FR-06, FR-21 to FR-
 Concept: why the database, not an "is it free?" check, must guarantee a unique username when two people take it at the same moment.
 
 Tasks:
-1. Spec and tests, plus a small `login.md` update: accounts now need a username. The maintainer locks both.
+1. Spec and tests, plus a small `login.md` update: accounts now need a username.
 2. Migration: username; username and email unique regardless of case.
 3. Api: username rules, separate codes for "username taken" and "email taken", session started on success.
 4. Web form: send the username, the agreed minimum password length, show errors, keep what was typed.
@@ -153,7 +145,7 @@ Concepts:
 - Hiding a button is not protection: the api must check too.
 
 Tasks:
-1. Spec and tests. The maintainer locks.
+1. Spec and tests.
 2. Logout button that also clears cached user data.
 3. Show the username from `/me`. Remove the mock `currentUser` endpoint.
 4. Send signed-out visitors to login when they publish or like.
@@ -201,6 +193,4 @@ Read `READ.md` for the cards. They are "admitted": checked by an agent, not revi
 
 ## Next prompt
 
-After the PR of slice 1 is merged:
-
-> Read `docs/tasks/auth.md` ("How to work with the maintainer", "Every slice", slice 0b) and `docs/architecture/README.md`. Do steps 1 and 2 of slice 0b on a branch from `main`: the spec and the acceptance tests. No quiz. Explain in a few plain lines what the user of the app will see, and ask whether that is right. I set the locks. Then work without me until the PR is open.
+> Read `docs/tasks/auth.md` and `docs/specs/README.md`. Do the next open slice.

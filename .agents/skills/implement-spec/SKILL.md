@@ -11,7 +11,7 @@ The prompt gives you a spec path, locked acceptance test paths, and the allowed 
 
 ## Locked files
 
-Never edit, skip, or delete the spec or the acceptance tests. Never edit files outside the allowed folders, including configs, `package.json` and `api/src/index.ts`, unless the prompt lists them. The lock is checked after your run, so don't check it yourself with `git`.
+Never edit, skip, or delete the spec, the acceptance tests or `locks.json`. Do not special-case tests to make them pass. Never edit files outside the allowed folders, including configs, `package.json` and `api/src/index.ts`, unless the prompt lists them. A hook refuses these edits and all `git` commands. The lock is checked after your run, so don't check it yourself.
 
 ## Steps
 
@@ -40,7 +40,7 @@ Docs end with a reference implementation. Open it only if the doc doesn't answer
 
 ## Stop and report
 
-Stop immediately and report when:
+Stopping is a correct result, a workaround is not. Stop immediately and report when:
 
 - a locked file looks wrong (fails lint, contradicts the spec, can't pass);
 - a fix needs a change outside the allowed folders;
@@ -53,3 +53,4 @@ Stop immediately and report when:
 - `pnpm check`: green, or the failing command and its first error. After a SQL or migration change, the same for `pnpm test:db`.
 - Stopped on: `file:line`, cause, up to two proposed fixes. Omit if you didn't stop.
 - Doc/code conflicts found.
+- Any place where the code treats a test's input specially. Write "none" if there is none.

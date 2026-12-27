@@ -232,3 +232,12 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - What: `docs/architecture/testing.md` rules 3 to 5 (old decision 9).
 - Why: A test is found with its code, and each test shows the failure it needs.
 - Sources: Kent C. Dodds, "Colocation"; FSD discussion #435; MSW docs on default handlers and `resetHandlers`. Research: `~/Projects/advisors/testing/research/raw/2026-12-17-test-placement-msw-overrides.md` (unreviewed).
+
+## D-022. The maintainer agrees to the behaviour, agents do the rest
+- Date: 2026-12-27
+- Decided by: maintainer
+- What: `docs/specs/README.md`, "Workflow". The maintainer no longer reviews tests, sets locks or runs commands. A separate agent writes the code and cannot change the tests, and CI refuses a locked test that changes after the code started.
+- Why: Slice 1 had too many hand-offs: lock, push and settings each went back to the maintainer, who could not judge a lock anyway. What they can judge is the behaviour. The lock was also weak as a human gate, because nothing proved who set it. Splitting the writer of the tests from the writer of the code, plus a check on commit order, protects the tests without a person.
+- Rejected: The maintainer sets every lock (rule until today). The order check inside `pnpm check`: there it would refuse the push, so it could not be shown to work in CI, and CI is the only place an agent cannot skip.
+- Overturn if: A merged slice does something the plain lines did not say. Or an agent rewrites a branch to hide a changed test: then CI has to compare with the pushed history.
+- Not verified: The effect on this repo. In studies, read-only tests stop test edits but not special cases in the code, and the sentence "Do not special-case tests to make them pass" cut those from 22 to 1 of 60 tasks for Sonnet 5.5 (ImpossibleBench and Truthgate, in `~/Projects/ai-guru/sdd/research/R85-proof-gaps-in-specs-and-tests.md`).
