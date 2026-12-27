@@ -11,7 +11,7 @@ The prompt gives you a spec path, locked acceptance test paths, and the allowed 
 
 ## Locked files
 
-Never edit, skip, or delete the spec, the acceptance tests or `locks.json`. Do not special-case tests to make them pass. Never edit files outside the allowed folders, including configs, `package.json` and `api/src/index.ts`, unless the prompt lists them. A hook refuses these edits and all `git` commands. The lock is checked after your run, so don't check it yourself.
+Never edit, skip, or delete the spec, the acceptance tests or `locks.json`. Do not special-case tests to make them pass. Never edit files outside the allowed folders, including configs, `package.json` and `api/src/index.ts`, unless the prompt lists them. A hook refuses edits to specs, acceptance tests, locks and checks, and all `git` commands. It does not know the allowed folders, so keep to them yourself. The lock is checked after your run, so don't check it yourself.
 
 ## Steps
 

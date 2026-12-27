@@ -9,11 +9,11 @@ The maintainer says "ok" to the behaviour in plain words. Everything after that,
 1. The lead agent writes the spec as `draft`. Open questions that affect a criterion block it.
 2. It tells the maintainer in a few plain lines what the user of the app will see, and waits for "ok". It asks for nothing else: no commands, no test review. Behaviour a user would notice that was not in those lines needs a new "ok".
 3. It turns each criterion into an acceptance test, updates the locked tests of other specs that the change breaks, and runs `pnpm spec:lock <name>` for every spec it changed. It commits specs, tests and locks before any code. That commit has to type-check, so a test of a new page or route enters through `AppRoutes` or `createApp` and does not import a file that does not exist yet. If it still needs new wiring, the wiring goes first in its own PR, without new behaviour.
-4. It starts the `implementer` agent with only the spec path, the locked test paths and the allowed paths. That agent writes the code and its own tests below the seam until `pnpm check` is green. It cannot change locked tests, locks, specs or checks.
+4. It starts the `implementer` agent with only the spec path, the locked test paths and the allowed paths. That agent writes the code and its own tests below the seam until `pnpm check` is green. It cannot change locked tests, locks, specs or checks. Nobody else edits this checkout while it runs.
 5. The lead agent commits the code, pushes, opens the PR and waits for `Check`. It answers every review comment: a real problem goes back to the `implementer`, the rest gets a reason. The PR body quotes the plain lines and the "ok".
 6. The maintainer merges.
 
-If the agent gets stuck, it pushes what is green and writes in the PR what is missing, why, and what it proposes. It does not hand over commands.
+If the agent gets stuck, it writes in the PR what is missing, why, and what it proposes. The pre-push hook refuses a red tree, so it pushes the last commit on which `pnpm check` is green, from a clean worktree. If there is none, the PR holds only the spec, back to `draft`. It does not hand over commands.
 
 A locked test that turns out wrong after the code started does not change on that branch. Start a new branch from `main` with the corrected test and its lock first, then run the `implementer` again. If the correction changes the behaviour, it needs a new "ok": ask in the PR.
 
