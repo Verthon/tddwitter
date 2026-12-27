@@ -263,6 +263,7 @@
     "complexity": ["error", 15],
     "max-depth": ["error", 4],
     "vitest/no-disabled-tests": "error",
+    "vitest/no-commented-out-tests": "error",
     "unicorn/no-abusive-eslint-disable": "error",
     "import/no-default-export": "error",
     "house/no-class-name-prop": "error",
