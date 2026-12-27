@@ -16,6 +16,11 @@ Api types come from `@tddwitter/contract` (root `contract/`, decision D-005, `do
 - Then run `pnpm gen` before writing a new service, query, mutation, hook or handler. It lists the commands, and each one creates the first version in the project patterns. The files are normal code from then on: edit them to fit the task. To change an existing block, edit its files. If `pnpm gen` prints `stop:`, end the task and give the maintainer the line it prints.
 - Writing or changing types, props, select mappers, services, handlers or fixtures: use the `type-flow` skill, and log every breach in `docs/logs/type-flow.md`.
 
+### Requests and errors
+
+- Queries, mutations, retry and cache: [docs/architecture/web/data-layer.md](../docs/architecture/web/data-layer.md).
+- What the user sees when something fails: [docs/architecture/web/errors.md](../docs/architecture/web/errors.md). Read it before you add a query, a mutation or a form.
+
 ## Stack
 
 - React 19

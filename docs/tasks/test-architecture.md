@@ -1,7 +1,7 @@
 # Test architecture: close the boundary gaps
 
 Created: 2026-10-17
-Status: reviewed, nothing fixed yet, resume with "Next"
+Status: F1 and the SQL adapter tests are done, F3 is open. Resume with "Next"
 
 ## Goal
 
@@ -29,7 +29,7 @@ Assumptions confirmed by the user: Postgres is managed (api-only); api and web a
 | Unit | Problem class | Current | Recommended | Verdict |
 | --- | --- | --- | --- | --- |
 | `passwordHasher`, `accessToken`, `registerValidation`, `queryValidation`, `localizedResponse`, `decodeCursorParts`, `compareTimelineItems`, `computeCursorMetaFields`, `createTimelineModel`, web `dateService` | Transformation | Output-based | Output-based | OK |
-| `registerService`, `sessionService`, Hono route specs, `login.acceptance.spec` | Integration | State-based on in-memory fakes | Real Postgres, verify final DB state | Mismatch |
+| `registerService`, `sessionService`, Hono route specs, `login.acceptance.spec` | Integration | State-based on in-memory fakes | Real Postgres, verify final DB state | Mismatch. Decided otherwise later: D-020 |
 | `createSQLAccountRepository`, `createSQLRefreshTokenRepository`, `createSQLTimelineRepository` | Integration (managed DB) | None | Real Postgres | Missing |
 | Web browser specs (timeline, composer, engagement, auth pages) | Integration (owned api) | MSW at the network edge, unchecked fixtures | MSW kept, fixtures bound to a shared contract | Mismatch (contract) |
 | `index.ts` wiring, `env.ts`, migrations, seeds, Docker images | Integration / deployment | None | `pnpm e2e` real mode in CI | Missing |
@@ -61,7 +61,7 @@ The MSW auth mocks are also looser than the real api, so mock mode cannot show a
 
 ### F2. Real Postgres for api integration tests
 
-`pnpm test:db` against a separate test database (`docker.md` R2, R3), blocking in CI. Covers the SQL adapters and the acceptance suites run against real repositories. In-memory repositories stay only where a test needs speed and does not depend on SQL behaviour.
+`pnpm test:db` against a separate test database (`docker.md` R2, R3), blocking in CI. Covers the SQL adapters. Acceptance suites stay on in-memory repositories: `docs/architecture/testing.md`, D-020.
 
 ### F3. `pnpm e2e` in real mode, in CI
 
@@ -74,5 +74,5 @@ The Playwright suite from onboarding decision 6 (one suite, MSW mode first, real
 3. [x] F1: list the timeline and the MSW-only endpoints (`/posts`, likes, `/timeline/:id`) as mock-first
    - [ ] F1, still open: the MSW auth mocks are looser than the api (session-blind `/me`, any credentials, no logout or refresh handlers). `docs/specs/api-contract.md` is `draft`: the maintainer reviews it and locks `api/src/contract/__tests__/contract.acceptance.spec.ts`.
 4. [x] F2: `pnpm test:db` and SQL adapter tests (tracked in `docker.md` Next 4)
-   - [ ] F2, still open: run the acceptance suites against real repositories. `api/src/auth/__tests__/login.acceptance.spec.ts` is locked by the login spec.
+   - [ ] F2, still open: one shared suite per repository for both adapters (`docs/architecture/testing.md` rule 2).
 5. [ ] F3: `pnpm e2e` mock mode (`onboarding.md` Next 8), then real mode in CI (closes `docker.md` Next 3)

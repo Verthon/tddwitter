@@ -2,9 +2,10 @@ import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
 import { errorBody } from "@/common/http/errorBody.js";
-import { readJsonBody } from "@/common/http/readJsonBody.js";
+import { readValidBody } from "@/common/http/readValidBody.js";
 import { assertNever } from "@/common/result/Result.js";
 import { authConfig } from "../config/jwt.js";
+import { loginSchema } from "../login/loginSchema.js";
 import type { SessionService } from "../session/sessionService.js";
 import { createRequireAuth, unauthorizedBody } from "./requireAuth.js";
 
@@ -47,7 +48,7 @@ export const createSessionRoutes = ({ sessionService, jwtSecret }: SessionRoutes
   const requireAuth = createRequireAuth(jwtSecret);
 
   routes.post("/login", async (c) => {
-    const body = await readJsonBody(c);
+    const body = await readValidBody(c, loginSchema);
     const result = body._tag === "Failure" ? body : await sessionService.login(body.value);
 
     if (result._tag === "Failure") {

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { failure, success } from "@/common/result/Result.js";
 import { authConfig } from "../config/jwt.js";
-import { loginSchema } from "../login/loginSchema.js";
+import type { LoginInput } from "../login/loginSchema.js";
 import type { AccountRepository } from "../repository/accountRepository.js";
 import type { RefreshTokenRepository } from "../repository/refreshTokenRepository.js";
 import { signAccessToken } from "./accessToken.js";
@@ -48,16 +48,7 @@ export const createSessionService = (deps: SessionDeps) => {
   };
 
   return {
-    async login(input: unknown) {
-      const parsed = loginSchema.safeParse(input);
-      if (!parsed.success) {
-        return failure({
-          type: "VALIDATION_ERROR" as const,
-          message: parsed.error.issues[0]?.message ?? parsed.error.message,
-        });
-      }
-
-      const { email, password } = parsed.data;
+    async login({ email, password }: LoginInput) {
       const account = await accountRepository.findByEmail(email);
       if (!account) {
         await verifyPassword(password, DUMMY_PASSWORD_HASH);

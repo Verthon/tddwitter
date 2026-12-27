@@ -31,6 +31,9 @@ Never edit, skip, or delete the spec or the acceptance tests. Never edit files o
 | Service | `docs/architecture/api/service.md` |
 | Route | `docs/architecture/api/route.md` |
 | Anything in `web/` | `web/AGENTS.md` |
+| Query, mutation or service in `web/` | `docs/architecture/web/data-layer.md` |
+| Anything in `web/` that can fail | `docs/architecture/web/errors.md` |
+| Your own tests | `docs/architecture/testing.md` |
 
 Docs end with a reference implementation. Open it only if the doc doesn't answer your question. The doc is the rule: if the reference disagrees, follow the doc and list the conflict in the report. Skip anything the doc lists as a known deviation. Don't read `docs/tasks/` or other features unless the spec names them.
 

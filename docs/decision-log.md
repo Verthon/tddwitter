@@ -1,12 +1,12 @@
-# Backend decision log
+# Decision log
 
-What was decided and why, in order, so the reasoning can be read back later while learning backend.
+What was decided and why, in order, so the reasoning can be read back later. This is history: the rule that applies now is in `docs/architecture/`, never here.
 
 ## Rules
 
 - Append only. Never edit or delete an entry. If a decision changes, add a new entry that names the old one in `Supersedes`. Fixing a typo is fine.
-- Add an entry when a backend or devops choice had a real alternative. Routine code choices do not count.
-- Write the entry in the same branch as the change it explains.
+- Add an entry when a backend, web or devops choice had a real alternative. Routine code choices do not count.
+- Write the entry in the same branch as the change it explains. That change also writes the rule in its home and removes the old one (`docs/architecture/README.md`).
 - If the decision is hard to reverse, also write an ADR in `docs/adr/` and link it.
 - Record who decided and what the decision rests on. Mark anything not checked as `Not verified`.
 
@@ -180,3 +180,55 @@ Leave out `Not verified` and `Supersedes` when empty.
 - Learn: Ask who has to check the login, not how many users there are.
 - Not verified: The measurement ran on one laptop with all data in memory and single queries. The time without use and the fixed maximum are not chosen (FR-24).
 - Supersedes: The JWT choice in `arch/adr/auth.md` and the token parts of `docs/specs/login.md`. No earlier D entry.
+
+## D-016. Give every technical rule one home
+- Date: 2026-12-27
+- Decided by: maintainer, from an agent's review of this repo
+- What: The rule that applies now is written once, in `docs/architecture/` or a package `AGENTS.md`. Other files link to it. This log keeps only the reasons. A decision is done when the old text is gone and the rule names its check or says "not checked". Steps: `docs/architecture/README.md`.
+- Why: The review found 18 conflicts between documents. In 11 a change had updated one copy and missed the others. Decisions 1 to 9 were only in a task file that implementers are told not to read, so an agent wrote that the web has no error standard ten days after one was decided. Facts with one home and a check (contract types, locked tests, import rules) had not drifted.
+- Rejected: A stricter format for the same number of files, because a well-formed copy still goes stale. An agent that reviews documents as a blocking check, because in one study about half of the contradictions it reported were real (`~/Projects/advisors/requirements/research/raw/2026-12-26-first-run.md`, unreviewed).
+- Overturn if: Slice 1 moves login to sessions under this rule and current documents still describe JWT.
+- Not verified: No source found measures this for a repo like ours. Slice 1 is the trial.
+
+D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-27 from `docs/tasks/building-blocks-generator.md` (decisions 1 to 9). The full text is in its git history.
+
+## D-017. One data layer for the web: ofetch, one file per endpoint, one retry rule
+- Date: 2026-12-16; one file per endpoint 2026-12-23
+- Decided by: maintainer
+- What: `docs/architecture/web/data-layer.md` (old decisions 1 to 5).
+- Why: Plain `fetch` resolves on a 404 or 500, so every service had its own check and threw a bare string. Three retry styles made `/post/99999` retry a 404 three times (QA bug 4), and creating a post did not refresh the timeline (QA bug 1). Retry is a correctness rule, the same for every request; how long data stays fresh depends on the data. One file per endpoint lets `pnpm gen` create files without inserting into one an agent has edited.
+- Rejected: One queries object per slice (chosen 2026-12-16, replaced 2026-12-23). Invalidation through mutation `meta` and a global `MutationCache`, because the dependency hides in a key array. Merging composer into timeline, because likes would meet the same problem. `ofetch`'s own retry, because React Query retries too.
+- Sources: https://github.com/unjs/ofetch, https://tkdodo.eu/blog/effective-react-query-keys, https://tkdodo.eu/blog/the-query-options-api, https://tkdodo.eu/blog/mastering-mutations-in-react-query
+
+## D-018. One way to show a failure in the web
+- Date: 2026-12-17
+- Decided by: maintainer
+- What: `docs/architecture/web/errors.md` (old decision 6). Only the ban on `onError` was built, on 2026-12-18.
+- Why: There were five ways to show an error, down to showing nothing. A server failure is reported once from one place, and the user keeps what is already on screen or typed.
+- Rejected: Error handling in each hook, because one failed request then shows several toasts. A toast for a failed mutation, which was the first proposal.
+- Learn: Build the replacement together with the ban. The ban alone left register, publish and like failing silently.
+- Sources: TkDodo, "React Query Error Handling"; Sentry on error boundaries that are too fine-grained; Kent C. Dodds on one error path; Shopify Polaris on error toasts. Advisors: `error-handling/tkdodo-server-errors-to-boundary-4xx-local`, `tkdodo-report-once-from-global-handler`, `error-boundary-too-fine-grained`, `one-error-path-through-boundary` (admitted).
+
+## D-019. The route checks the request, the service checks rules that need data
+- Date: 2026-12-17; where length and format rules live, 2026-12-27
+- Decided by: maintainer
+- What: `docs/architecture/api/route.md` and `service.md` (old decision 7). Rules such as password length live in an api schema that the route runs. The contract keeps the wire shape only.
+- Why: The service gets data that is already valid, so its types say what it can rely on. Rules such as "email taken" need the database and return a `Result`.
+- Rejected: Hono's `zValidator` or `defineHandler`, so Hono code stays in the routes. Validation inside the service (Wlaschin, Graça).
+- Learn: The docs said the opposite for ten days, because the decision was not written where agents read.
+- Sources: King, "Parse, don't validate"; Seemann, "Validation and business rules"; Bogard, "Domain command patterns: validation"; Khorikov, "Always-valid domain model". Research: `~/Projects/advisors/api-design/research/raw/2026-12-17-validation-layer.md` (unreviewed).
+
+## D-020. Test the api on in-memory repositories, with one shared suite per repository
+- Date: 2026-12-17
+- Decided by: maintainer
+- What: `docs/architecture/testing.md` rules 1 and 2, `docs/architecture/api/repository.md` (old decision 8). The shared suite is not built.
+- Why: Tests stay fast, and the shared suite shows when a fake behaves unlike Postgres. D-009 shows that risk.
+- Rejected: Running the acceptance tests on real Postgres, which `docs/tasks/test-architecture.md` proposed earlier. Against this decision: Khorikov (repository interfaces are a smell), DHH, Bogard.
+- Sources: Cockburn (isolated mode); Cosmic Python (fake repository); Software Engineering at Google (the owner of the real implementation maintains the fake). Advisors: `api-design/ports-and-adapters-isolated-mode`, `databases/cosmic-python-fake-repository`, `databases/fake-owned-by-real-implementation-team`, `databases/khorikov-repository-interfaces-smell` (admitted).
+
+## D-021. Keep web tests next to the code, with success as the default mock
+- Date: 2026-12-17
+- Decided by: not recorded
+- What: `docs/architecture/testing.md` rules 3 to 5 (old decision 9).
+- Why: A test is found with its code, and each test shows the failure it needs.
+- Sources: Kent C. Dodds, "Colocation"; FSD discussion #435; MSW docs on default handlers and `resetHandlers`. Research: `~/Projects/advisors/testing/research/raw/2026-12-17-test-placement-msw-overrides.md` (unreviewed).

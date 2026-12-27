@@ -2,6 +2,7 @@
 
 - **FR-07** A user logs in with email and password, not with the username. (Built, `docs/specs/login.md`)
 - **FR-24** A user stays logged in until 30 days without use, also with several tabs open. (Assumed)
+- **FR-34** A login lasts at most 90 days, even for someone active every day. (Decided)
 - **FR-25** A user can log out. Their other devices stay logged in. (Assumed)
 - **FR-26** A signed-out visitor who tries to publish or like is sent to log in. (Assumed)
 - **FR-27** A logged-in user sees their own username in the app. (Assumed)

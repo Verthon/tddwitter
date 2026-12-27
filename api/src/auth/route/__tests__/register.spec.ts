@@ -52,6 +52,9 @@ describe("POST /register", () => {
     const res = await post(app, { email: "bad", password: "short" });
 
     expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual({
+      error: { code: "VALIDATION_FAILED", en: "Invalid email format" },
+    });
   });
 
   it("returns 400 with the standard error body for a malformed JSON body", async () => {
