@@ -46,6 +46,17 @@ describe("createSQLSessionRepository", () => {
     await expect(repository.findByHash("first")).resolves.toStrictEqual({ ...session, lastUsedAt: usedAt });
   });
 
+  it("never moves the last use back when an older use arrives late", async () => {
+    await repository.save(sessionOf(await saveAccount(), "first"));
+    const newer = new Date("2026-01-03T12:00:00.001Z");
+    const older = new Date("2026-01-03T12:00:00.000Z");
+
+    await repository.recordUse("first", newer);
+    await repository.recordUse("first", older);
+
+    await expect(repository.findByHash("first")).resolves.toMatchObject({ lastUsedAt: newer });
+  });
+
   it("keeps the other sessions of the account when deleting one", async () => {
     const accountId = await saveAccount();
     await repository.save(sessionOf(accountId, "first"));

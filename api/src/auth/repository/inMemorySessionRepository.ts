@@ -17,7 +17,7 @@ export const createInMemorySessionRepository = (seed: readonly Session[] = []) =
 
     async recordUse(idHash, usedAt) {
       const session = sessions.get(idHash);
-      if (session) {
+      if (session && session.lastUsedAt < usedAt) {
         sessions.set(idHash, { ...session, lastUsedAt: usedAt });
       }
     },

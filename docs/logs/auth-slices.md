@@ -31,6 +31,8 @@ One entry per slice of `docs/tasks/auth.md`. Causes come from the table in its R
 
 | What happened | Evidence | Cause | Smallest fix |
 |---|---|---|---|
+| CodeRabbit found six valid problems after the PR was open: three in the `hono-api` recipes, a rule that forbade what login and logout do, a last use that could move back, and restored backups that revive ended logins | PR #10 | The locked tests did not notice | Compare recipes with the shipped code before the PR; type-check them (not built) |
+| The maintainer had to paste commands for the lock, the push and `.env` | "this process is painfull we need retro after" | The tool or permission blocked it | Open, the maintainer decides: let agents push feature branches |
 | The maintainer did not understand why they had to lock | "ehh why i need this ? i dont understand" | The spec left it open or was wrong | Ask "is this how login should work?" with three plain lines, then give the command |
 | The root `pnpm test:db` hung twice for Sonnet at `db-test Pulling`, then worked for the strong model | Sonnet ran both halves by hand with `--pull never` | The tool or permission blocked it | None yet. Cause unknown; look again if it returns |
 | An in-memory adapter cannot check that the account exists, but the rule asked for every constraint | Sonnet's report | The spec left it open or was wrong | Done: `docs/architecture/api/repository.md` names the exception |

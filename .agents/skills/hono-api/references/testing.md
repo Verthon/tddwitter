@@ -25,12 +25,17 @@ A cleared cookie does not prove a logout. Also send the old cookie again and exp
 
 ## Send a cookie
 
-`app.request` has no cookie jar. Carry the cookie from the login response into the next request yourself:
+`app.request` has no cookie jar. Carry the cookie from the login response into the next request yourself. The app needs the register and the session routes, see [Several sub-apps on one prefix](#several-sub-apps-on-one-prefix):
 
 ```ts
-const login = await postJson(app, "/login", { email: "a@example.com", password: "correct-horse-1" });
-const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+const logIn = async (app: Hono) => {
+  const credentials = { email: "a@example.com", password: "correct-horse-1" };
+  await postJson(app, "/register", credentials);
+  const res = await postJson(app, "/login", credentials);
+  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+};
 
+const cookie = await logIn(app);
 const res = await app.request("/me", { headers: { Cookie: cookie } });
 ```
 
@@ -47,7 +52,7 @@ const res = await app.request("/me", { headers: { Cookie: cookie } });
 expect(res.status).toBe(401);
 ```
 
-- Every check moves the "last used" time, so test "still valid" and "expired" with two sessions, or count from the last use.
+- A check records a use only when the last recorded one is at least 24 hours old, and the 30 days count from the last recorded use. Test "still valid" and "expired" with two sessions, or count from the last recorded use.
 - Put `vi.useRealTimers()` in `afterEach`, so a failing assertion doesn't leave the clock faked for the next test.
 - Why only `Date`: plain `vi.useFakeTimers()` also fakes `setTimeout`, `setImmediate` and friends. Async `node:crypto` `argon2` still completes, because its callback comes from the libuv thread pool, not a timer. But anything that awaits a timer (a `delay` in a fake, retries with backoff) hangs until the test times out. Verified on vitest 5.0.5: `argon2` passes under both modes, `await new Promise((r) => setTimeout(r, 10))` and `setImmediate` time out under the default. Node 26 ships `Temporal`. Verified on vitest 5.0.5 / Node 26.12.1: `Temporal.Now` follows the fake clock under the default `vi.useFakeTimers()`, but not under `toFake: ["Date"]`, where it returns real time.
 - `vi.advanceTimersByTime(ms)` also moves the faked `Date`, but `setSystemTime` reads more plainly when only the clock matters.

@@ -49,7 +49,7 @@ export const createSQLSessionRepository = (sql: Sql): SessionRepository => ({
     await sql`
       UPDATE sessions
       SET last_used_at = ${usedAt}
-      WHERE id_hash = ${idHash}
+      WHERE id_hash = ${idHash} AND last_used_at < ${usedAt}
     `;
   },
 

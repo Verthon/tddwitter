@@ -44,7 +44,7 @@ Not fixed. The contract check and the smoke test are decided (D-005, D-006). The
 
 - Create the Railway and Supabase accounts and set the secrets.
 - Run the migrations and do a smoke test, including a real login and `GET /api/timeline` returning 200.
-- Set up a scheduled `pg_dump` stored off the host, and a restore test (finding 4).
+- Set up a scheduled `pg_dump` stored off the host, and a restore test (finding 4). After a restore, empty `sessions` before the api starts: the backup can hold logins that were ended since, and they would work again. Everyone logs in again.
 - Add basic error tracking and an uptime check (finding 8).
 
 ## Later, only for a real launch

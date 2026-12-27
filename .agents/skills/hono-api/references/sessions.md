@@ -22,16 +22,17 @@ export const hashSessionId = (sessionId: string) =>
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
-const COOKIE_NAME = "__Host-session";
+import { sessionConfig } from "../config/sessionConfig.js";
+
 const cookieOptions = { path: "/", httpOnly: true, secure: true, sameSite: "Strict" } as const;
 
-export const readSessionCookie = (c: Context) => getCookie(c, COOKIE_NAME);
+export const readSessionCookie = (c: Context) => getCookie(c, sessionConfig.cookieName);
 
-export const setSessionCookie = (c: Context, sessionId: string, maxAge: number) =>
-  setCookie(c, COOKIE_NAME, sessionId, { ...cookieOptions, maxAge });
+export const setSessionCookie = (c: Context, sessionId: string) =>
+  setCookie(c, sessionConfig.cookieName, sessionId, { ...cookieOptions, maxAge: sessionConfig.maxAgeSeconds });
 
 export const clearSessionCookie = (c: Context) => {
-  deleteCookie(c, COOKIE_NAME, cookieOptions);
+  deleteCookie(c, sessionConfig.cookieName, cookieOptions);
 };
 ```
 
@@ -71,7 +72,7 @@ Use it inline, so the handler knows the type of `account`: `routes.get("/me", cr
 `c.req.json()` ignores `Content-Type`, so an HTML form on another site can send JSON as `text/plain`. Login and logout refuse that before they read the body:
 
 ```ts
-export const requireJson = createMiddleware(async (c, next) => {
+export const requireJsonContentType = createMiddleware(async (c, next) => {
   const mediaType = c.req.header("Content-Type")?.split(";")[0]?.trim().toLowerCase();
   if (mediaType !== "application/json") {
     return c.json(errorBody("MALFORMED_JSON", "Malformed JSON body"), 400);
@@ -85,7 +86,7 @@ Hono's built-in `csrf()` checks only the three form content types.
 ## Login route
 
 ```ts
-routes.post("/login", requireJson, async (c) => {
+routes.post("/login", requireJsonContentType, async (c) => {
   const body = await readValidBody(c, loginSchema);
   const result =
     body._tag === "Failure"
@@ -107,7 +108,7 @@ routes.post("/login", requireJson, async (c) => {
   }
 
   const { account, sessionId } = result.value;
-  setSessionCookie(c, sessionId, MAX_AGE_SECONDS);
+  setSessionCookie(c, sessionId);
   return c.json(account, 200);
 });
 ```
