@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 
+import { handleNotFound } from "./common/http/handleNotFound.js";
 import { handleUnexpectedError } from "./common/http/handleUnexpectedError.js";
 import { authConfig } from "./auth/config/jwt.js";
 import type { createRegisterService } from "./auth/register/registerService.js";
@@ -22,6 +23,7 @@ export const createApp = ({ registerService, sessionService, timelineService, jw
   const app = new Hono();
 
   app.onError(handleUnexpectedError);
+  app.notFound(handleNotFound);
 
   app.get("/api/health", (c) => c.json({ status: "ok" }));
 

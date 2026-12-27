@@ -118,9 +118,9 @@ const advanceClockBy = (seconds: number) => {
   vi.setSystemTime(Date.now() + seconds * SECOND_MS);
 };
 
-const UNAUTHORIZED = { error: { en: "Unauthorized" } };
-const INVALID_CREDENTIALS = { error: { en: "Invalid email or password" } };
-const GENERIC_ERROR = { error: { en: "Something went wrong" } };
+const UNAUTHORIZED = { error: { code: "UNAUTHENTICATED", en: "Unauthorized" } };
+const INVALID_CREDENTIALS = { error: { code: "INVALID_CREDENTIALS", en: "Invalid email or password" } };
+const GENERIC_ERROR = { error: { code: "INTERNAL_ERROR", en: "Something went wrong" } };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -189,7 +189,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: EMAIL });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Password is required" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -200,7 +200,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: EMAIL, password: "" });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Password is required" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -211,7 +211,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: EMAIL, password: 123456789012 });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Password is required" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Password is required" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -222,7 +222,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: EMAIL, password: "a".repeat(129) });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Password must be at most 128 characters" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Password must be at most 128 characters" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -233,7 +233,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { password: PASSWORD });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Invalid email format" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -244,7 +244,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: "", password: PASSWORD });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Invalid email format" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -255,7 +255,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: 42, password: PASSWORD });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Invalid email format" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -266,7 +266,7 @@ describe("Log in", () => {
     const res = await postJson(app, "/login", { email: "not-an-email", password: PASSWORD });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Invalid email format" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "VALIDATION_FAILED", en: "Invalid email format" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -280,7 +280,7 @@ describe("Log in", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { en: "Malformed JSON body" } });
+    expect(await res.json()).toStrictEqual({ error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } });
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 

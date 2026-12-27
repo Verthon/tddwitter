@@ -1,13 +1,13 @@
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 
-import { localizedMessage } from "@/i18n/localizedResponse.js";
+import { errorBody } from "@/common/http/errorBody.js";
 import { authConfig } from "../config/jwt.js";
 import { verifyAccessToken } from "../session/accessToken.js";
 
 export type AuthEnv = { Variables: { accountId: number } };
 
-export const unauthorizedBody = { error: localizedMessage({ en: "Unauthorized" }) };
+export const unauthorizedBody = errorBody("UNAUTHENTICATED", "Unauthorized");
 
 export const createRequireAuth = (jwtSecret: string) =>
   createMiddleware<AuthEnv>(async (c, next) => {

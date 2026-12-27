@@ -26,24 +26,24 @@ A registered user can't sign in. The api has no login, session or `/me` endpoint
 Actor: visitor · Preconditions: an account registered with `user@example.com` / a valid password
 
 - AC-LOGIN-01: Given a registered account, When `POST /login` with its email and password, Then 200 `{ id, email }` and two cookies: `access_token` (`Max-Age=900; Path=/; HttpOnly; Secure; SameSite=Strict`) and `refresh_token` (`Max-Age=2592000; Path=/api/auth; HttpOnly; Secure; SameSite=Strict`), both non-empty.
-- AC-LOGIN-02: Given a registered account, When `POST /login` with a wrong password, Then 401 `{ error: { en: "Invalid email or password" } }` and no `Set-Cookie`.
+- AC-LOGIN-02: Given a registered account, When `POST /login` with a wrong password, Then 401 `{ error: { code: "INVALID_CREDENTIALS", en: "Invalid email or password" } }` and no `Set-Cookie`.
 - AC-LOGIN-03: Given no account for the email, When `POST /login`, Then the same 401 body as AC-LOGIN-02 and no `Set-Cookie`.
-- AC-LOGIN-04: Given a body from this table, When `POST /login`, Then 400 `{ error: { en: <message> } }` with the message from the table, and no `Set-Cookie`.
+- AC-LOGIN-04: Given a body from this table, When `POST /login`, Then 400 `{ error: { code: "VALIDATION_FAILED", en: <message> } }` with the message from the table, and no `Set-Cookie`.
 
   | Body | `error.en` |
   |---|---|
   | password missing, empty, or not a string | `Password is required` |
   | password longer than 128 characters | `Password must be at most 128 characters` |
   | email missing, empty, not a string, or not an email | `Invalid email format` |
-- AC-LOGIN-05: Given a malformed JSON body, When `POST /login`, Then 400 `{ error: { en: "Malformed JSON body" } }` and no `Set-Cookie`.
-- AC-LOGIN-06: Given the account lookup throws, When `POST /login`, Then 500 `{ error: { en: "Something went wrong" } }`, no `Set-Cookie`, and the error is logged once.
+- AC-LOGIN-05: Given a malformed JSON body, When `POST /login`, Then 400 `{ error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } }` and no `Set-Cookie`.
+- AC-LOGIN-06: Given the account lookup throws, When `POST /login`, Then 500 `{ error: { code: "INTERNAL_ERROR", en: "Something went wrong" } }`, no `Set-Cookie`, and the error is logged once.
 
 ### Read the current account
 
 Actor: any client · Preconditions: none
 
 - AC-LOGIN-07: Given a logged-in session, When `GET /me` with its cookies, Then 200 `{ id, email }` of that account.
-- AC-LOGIN-08: Given no `access_token`, a garbage one, or one signed with another secret, When `GET /me`, Then 401 `{ error: { en: "Unauthorized" } }`.
+- AC-LOGIN-08: Given no `access_token`, a garbage one, or one signed with another secret, When `GET /me`, Then 401 `{ error: { code: "UNAUTHENTICATED", en: "Unauthorized" } }`.
 - AC-LOGIN-09: Given a login at T, When `GET /me` at T + 899 s and at T + 901 s, Then 200 and then 401 `Unauthorized`.
 
 ### Refresh the session

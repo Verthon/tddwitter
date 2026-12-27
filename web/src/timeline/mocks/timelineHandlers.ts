@@ -26,5 +26,5 @@ export const createTimelineHandler = () =>
 export const createPostDetailHandler = () =>
   mockEndpoint(endpoints.postDetail, ({ params, ok, error }) => {
     const post = allPosts().find((item) => item.id === params.id);
-    return post ? ok(post) : error(404, 'Post not found');
+    return post ? ok(post) : error(404, 'NOT_FOUND', 'Post not found');
   });

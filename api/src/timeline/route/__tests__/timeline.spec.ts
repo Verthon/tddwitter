@@ -35,7 +35,7 @@ describe("GET /timeline", () => {
 
     expect(res.status).toBe(400);
     expect(await res.json()).toStrictEqual({
-      error: { en: "Limit is less than minimal value" },
+      error: { code: "VALIDATION_FAILED", en: "Limit is less than minimal value" },
     });
   });
 });
