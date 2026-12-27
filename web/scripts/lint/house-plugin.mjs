@@ -143,7 +143,7 @@ export default {
           context.report({
             node,
             message:
-              'Errors are handled once in the QueryClient and at the form. No onError here.',
+              'No onError here. Show the failure in the component, as docs/architecture/web/errors.md says.',
           });
         }
       },

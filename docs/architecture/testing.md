@@ -1,0 +1,13 @@
+# Testing
+
+Purpose: where tests live and what they run against. Acceptance tests and locks: [docs/specs/README.md](../specs/README.md). Why: D-020, D-021.
+
+| # | Rule | Checked by |
+|---|---|---|
+| 1 | Api unit and acceptance tests run on in-memory repositories. SQL adapters are tested on real Postgres with `pnpm test:db` | `test-db` in CI, required to merge. `pnpm check` does not run it |
+| 2 | One shared suite per repository runs against both the in-memory and the SQL adapter, so a fake that behaves unlike Postgres fails | **not built**: only the SQL adapters have a suite |
+| 3 | Web tests sit next to the code they test. Locked acceptance tests stay in `__tests__/` | paths of locked tests: `scripts/check-locks.mjs`. The rest: not checked, and `engagement` deviates |
+| 4 | Default MSW handlers answer with success. A test adds its failure with `worker.use(mockEndpoint(...))` | not checked |
+| 5 | State in `mocks/` comes from `createMockStore`, which resets after each test | `pnpm check:mocks` |
+
+After a change to a SQL repository or a migration, run `pnpm test:db` as well as `pnpm check`.

@@ -254,7 +254,7 @@
       "error",
       {
         "name": "fetch",
-        "message": "Call the api through apiFetch from src/api/apiFetch (building-blocks decision 1), or run pnpm gen."
+        "message": "Call the api through apiFetch from src/api/apiFetch (docs/architecture/web/data-layer.md), or run pnpm gen."
       }
     ],
     "typescript/no-unsafe-type-assertion": "error",

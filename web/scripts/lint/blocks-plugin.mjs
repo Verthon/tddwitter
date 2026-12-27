@@ -16,11 +16,11 @@ export default {
   rules: {
     'no-local-retry': propertyRule(
       ['retry', 'retryDelay'],
-      'Retry is one rule in src/api/queryClient.ts (building-blocks decision 3). Remove it here.',
+      'Retry is one rule in src/api/queryClient.ts (docs/architecture/web/data-layer.md). Remove it here.',
     ),
     'no-hook-on-error': propertyRule(
       ['onError'],
-      'Errors are handled once in the QueryClient and at the form (building-blocks decision 6). No onError in hooks.',
+      'No onError in hooks. Show the failure in the component, as docs/architecture/web/errors.md says.',
     ),
   },
 };

@@ -42,7 +42,7 @@ module.exports = {
     {
       name: 'slice-through-public',
       comment:
-        'A slice imports another slice only through <slice>/public/ (docs/tasks/building-blocks-generator.md, decision 2).',
+        'A slice imports another slice only through <slice>/public/ (docs/architecture/web/data-layer.md, rule 3).',
       severity: 'error',
       from: { path: slice },
       to: {

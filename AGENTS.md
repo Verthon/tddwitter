@@ -7,8 +7,9 @@ Read [GOAL.md](GOAL.md) first.
 - `api/`: Hono + postgres.js. Rules: [docs/architecture/api/](docs/architecture/api/building-blocks.md).
 - `web/`: React + MSW. Rules: [web/AGENTS.md](web/AGENTS.md).
 - Features are spec-first: [docs/specs/README.md](docs/specs/README.md). To implement a spec, use the `implement-spec` skill.
-- Rules vs know-how: rules in `docs/architecture/`, how-tos in on-demand skills. See [docs/architecture/agent-context.md](docs/architecture/agent-context.md).
-- Ongoing work and its next steps: `docs/tasks/`. Delete a task file once all its steps are done; git history keeps the details.
-- Backend and devops choices with a real alternative: append to [docs/decision-log.md](docs/decision-log.md), never edit old entries.
+- Current technical rules live only in [docs/architecture/](docs/architecture/README.md) and the package `AGENTS.md` files. Look there before you say a rule is missing or propose a new one. Changing a rule means replacing the old text everywhere, as that page says.
+- How-tos live in on-demand skills, which link to the rules. See [docs/architecture/agent-context.md](docs/architecture/agent-context.md).
+- Ongoing work and its next steps: `docs/tasks/`. A task never holds a decision: move it to its home first. Delete a task file once all its steps are done; git history keeps the details.
+- Why a choice with a real alternative was made: append to [docs/decision-log.md](docs/decision-log.md), never edit old entries. It is history, not the current rule.
 - Trunk-based via short-lived PRs: no direct pushes to `main`. One branch per same-day slice of work, opened with `gh pr create`, merged once `Check` is green, then deleted. Split multi-day specs and tasks into several branches. Automated review comments are advisory. Commit messages and PR bodies explain why. See [docs/adr/0001](docs/adr/0001-trunk-based-development.md).
 - After opening a PR, wait for the `Check` run and report its result: `gh pr checks <pr> --watch`. If red, `gh run view <id> --log-failed` and fix it on the branch before merging.
