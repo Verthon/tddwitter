@@ -1,7 +1,6 @@
 # Api contract
 
-Status: draft
-
+Status: locked
 ## Problem
 
 `pnpm check` passes while the web expects fields the api does not return and calls routes the api does not have (`docs/tasks/test-architecture.md` F1). Api tests run on in-memory fakes and web tests on hand-written MSW fixtures, so nothing ties the two together. Decided in `docs/decision-log.md` D-005 and D-006.
@@ -32,7 +31,7 @@ Actor: any client · Preconditions: none
 - AC-CONTRACT-02: Given a valid email and password, When `POST /api/auth/register`, Then the body parses with the register response schema.
 - AC-CONTRACT-03: Given a registered account, When `POST /api/auth/login` with its credentials, Then the body parses with the login response schema.
 - AC-CONTRACT-04: Given a logged-in session, When `GET /api/auth/me`, Then the body parses with the `/me` response schema.
-- AC-CONTRACT-05: Given a logged-in session, When `POST /api/auth/refresh` and `POST /api/auth/logout`, Then both have no body (the list gives them no response schema).
+- AC-CONTRACT-05: Given a logged-in session, When `POST /api/auth/logout`, Then 204 and no body (the list gives it no response schema). There is no endpoint to renew a login: the list has no `refresh`, and `POST /api/auth/refresh` gets 404 with the error body.
 - AC-CONTRACT-06: Given a wrong password, When `POST /api/auth/login`, Then the body parses with the error body schema.
 
 ## Implementation decisions

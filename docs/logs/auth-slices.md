@@ -22,3 +22,22 @@ One entry per slice of `docs/tasks/auth.md`. Causes come from the table in its R
 - Breaks the locked tests missed: none of 8.
 - Found on the way: most write actions fail silently, `docs/findings/2026-12-27-error-handling-is-not-a-pillar.md`.
 - What the maintainer now understands, and does not yet: not recorded. The "explain one request back" step was skipped.
+
+## Slice 1: server sessions, api only (2026-12-27)
+
+- Models: Opus 5.6 for the spec, tests and documents (about 275,000 tokens, 11 minutes). Sonnet for the implementation (about 116,000 tokens, 10 minutes), fresh context, no help.
+- Runs until green: `pnpm check` passed on Sonnet's first run. Locked tests unchanged, no path outside the allowed list.
+- Also checked: register, login, `/me`, logout and a copied cookie over real HTTP against the test Postgres.
+
+| What happened | Evidence | Cause | Smallest fix |
+|---|---|---|---|
+| CodeRabbit found six valid problems after the PR was open: three in the `hono-api` recipes, a rule that forbade what login and logout do, a last use that could move back, and restored backups that revive ended logins | PR #10 | The locked tests did not notice | Compare recipes with the shipped code before the PR; type-check them (not built) |
+| The maintainer had to paste commands for the lock, the push and `.env` | "this process is painfull we need retro after" | The tool or permission blocked it | Open, the maintainer decides: let agents push feature branches |
+| The maintainer did not understand why they had to lock | "ehh why i need this ? i dont understand" | The spec left it open or was wrong | Ask "is this how login should work?" with three plain lines, then give the command |
+| The root `pnpm test:db` hung twice for Sonnet at `db-test Pulling`, then worked for the strong model | Sonnet ran both halves by hand with `--pull never` | The tool or permission blocked it | None yet. Cause unknown; look again if it returns |
+| An in-memory adapter cannot check that the account exists, but the rule asked for every constraint | Sonnet's report | The spec left it open or was wrong | Done: `docs/architecture/api/repository.md` names the exception |
+| The first run of the breaks was invalid: all copies failed, also the unbroken one | the copy left out every `dist` folder, including the test runner's | The tool or permission blocked it | Always run an unbroken copy next to the breaks |
+
+- Breaks the locked tests missed: none of 7. Recording every use is caught by unit tests.
+- Copies of the old rule that were missed: none known in documents, skills or code. `check-removed-words` lists the words, and it kept `README.md` and 11 code and config files red until Sonnet changed them. It cannot see a sentence without those words: two "Not built yet" notes and two lines in `docs/tasks/docker.md` were found by a manual search. It also skips `.env*` files, which only the maintainer can clean.
+- What the maintainer now understands, and does not yet: to fill in after they explain one request back.

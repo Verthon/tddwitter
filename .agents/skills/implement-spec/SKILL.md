@@ -20,7 +20,8 @@ Never edit, skip, or delete the spec or the acceptance tests. Never edit files o
 3. Build the rest bottom-up, so a file is written only after the files it imports: model → repository → service → route (api), then services → queries/hooks → components → page (web). Before writing a block, read only its row in the table below.
 4. Before writing your own tests, read [unit-tests.md](unit-tests.md).
 5. Run `pnpm check` from the repo root. While fixing, narrow the loop: `pnpm --filter api exec vitest run <path>`, `pnpm --filter web exec vitest run <path>`, `pnpm lint`, `pnpm type-check`.
-6. When `pnpm check` is green, write the report immediately. Don't run `git`, `find`, or `ls` to verify anything.
+6. If you changed a SQL repository or a migration, also run `pnpm test:db`, even when you added no test. It needs Docker. If Docker is not running, say so in the report. Rule: `docs/architecture/testing.md`.
+7. When these are green, write the report immediately. Don't run `git`, `find`, or `ls` to verify anything.
 
 ## Load on demand
 
@@ -49,6 +50,6 @@ Stop immediately and report when:
 ## Report
 
 - Done: files created or changed, one line each.
-- `pnpm check`: green, or the failing command and its first error.
+- `pnpm check`: green, or the failing command and its first error. After a SQL or migration change, the same for `pnpm test:db`.
 - Stopped on: `file:line`, cause, up to two proposed fixes. Omit if you didn't stop.
 - Doc/code conflicts found.

@@ -1,5 +1,7 @@
 # ADR-002: HTTP-Only Cookies for Token Storage
 
+> Superseded by D-015 in `docs/decision-log.md` (2026-12-27): login uses server sessions, so there are no tokens to store. Still true: the login travels in an HttpOnly, `SameSite=Strict` cookie, never in localStorage. Kept as history.
+
 ## Title
 
 Store Access Tokens in HTTP-Only Cookies (Not localStorage)

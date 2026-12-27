@@ -1,21 +1,24 @@
-import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 
 import { errorBody } from "@/common/http/errorBody.js";
-import { authConfig } from "../config/jwt.js";
-import { verifyAccessToken } from "../session/accessToken.js";
+import { assertNever } from "@/common/result/Result.js";
+import type { SessionService, SignedInAccount } from "../session/sessionService.js";
+import { readSessionCookie } from "./sessionCookie.js";
 
-export type AuthEnv = { Variables: { accountId: number } };
+export type AuthEnv = { Variables: { account: SignedInAccount } };
 
-export const unauthorizedBody = errorBody("UNAUTHENTICATED", "Unauthorized");
-
-export const createRequireAuth = (jwtSecret: string) =>
+export const createRequireAuth = (sessionService: SessionService) =>
   createMiddleware<AuthEnv>(async (c, next) => {
-    const token = getCookie(c, authConfig.accessTokenCookie);
-    const result = token ? await verifyAccessToken(token, jwtSecret) : undefined;
-    if (!result || result._tag === "Failure") {
-      return c.json(unauthorizedBody, 401);
+    const result = await sessionService.authenticate(readSessionCookie(c));
+    if (result._tag === "Failure") {
+      const { type } = result.error;
+      switch (type) {
+        case "INVALID_SESSION":
+          return c.json(errorBody("UNAUTHENTICATED", "Unauthorized"), 401);
+        default:
+          return assertNever(type);
+      }
     }
-    c.set("accountId", result.value.accountId);
+    c.set("account", result.value);
     await next();
   });

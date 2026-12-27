@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slice 0 is merged (PR #8). Next: slice 1, then 0b, then 2. The maintainer chose this order on 2026-12-27; 0b must come before slice 2.
+Status: slice 0 is merged (PR #8). Slice 1 is implemented and waits for its PR and merge. Then: 0b, then 2. The maintainer chose this order on 2026-12-27; 0b must come before slice 2.
 
 ## Goals
 
@@ -115,37 +115,17 @@ Concepts:
 - What HttpOnly, Secure and SameSite each protect against.
 - Time without use and a fixed maximum.
 
-Spec changes: AC-LOGIN-01, 08, 09, 15, 16. Replace 10 to 14 (refresh) with session expiry and independent logins. The tests must also prove these, which the first plan left out:
+State, 2026-12-27: implemented by Sonnet and checked. Left: the PR, the maintainer explains one request back, the merge.
 
-| Rule | ASVS 5.0 |
-|---|---|
-| The database holds a hash, never the ID itself. The old suite would have passed with plain text | 7.2.3 |
-| Logging in again gives a new ID, and the old one stops working | 7.2.4 |
-| After logout the copied old cookie gets 401, not only a cleared cookie | 7.4.1 |
-| 30 days without use and the fixed maximum each end the session | 7.3.1, 7.3.2 |
-| A deleted account's sessions stop working | 7.4.2 |
-| Login and logout refuse a body that is not JSON by `Content-Type` | 3.5.2 |
-| Cookie attributes are checked exactly, also on logout | 3.3.1 to 3.3.4 |
+Only the maintainer can do these, because agents never read these files: remove the signing secret's variable from `api/.env.example` and their own `api/.env`, and delete its file in `secrets/`. `check-removed-words` skips them.
 
-Tasks:
-1. Migration: add `sessions`, drop `refresh_tokens`.
-2. Session repository and service: create, find, extend at most once a day, delete.
-3. `requireAuth` and routes: one cookie, no refresh endpoint.
-4. Remove JWT everywhere, in code and documents.
-5. Add a check to `pnpm check` that fails when `jwt`, `refresh_token` or `access_token` appears outside history. History is `docs/decision-log.md`, `docs/logs/`, `docs/findings/` and old migrations. It names the file and line. The strong model writes it before the lock and shows that it fails today.
+Cards used, all in `~/Projects/advisors/security/` and all `admitted`: `server-session-default-for-web-app`, `terminated-session-unusable-with-self-contained-tokens`, `random-tokens-over-jwt`, `session-id-not-in-localstorage`, `session-store-holds-at-millions-of-sessions`. No card in another module covers login sessions.
 
 This is the first slice Sonnet implements. Slice 0 was implemented by Opus.
 
-Task 4 reaches outside `api/src/auth/`, and `implement-spec` forbids that unless the prompt lists the paths. List them: `api/src/index.ts`, `api/src/app.ts` (the auth routes are mounted at the refresh cookie path), `api/src/infra/env.ts`, `docker-compose.yml`, `contract/src/endpoints.ts`. The strong model does these before step 4: AC-CONTRACT-05 in `docs/specs/api-contract.md` and its test, `GOAL.md` line 11, `arch/adr/jwt.md`, `arch/diagrams/auth-flow.md`, and the JWT and refresh pages of the `hono-api` skill. Old pages would lead Sonnet back to JWT.
+Breaks to try in step 7: skip the 30-day limit; let one logout end all sessions of the account; store the ID in plain text; logout only clears the cookie; ignore the fixed maximum; keep the old session at login; skip the account lookup. On 2026-12-27 all seven turned an acceptance test red on Sonnet's code. Recording every use instead of once a day is caught by unit tests only.
 
-This list is not complete. Search the whole repo for `jwt`, `refresh` and `access_token` before the lock. Known to be missing above:
-- `api/src/errors/__tests__/errors.acceptance.spec.ts` (locked) and `api/src/contract/__tests__/contract.acceptance.spec.ts`: their setup uses the refresh token repository and the JWT secret. Change only the setup, not what they check.
-- `api/src/common/test-utils/testDb.ts` truncates `refresh_tokens`.
-- `README.md`, `docs/architecture/api/building-blocks.md`, `docs/tasks/onboarding.md`.
-
-Breaks to try in step 5: skip the 30-day limit; let one logout end all sessions of the account; store the ID in plain text; logout only clears the cookie; ignore the fixed maximum; keep the old session at login; skip the account lookup.
-
-Done when: logout ends the session at once, other devices stay logged in, all seven breaks turn a locked test red, and the check from task 5 is green.
+Done when: logout ends the session at once, other devices stay logged in, all seven breaks turn a locked test red, and `check-removed-words` is green.
 
 ## Slice 2: register
 
@@ -221,4 +201,6 @@ Read `READ.md` for the cards. They are "admitted": checked by an agent, not revi
 
 ## Next prompt
 
-> Read `docs/tasks/auth.md` ("How to work with the maintainer", "Every slice", slice 1), `docs/architecture/README.md`, D-015 and D-016 in `docs/decision-log.md`, and `docs/specs/login.md`. Do slice 1: server sessions, api only, on a branch from `main`. No quiz. Write the spec changes and the acceptance tests, covering every row of the ASVS table in slice 1, and leave the web criteria AC-LOGIN-19 to 22 as they are. Walk me through them and give me the exact `pnpm spec:lock` commands. I set the locks. Then work without me: start Sonnet with a fresh context and the `implement-spec` skill, with only the spec path, the locked tests and the full list of allowed paths. Do not help it mid-run. When `pnpm check` and `pnpm test:db` are green, try the breaks on a scratch copy and open the PR. Do not merge. Then ask me to explain what happens when a logged-out cookie is sent to `GET /me`, and write the retro entry. It also answers: which copies of the old rule did we miss, and what found them?
+After the PR of slice 1 is merged:
+
+> Read `docs/tasks/auth.md` ("How to work with the maintainer", "Every slice", slice 0b) and `docs/architecture/README.md`. Do steps 1 and 2 of slice 0b on a branch from `main`: the spec and the acceptance tests. No quiz. Explain in a few plain lines what the user of the app will see, and ask whether that is right. I set the locks. Then work without me until the PR is open.

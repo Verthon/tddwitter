@@ -12,5 +12,5 @@ export const createTestSql = (): Sql =>
   postgres({ ...TEST_DB, max: 4, onnotice: () => {} });
 
 export const truncateAllTables = async (sql: Sql): Promise<void> => {
-  await sql`TRUNCATE accounts, refresh_tokens, posts RESTART IDENTITY CASCADE`;
+  await sql`TRUNCATE accounts, sessions, posts RESTART IDENTITY CASCADE`;
 };

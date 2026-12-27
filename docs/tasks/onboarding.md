@@ -12,13 +12,13 @@ Bring tddwitter back after 8 months idle, port gym's agent setup, and push the f
 1. Claude only for now: Claude writes specs and acceptance tests, and `implement-spec` runs in a Claude session or subagent. gym's agy/Gemini split comes later, if at all.
 2. Toolchain not changed by this task: only the harness was added. Upgrading to gym's toolchain is a separate task. Node and pnpm versions are set by `devEngines` in `package.json`.
 3. Login WIP parked on branch `wip/login` (949b752a). It skips the password check, so it's reference material only. Login gets rebuilt from `docs/specs/login.md`.
-4. First feature: login + JWT in httpOnly cookies (`arch/adr/auth.md`, `arch/adr/jwt.md`).
+4. First feature: login. It now moves to server sessions: D-015, `docs/tasks/auth.md`.
 5. Repository infrastructure failures are thrown and mapped to a generic 500. Expected outcomes are `Result` failures, handled exhaustively (`assertNever`). Register migrated; test helpers `expectFailureOfType`, `createTestApp`, `rejectWith`.
 6. E2E: one Playwright suite run by a separate `pnpm e2e` (not in `pnpm check`), blocking in CI. Backend switch: mock (MSW) now, real api + docker Postgres later; same tests. Journeys only, no page-level duplicates.
-7. Same-origin web + api via a reverse proxy (nginx or similar; rsbuild dev proxy for local dev) so httpOnly cookies work without CORS and `arch/adr/jwt.md` stays true. Done in code (Next 9): web calls relative `/api` paths; not yet run in compose.
+7. Same-origin web + api via a reverse proxy (nginx or similar; rsbuild dev proxy for local dev) so HttpOnly cookies work without CORS. Done in code (Next 9): web calls relative `/api` paths; not yet run in compose.
 8. Acceptance-test seam: the public boundary, as in `docs/specs/README.md`. api: the HTTP route via `app.request` (`createTestApp`), in-memory repositories. web: the page in a browser test (`renderWithProviders`). Not the use-case service (gym's choice): cookies, status codes and error bodies are only visible at HTTP, and boundary tests survive refactors below the seam. Services get their own unit tests.
 9. Password hashing: Argon2id via built-in `node:crypto` `argon2` (Node ≥ 24.7), OWASP parameters m=19456 KiB, t=2, p=1, 16-byte random salt, stored as a PHC string (`$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`), verified with `timingSafeEqual`. One `passwordHasher` used by register and login. Drop the `bcrypt` dependency. The 72-byte cap existed only because of bcrypt; keep a maximum length to bound hashing cost (the login spec sets the value). No migration: no production data yet. Source: OWASP Password Storage Cheat Sheet.
-10. `JWT_SECRET` comes from a Docker secret via `JWT_SECRET_FILE`, as with the DB credentials (`docker.md` R5). The login spec states this.
+10. Secrets come from Docker secrets through a `*_FILE` variable, as with the DB credentials (`docker.md` R5).
 
 ## Done
 
@@ -42,7 +42,7 @@ Bring tddwitter back after 8 months idle, port gym's agent setup, and push the f
 
 - api image runs on `tsx` because `tsc` output keeps `@/` aliases. Works, but slower start and a compiler in production. Candidate: bundle (tsup/esbuild) or rewrite aliases at build.
 - An agent bypassed the rtk git rewrite guard by calling `/usr/bin/git` directly (repo pre-commit hook still ran). Decide whether the guard should cover direct binary paths.
-- User to-dos before the compose run: create `secrets/jwt_secret.txt` (32+ chars); in `api/.env*` replace `JWT_SECRET` with `JWT_SECRET_FILE`, add `DB_PORT=5433`; drop `PUBLIC_*_API` from `web/.env*`, keep `PUBLIC_MOCK`; `docker compose down -v` (volume path changed) then `docker compose up --build`.
+- User to-dos before the compose run: create the files in `secrets/` that `README.md` lists; in `api/.env*` set the variables `README.md` lists; drop `PUBLIC_*_API` from `web/.env*`, keep `PUBLIC_MOCK`; `docker compose down -v` (volume path changed) then `docker compose up --build`.
 
 - Branch `wip/login`: delete it once the login spec is done, or earlier.
 - The hook-bypass guard blocks any command that contains `core.hooksPath`, commit messages included.
@@ -52,7 +52,7 @@ Bring tddwitter back after 8 months idle, port gym's agent setup, and push the f
 ## Next
 
 1. [x] Decide the infrastructure-failure rule and update `docs/architecture/api/repository.md`
-2. [x] Write `docs/specs/login.md` (api: login, refresh, `/me`, logout; web: login page on the real API)
+2. [x] Write `docs/specs/login.md` (api: login, `/me`, logout; web: login page on the real API)
 3. [x] Login acceptance tests: locked by the user without review on 2026-10-16 ("we will change it later"). Mutation-checked for api (password check, rotation, reuse revocation, family isolation). Unproven: `me` invalidation after login.
 4. [x] Run `implement-spec` for login; record cost and stop reasons as in gym `agy-run-*.md`. Run 2026-10-16: one pass, no stops, ~4 api check iterations + 2 full `pnpm check`, ~133k subagent tokens, ~8 min. Failures on the way: a test fake missing new port methods; an `assertNever` error from a `sed` that hit three switches.
 5. [x] Lock check (`scripts/check-locks.mjs`, hashes in `docs/specs/locks.json`, runs first in `pnpm check`; re-lock with `--update <spec>` only on user approval): acceptance-test hashes plus no `.skip`/`.only`/`.todo` (gym P1 Next 7)

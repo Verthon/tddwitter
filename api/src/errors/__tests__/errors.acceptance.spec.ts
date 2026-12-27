@@ -6,12 +6,11 @@ import { createApp } from "@/app.js";
 import { passwordHasher } from "@/auth/password/passwordHasher.js";
 import { createRegisterService } from "@/auth/register/registerService.js";
 import { createInMemoryAccountRepository } from "@/auth/repository/inMemoryAccountRepository.js";
-import { createInMemoryRefreshTokenRepository } from "@/auth/repository/inMemoryRefreshTokenRepository.js";
+import { createInMemorySessionRepository } from "@/auth/repository/inMemorySessionRepository.js";
 import { createSessionService } from "@/auth/session/sessionService.js";
 import { createInMemoryTimelineRepository } from "@/timeline/list/repository.js";
 import { createTimelineService } from "@/timeline/list/timelineService.js";
 
-const JWT_SECRET = "errors-test-secret-of-at-least-32-characters";
 const CREDENTIALS = { email: "user@example.com", password: "correct-horse-battery" };
 
 const setup = (timelineRepository = createInMemoryTimelineRepository([])) => {
@@ -23,12 +22,10 @@ const setup = (timelineRepository = createInMemoryTimelineRepository([])) => {
     }),
     sessionService: createSessionService({
       accountRepository,
-      refreshTokenRepository: createInMemoryRefreshTokenRepository(),
+      sessionRepository: createInMemorySessionRepository(),
       verifyPassword: passwordHasher.verify,
-      jwtSecret: JWT_SECRET,
     }),
     timelineService: createTimelineService({ repository: timelineRepository }),
-    jwtSecret: JWT_SECRET,
   });
 };
 

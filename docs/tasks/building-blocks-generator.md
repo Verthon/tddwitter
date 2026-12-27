@@ -69,7 +69,7 @@ No web rules exist for blocks 1-8, 10, 11. `docs/architecture/` holds only api d
 | Validation | In the service on `unknown` (auth); in the route before the service (timeline). Three error extractions: full zod message, first issue, `{valid, reason}` object | `registerService.ts:17`, `sessionService.ts:56`, `queryValidation.ts:34` |
 | Result + failures | Inline `{type: "X" as const}` or named exported types. `assertNever(error)` and `assertNever(error.type)`. Timeline has no Result | `sessionRoutes.ts:63`, `:81` |
 | Repository | Auth: explicit port, `toX(row)`, in-memory in its own file with `satisfies`. Timeline: common port types, inline mapping, in-memory in the SQL file. `FindById` returns `null`, account returns `undefined` | `accountRepository.ts:20`, `timeline/list/repository.ts:23` |
-| Service | Deps object (3), exported type in one, `ReturnType` elsewhere. Session takes a config string (`jwtSecret`). Timeline returns a plain object, imports from `route/` | `sessionService.ts:15`, `timelineService.ts:2` |
+| Service | Deps object (3), exported type in one, `ReturnType` elsewhere. Session also takes a config string (goes away in auth slice 1). Timeline returns a plain object, imports from `route/` | `sessionService.ts:15`, `timelineService.ts:2` |
 | Route | Positional dep (`createAuthRoutes(registerService)`) or deps object. Exhaustive switch (auth) or `if` (timeline). Error body `{error:{en}}` everywhere | `auth/route/route.ts:8` |
 | Model | Only `timeline/model/`. Auth logic in `session/`, `password/`, types in repository files | |
 | Config | Only auth, inconsistent file names; timeline limits inline | `timelineService.ts:16` |
@@ -194,7 +194,7 @@ Main point: no source found compares a generator plus checks with a good referen
 
 - Done 2026-12-27 for register and login: `readValidBody(c, schema)` parses in the route, services take the parsed type, and the docs and the `hono-api` skill say so.
 - Decided 2026-12-27 (maintainer): rules such as password length live in an api schema that `satisfies` the contract type, and the route runs it. The contract keeps the wire shape only.
-- Left: `references/cookies-jwt.md` in the `hono-api` skill still shows the old login route; auth slice 1 rewrites that page. Timeline parses in its route, but its query has no contract schema and does not use a shared helper.
+- Left: timeline parses in its route, but its query has no contract schema and does not use a shared helper.
 
 ### A2. Make sure SQL work runs `test:db`
 
@@ -216,7 +216,7 @@ Main point: no source found compares a generator plus checks with a good referen
 - Why: Poehnelt ran 212 agent migrations (https://justin.poehnelt.com/posts/finishing-agent-migrations-ast-grep/). On real code, 8 runs per setup: no help finished 0 of 8, with 10.1 shortcuts per run, rules alone 8 of 8 with 16.4, rules plus a skill with old and new code 8 of 8 with 2.0. Most of the extra shortcuts under rules alone came from one of three targets. These were migrations, not new endpoints.
 - The first three candidates exist as prose (`route.md:7,9,10`, `service.md:8`), and `api/.oxlintrc.json` enforces none. No candidate fires on current `api/src` code.
 - Candidate lint rules for `api/` (inference, keep only those seen in a real run or trial): `c.req.json()` outside `readJsonBody`; `@/infra/*` imported in a route or service; a `default` in a failure switch without `assertNever`; a `catch` that returns a success or an empty value; a disable comment without a reason.
-- Avoid false alarms: repositories may import `@/infra/errors.js`, and a `catch` that returns `failure(...)` is correct (`readJsonBody.ts`, `accessToken.ts`, `accountRepository.ts`). The `@/infra/*` rule must also match relative imports.
+- Avoid false alarms: repositories may import `@/infra/errors.js`, and a `catch` that returns `failure(...)` is correct (`readJsonBody.ts`, `accountRepository.ts`). The `@/infra/*` rule must also match relative imports.
 - Each rule gets a test that proves it fires, and its message names the replacement or the reference file.
 
 ### A5. Trial: is the api generator needed?

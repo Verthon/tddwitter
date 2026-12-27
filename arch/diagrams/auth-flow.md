@@ -1,8 +1,8 @@
-# arch/diagrams/auth-flow.md
+# Login flow
 
-# Authentication Flow
+Server sessions: `docs/specs/login.md`, D-015.
 
-## Login & Token Issuance
+## Log in
 
 ```mermaid
 sequenceDiagram
@@ -11,39 +11,21 @@ sequenceDiagram
     participant BE as Backend
     participant DB as Postgres
 
-    User->>FE: Enter credentials
-    FE->>BE: POST /auth/login {email, password}
-    BE->>DB: SELECT * FROM accounts WHERE email = ?
-    DB-->>BE: account record
-    BE->>BE: bcrypt.compare(password, hash)
-    BE->>BE: sign JWT (15min exp)
-    BE->>BE: generate random refresh token
-    BE->>DB: INSERT INTO refresh_tokens (hash, user_id, expires_at)
-    BE-->>FE: Set-Cookie: accessToken (httpOnly)<br/>Set-Cookie: refreshToken (httpOnly)
-    FE-->>User: Redirect to feed
-```
-
-## Authenticated Request
-
-```mermaid
-sequenceDiagram
-    actor User
-    participant FE as Frontend
-    participant BE as Backend
-
-    User->>FE: Click "Create Post"
-    FE->>BE: POST /api/posts<br/>Cookie: accessToken=eyJ...
-    BE->>BE: jwt.verify(accessToken, JWT_SECRET)
-    alt Token valid
-        BE->>BE: Extract userId from payload
-        BE-->>FE: 201 Created
-    else Token expired/invalid
-        BE-->>FE: 401 Unauthorized
-        FE->>BE: POST /auth/refresh<br/>Cookie: refreshToken=abc...
+    User->>FE: Enter email and password
+    FE->>BE: POST /api/auth/login {email, password}
+    BE->>DB: Find the account by email
+    DB-->>BE: Account with password hash
+    BE->>BE: Check the password (Argon2id)
+    BE->>BE: Create a random session ID
+    BE->>DB: Save hash(session ID), account, login time
+    opt The request carried a session cookie
+        BE->>DB: Delete that session
     end
+    BE-->>FE: 200 {id, email}<br/>Set-Cookie: __Host-session=ID (HttpOnly)
+    FE-->>User: Home page
 ```
 
-## Token Refresh
+## A request that needs a user
 
 ```mermaid
 sequenceDiagram
@@ -51,20 +33,29 @@ sequenceDiagram
     participant BE as Backend
     participant DB as Postgres
 
-    FE->>BE: POST /auth/refresh<br/>Cookie: refreshToken=abc...
-    BE->>BE: hash(refreshToken)
-    BE->>DB: SELECT * FROM refresh_tokens<br/>WHERE token_hash = ? AND expires_at > NOW()
-    alt Valid refresh token
-        DB-->>BE: {user_id, expires_at}
-        BE->>BE: sign new JWT (15min exp)
-        BE->>DB: UPDATE refresh_tokens SET last_used = NOW()
-        BE-->>FE: Set-Cookie: accessToken (new)
-        FE->>FE: Retry original request
-    else Invalid/expired
-        DB-->>BE: null
-        BE-->>FE: 401 Unauthorized
-        FE->>FE: Redirect to /login
+    FE->>BE: GET /api/auth/me<br/>Cookie: __Host-session=ID
+    BE->>DB: Find the session by hash(ID)
+    BE->>DB: Find its account
+    alt Session and account exist, used within 30 days, login within 90 days
+        opt Last recorded use is a day old or more
+            BE->>DB: Record the use
+        end
+        BE-->>FE: 200 {id, email}
+    else Anything missing or too old
+        BE-->>FE: 401 UNAUTHENTICATED
     end
 ```
 
-**References**: ADR-002 (cookie storage decision)
+## Log out
+
+```mermaid
+sequenceDiagram
+    participant FE as Frontend
+    participant BE as Backend
+    participant DB as Postgres
+
+    FE->>BE: POST /api/auth/logout<br/>Cookie: __Host-session=ID
+    BE->>DB: Delete the session with hash(ID)
+    BE-->>FE: 204, the cookie is cleared
+    Note over FE,DB: A copy of the old cookie now gets 401.<br/>Sessions on other devices stay.
+```
