@@ -1,21 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { AC_PREFIX, specAcIds, testIds, testTitles } from "./acceptance-tests.mjs";
 
 const root = process.argv[2] ?? ".";
 const SPECS_DIR = join(root, "docs/specs");
 const LOCKS_PATH = join(SPECS_DIR, "locks.json");
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", ".turbo"]);
-const AC_LINE = /^- (AC-[A-Z0-9]+-\d+)\b/;
-const AC_PREFIX = /^(AC-[A-Z0-9]+-\d+):/;
 const EACH = /\b(?:it|test|describe)(?:\.\w+)*\.each\b/;
-const TEST_TITLE = /^\s*(?:it|test)(?:\.\w+)*\(\s*(["'`])(.*?)\1/;
 const DESCRIBE_TITLE = /^\s*describe(?:\.\w+)*\(\s*(["'`])(.*?)\1/;
 const TECHNICAL =
   /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|(?:^|\s)\/\w|\b(?:200|201|204|301|302|303|304|307|308|400|401|403|404|405|409|410|422|429|500|502|503|504)\b|\breturns?\b/;
 const STATUS = /^Status:\s*(draft|locked|done)\s*$/m;
-
-const testIds = (text) =>
-  text.split("\n").flatMap((line) => line.match(TEST_TITLE)?.[2].match(AC_PREFIX)?.[1] ?? []);
 
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -40,7 +35,7 @@ for (const name of specFiles) {
     errors.push(`${key}: missing "Status: draft | locked | done"`);
     continue;
   }
-  const ids = text.split("\n").flatMap((line) => line.match(AC_LINE)?.[1] ?? []);
+  const ids = specAcIds(text);
   const seen = new Set();
   for (const id of ids) {
     if (seen.has(id)) errors.push(`${key}: ${id} is defined twice`);
@@ -71,14 +66,16 @@ for (const path of testFiles) {
   for (const id of testIds(text)) {
     if (!allIds.has(id)) errors.push(`${relative(root, path)}: ${id} is not defined in any spec`);
   }
+  for (const { title, line } of testTitles(text)) {
+    const at = `${relative(root, path)}:${line}`;
+    if (!AC_PREFIX.test(title)) errors.push(`${at}: test name "${title}" must start with its AC ID`);
+    if (TECHNICAL.test(title.replace(AC_PREFIX, ""))) {
+      errors.push(`${at}: test name "${title}" names HTTP details; state the behaviour, keep verb, path and status in the assertions`);
+    }
+  }
   text.split("\n").forEach((line, i) => {
     const at = `${relative(root, path)}:${i + 1}`;
     if (EACH.test(line)) errors.push(`${at}: no .each in acceptance tests, write one named it() per case`);
-    const title = line.match(TEST_TITLE)?.[2];
-    if (title !== undefined && !AC_PREFIX.test(title)) errors.push(`${at}: test name "${title}" must start with its AC ID`);
-    if (title && TECHNICAL.test(title.replace(AC_PREFIX, ""))) {
-      errors.push(`${at}: test name "${title}" names HTTP details; state the behaviour, keep verb, path and status in the assertions`);
-    }
     const group = line.match(DESCRIBE_TITLE)?.[2];
     if (group !== undefined && !capabilities.has(group)) {
       errors.push(`${at}: describe("${group}") must equal a ### heading under ## Commands in a spec`);

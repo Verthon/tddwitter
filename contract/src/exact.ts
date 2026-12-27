@@ -10,7 +10,7 @@ const extraKeys = (raw: unknown, parsed: unknown, path: string): string[] => {
   }
   if (isRecord(raw) && isRecord(parsed)) {
     return Object.keys(raw).flatMap((key) =>
-      key in parsed ? extraKeys(raw[key], parsed[key], `${path}.${key}`) : [`unknown key ${path}.${key}`],
+      Object.hasOwn(parsed, key) ? extraKeys(raw[key], parsed[key], `${path}.${key}`) : [`unknown key ${path}.${key}`],
     );
   }
   return [];

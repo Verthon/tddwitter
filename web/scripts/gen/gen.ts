@@ -3,7 +3,13 @@ import type { NewFile, Output, Project } from './command.ts';
 import { commands } from './commands.ts';
 import { GenError, choices, fix } from './errors.ts';
 import { formatCatalog, formatHelp, usage } from './help.ts';
-import { formatFiles, openProject, webRoot, writeNew } from './project.ts';
+import {
+  formatFiles,
+  openProject,
+  removeFile,
+  webRoot,
+  writeNew,
+} from './project.ts';
 
 const exists = (name: string, path: string): GenError =>
   fix(
@@ -117,6 +123,16 @@ const run = async (argv: string[]): Promise<void> => {
   for (const file of formatFiles(missing)) {
     if (writeNew(root, file)) created.push(file);
     else if (!file.shared) throw exists(file.name, file.path);
+  }
+  const rival = project.findService(
+    output.endpoint,
+    created.map((file) => file.path),
+  );
+  if (rival) {
+    for (const file of created) if (!file.shared) removeFile(root, file);
+    throw fix(
+      `another pnpm gen run created web/${rival} for "${output.endpoint}" at the same time. One endpoint has one slice, so this run removed its block. Pick the slice, then run one command at a time.`,
+    );
   }
   for (const file of created) console.log(`created web/${file.path}`);
   console.log(

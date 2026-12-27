@@ -1,3 +1,4 @@
+import { endpoints } from '@tddwitter/contract/endpoints';
 import { FetchError } from 'ofetch';
 import { describe, expect, it } from 'vitest';
 
@@ -23,5 +24,12 @@ describe('shouldRetry', () => {
   it('retries a network error up to 3 times', () => {
     expect(shouldRetry(0, new TypeError('Failed to fetch'))).toBe(true);
     expect(shouldRetry(3, new TypeError('Failed to fetch'))).toBe(false);
+  });
+
+  it('never retries a response that breaks the contract', () => {
+    const { error } = endpoints.postDetail.response.safeParse({});
+
+    expect(error).toBeDefined();
+    expect(shouldRetry(0, error)).toBe(false);
   });
 });

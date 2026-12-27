@@ -169,3 +169,14 @@ Leave out `Not verified` and `Supersedes` when empty.
 - Overturn if: The app opens a WebSocket. Then unhandled WebSocket frames must fail tests too.
 - Learn: Under 3.0.11, `defaults.error()` only logs; the unhandled request still got a 404 from the test server, so the `afterEach` throw is still what fails the test.
 - Not verified: `dev:mock` was checked only by fetching `/mockServiceWorker.js` (200, version 3.0.11), not by opening the app in a browser.
+
+## D-015. Use server sessions for login instead of JWT with refresh tokens
+- Date: 2026-12-27
+- Decided by: agent recommended, maintainer accepted. The maintainer still sees JWT as the usual default.
+- What: Login creates a long random session ID. The browser gets it in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, and Postgres stores only its hash. Every request that needs a user looks the session up. Logout deletes the row. A session ends after a time without use and after a fixed maximum that activity does not extend. Not built yet: the code and `docs/specs/login.md` still use JWT with refresh tokens.
+- Why: One api issues and checks the login, and it already has the database. With JWT a logged-out access token works for up to 15 minutes, and the web still needs token renewal that is safe across tabs. Sessions remove both. The lookup is not the limit: about 30,000 checks per second on 2 CPUs with 1 million sessions, against about 3,000 timeline reads (`~/Projects/advisors/security/research/raw/2026-12-27-session-lookup-measured.md`). OWASP ASVS 5.0 7.4.1 requires that a session cannot be used after logout.
+- Rejected: Keep JWT with refresh tokens, which works today and is a pattern met in larger systems, because its gain comes when several systems check the login. An auth library, the better choice for a normal product, because the goal here is learning backend. A hosted provider, for the same reason.
+- Overturn if: A second service or another client must check the login without calling this api. Or a load test of the whole app shows the session lookup as the limit.
+- Learn: Ask who has to check the login, not how many users there are.
+- Not verified: The measurement ran on one laptop with all data in memory and single queries. The time without use and the fixed maximum are not chosen (FR-24).
+- Supersedes: The JWT choice in `arch/adr/auth.md` and the token parts of `docs/specs/login.md`. No earlier D entry.

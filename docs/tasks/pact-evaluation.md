@@ -118,7 +118,7 @@ Keep the rejection of Pact, but correct its reason. "Api and web deploy together
 
 Pact catches two things `pnpm check` misses, and a small addition closes each one. Both were tried in the trial worktree:
 
-1. Case 6: assert `application/json` on the success responses in the contract spec. One line per test. It passes today and fails on the break.
+1. Case 6: assert `application/json` on the success responses in the contract spec. One line per test. It passes today and fails on the break. This covers the auth endpoints only: timeline, composer and engagement are `mockFirst`, so the api serves no response to check yet, and each needs the same line when its api is real.
 2. Case 11: run the existing contract spec a second time, with `@tddwitter/contract` pointing at the contract from the deployed commit (`git archive <commit> contract/src`) and a tolerant parse instead of the exact one. About 30 lines, no dependency, about 2 s. It passes unbroken, fails on case 11, and does not complain about an added field.
 
 Limits of the second one: like the broker, it needs to know which commit is deployed, and it does not see tabs older than that. It also sends the requests written in the spec, not those the old web sent. No deploy is planned (`deploy-ready.md`), so it can wait until the first one. The contract acceptance spec is also where A3 in `building-blocks-generator.md` adds its check.

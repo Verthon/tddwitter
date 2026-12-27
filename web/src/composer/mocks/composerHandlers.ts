@@ -8,16 +8,15 @@ export const createComposerHandler = () =>
   mockEndpoint(endpoints.createPost, async ({ request, ok }) => {
     const { content } = await request.json();
 
-    return ok(
-      addPost(
-        buildPost({
-          id: crypto.randomUUID(),
-          avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=test-user',
-          username: 'test-user',
-          content,
-          timestamp: dateService.toISOString(),
-        }),
-      ),
-      201,
-    );
+    const post = buildPost({
+      id: crypto.randomUUID(),
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=test-user',
+      username: 'test-user',
+      content,
+      timestamp: dateService.toISOString(),
+    });
+    const reply = ok(post, 201);
+    addPost(post);
+
+    return reply;
   });

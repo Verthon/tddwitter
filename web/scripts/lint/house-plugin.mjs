@@ -16,6 +16,32 @@ const contains = (node, test, seen = new Set()) => {
   );
 };
 
+const splitsToken = (node) =>
+  node.type === 'TemplateLiteral' &&
+  node.quasis.some(({ value: { raw } }, index) => {
+    if (raw === '') return false;
+    const follows = index > 0 && !/^\s/.test(raw);
+    const precedes = index < node.quasis.length - 1 && !/\s$/.test(raw);
+    return follows || precedes;
+  });
+
+const textAttributes = [
+  'alt',
+  'aria-description',
+  'aria-label',
+  'aria-placeholder',
+  'aria-roledescription',
+  'aria-valuetext',
+  'placeholder',
+  'title',
+];
+
+const hasLetters = (value) =>
+  typeof value === 'string' && /[A-Za-z]{2,}/.test(value);
+
+const literalText =
+  'UI text goes through i18n: add a key to the feature i18n/en.json.';
+
 export default {
   meta: { name: 'house' },
   rules: {
@@ -34,12 +60,7 @@ export default {
       JSXAttribute(node) {
         if (
           node.name?.name === 'className' &&
-          contains(
-            node.value,
-            (n) =>
-              n.type === 'TemplateElement' &&
-              (n.value?.raw ?? '').endsWith('-'),
-          )
+          contains(node.value, splitsToken)
         ) {
           context.report({
             node,
@@ -75,12 +96,17 @@ export default {
     })),
     'no-literal-text': rule((context) => ({
       JSXText(node) {
-        if (/[A-Za-z]{2,}/.test(node.value)) {
-          context.report({
-            node,
-            message:
-              'UI text goes through i18n: add a key to the feature i18n/en.json.',
-          });
+        if (hasLetters(node.value)) {
+          context.report({ node, message: literalText });
+        }
+      },
+      JSXAttribute(node) {
+        const value = node.value?.expression ?? node.value;
+        if (
+          textAttributes.includes(node.name?.name) &&
+          hasLetters(value?.value)
+        ) {
+          context.report({ node, message: literalText });
         }
       },
     })),

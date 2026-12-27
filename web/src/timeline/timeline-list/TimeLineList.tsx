@@ -127,7 +127,7 @@ export const TimelineList = () => {
       <div
         className="bg-white border-l border-r border-gray-300 min-h-screen"
         role="feed"
-        aria-label="Timeline feed"
+        aria-label={t('timeline.feedLabel')}
         aria-busy={isFetchingNextPage}
       >
         <h1 className="text-xl font-bold p-4 border-b border-gray-300 sticky top-0 bg-white z-10">

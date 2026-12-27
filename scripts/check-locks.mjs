@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { specAcIds, testIds } from "./acceptance-tests.mjs";
 
 const LOCKS_PATH = "docs/specs/locks.json";
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", ".turbo"]);
@@ -26,14 +27,18 @@ if (process.argv[2] === "--update") {
     process.exit(1);
   }
   const text = readFileSync(spec, "utf-8");
-  const ids = [...text.matchAll(/^- (AC-[A-Z0-9]+-\d+)\b/gm)].map(([, id]) => id);
-  const found = ["api", "web"].flatMap(walk).filter((path) => {
-    const test = readFileSync(path, "utf-8");
-    return ids.some((id) => test.includes(`${id}:`));
-  });
+  const ids = specAcIds(text);
+  const idsIn = (path) => testIds(readFileSync(path, "utf-8"));
+  const found = ["api", "web"].flatMap(walk).filter((path) => idsIn(path).some((id) => ids.includes(id)));
   const paths = [...new Set([...Object.keys(locks[spec] ?? {}), ...found])].sort();
   if (paths.length === 0) {
     console.error(`No acceptance test names an AC of ${spec}`);
+    process.exit(1);
+  }
+  const tested = new Set(paths.flatMap(idsIn));
+  const untested = ids.filter((id) => !tested.has(id));
+  if (untested.length > 0) {
+    console.error(`Not locked: no acceptance test is named after ${untested.join(", ")} of ${spec}`);
     process.exit(1);
   }
   locks[spec] = Object.fromEntries(paths.map((path) => [path, hash(path)]));
