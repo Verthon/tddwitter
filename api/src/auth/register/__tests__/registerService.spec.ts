@@ -41,26 +41,4 @@ describe("registerService", () => {
 
     expectFailureOfType(result, "DUPLICATE_EMAIL");
   });
-
-  it("returns VALIDATION_ERROR for invalid email", async () => {
-    const { service } = setup();
-
-    const result = await service.register({
-      email: "bad",
-      password: "correct-horse-1",
-    });
-
-    expectFailureOfType(result, "VALIDATION_ERROR");
-  });
-
-  it("returns VALIDATION_ERROR for short password", async () => {
-    const { service } = setup();
-
-    const result = await service.register({
-      email: "user@example.com",
-      password: "short",
-    });
-
-    expectFailureOfType(result, "VALIDATION_ERROR");
-  });
 });

@@ -198,11 +198,9 @@ Main point: no source found compares a generator plus checks with a good referen
 
 ### A1. Make the api docs match decision 7
 
-- Problem: decision 7 says the route parses and the service takes the parsed type. Docs and auth code both still follow the old rule, so an agent that reads them will write the old way.
-- Old rule is in: `docs/architecture/api/service.md:3,9,22`, `route.md:9,23`, `building-blocks.md:9`, `result.md:14-23`, `.agents/skills/hono-api/SKILL.md:66` and its route factory, `references/rpc.md:14`, `references/cookies-jwt.md` (about line 113).
-- Do: change the docs, the skill, and the register and session code together. Timeline already parses in its route and passes typed data. It still needs the contract schema and the shared helper.
-- Why together: if the code moves and the docs do not, agents follow the docs. In the 160 runs of one study without a "code wins" sentence, 90.1% of choices followed the stale instruction file (Xu and Wu, https://arxiv.org/abs/2610.30571). It tested always-loaded files, so the effect for docs opened on demand may be weaker.
-- Open: the contract holds the wire shape only, and "Validation rules and messages stay in the api" (`docs/specs/api-contract.md:41`). Email format and password limits live in `loginSchema.ts` and `registerValidation.ts`. Decision 7 says the route parses with the contract schema. Decide where these rules run: an api schema that satisfies the contract type, used by the route, fits both texts.
+- Done 2026-12-27 for register and login: `readValidBody(c, schema)` parses in the route, services take the parsed type, and the docs and the `hono-api` skill say so.
+- Decided 2026-12-27 (maintainer): rules such as password length live in an api schema that `satisfies` the contract type, and the route runs it. The contract keeps the wire shape only.
+- Left: `references/cookies-jwt.md` in the `hono-api` skill still shows the old login route; auth slice 1 rewrites that page. Timeline parses in its route, but its query has no contract schema and does not use a shared helper.
 
 ### A2. Make sure SQL work runs `test:db`
 

@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 
 import { errorBody } from "@/common/http/errorBody.js";
-import { readJsonBody } from "@/common/http/readJsonBody.js";
+import { readValidBody } from "@/common/http/readValidBody.js";
 import { assertNever } from "@/common/result/Result.js";
 import type { createRegisterService } from "../register/registerService.js";
+import { registerSchema } from "../register/registerValidation.js";
 
 export const createAuthRoutes = (
   registerService: ReturnType<typeof createRegisterService>,
@@ -11,7 +12,7 @@ export const createAuthRoutes = (
   const authRoutes = new Hono();
 
   authRoutes.post("/register", async (c) => {
-    const body = await readJsonBody(c);
+    const body = await readValidBody(c, registerSchema);
     const result =
       body._tag === "Failure" ? body : await registerService.register(body.value);
 

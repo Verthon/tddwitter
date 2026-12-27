@@ -26,25 +26,26 @@ Every recipe here was run against the installed `hono@4.11.3` and `@hono/node-se
 ```ts
 import { Hono } from "hono";
 
-import { readJsonBody } from "@/common/http/readJsonBody.js";
+import { errorBody } from "@/common/http/errorBody.js";
+import { readValidBody } from "@/common/http/readValidBody.js";
 import { assertNever } from "@/common/result/Result.js";
-import { localizedMessage } from "@/i18n/localizedResponse.js";
+import { createPostSchema } from "../create/createPostSchema.js";
 import type { PostService } from "../create/postService.js";
 
 export const createPostRoutes = ({ postService }: { postService: PostService }) => {
   const routes = new Hono();
 
   routes.post("/", async (c) => {
-    const body = await readJsonBody(c);
+    const body = await readValidBody(c, createPostSchema);
     const result = body._tag === "Failure" ? body : await postService.create(body.value);
 
     if (result._tag === "Failure") {
       const { error } = result;
       switch (error.type) {
         case "MALFORMED_JSON":
-          return c.json({ error: localizedMessage({ en: "Malformed JSON body" }) }, 400);
+          return c.json(errorBody("MALFORMED_JSON", "Malformed JSON body"), 400);
         case "VALIDATION_ERROR":
-          return c.json({ error: localizedMessage({ en: error.message }) }, 400);
+          return c.json(errorBody("VALIDATION_FAILED", error.message), 400);
         default:
           return assertNever(error);
       }
@@ -61,16 +62,16 @@ Mount it only in `api/src/index.ts`: `app.route("/api/posts", createPostRoutes({
 
 ## Reading the request
 
-- Body: `readJsonBody(c)` only. It parses with or without a `Content-Type` header.
-- Path params: `c.req.param("publicId")`. Query: `c.req.query("limit")` (one) or `c.req.query()` (all). Values are strings (`c.req.query("limit")` is `string | undefined`). Pass them on unchanged; the service or a parse function validates them (see `api/src/timeline/route/route.ts`).
-- Don't use `validator` from `hono/validator` or `@hono/zod-validator`: services validate their own `unknown` input ([service.md](../../../docs/architecture/api/service.md)). Also, per the Hono docs, the `json` validator sees `{}` when the request has no `Content-Type: application/json`.
+- Body: `readValidBody(c, schema)` only. It parses with or without a `Content-Type` header.
+- Path params: `c.req.param("publicId")`. Query: `c.req.query("limit")` (one) or `c.req.query()` (all). Values are strings (`c.req.query("limit")` is `string | undefined`). Parse them in the route before calling the service (see `api/src/timeline/route/route.ts`).
+- Don't use `validator` from `hono/validator` or `@hono/zod-validator`: the route parses with `readValidBody` ([route.md](../../../docs/architecture/api/route.md)). Also, per the Hono docs, the `json` validator sees `{}` when the request has no `Content-Type: application/json`.
 - Status codes: `c.json(body, status)`. Empty response: `c.body(null, 204)`.
 
 ## Errors
 
 - Thrown errors reach `handleUnexpectedError` (`app.onError` in `index.ts`, and in `createTestApp`). It returns `HTTPException`s unchanged (status and plain-text message) and turns everything else into the generic 500.
 - Don't call `onError` or `notFound` on a feature sub-app. `notFound` only works on the top-level app. A sub-app `onError` registered before `app.route(...)` overrides the global one for that sub-app's routes; registered after, it's silently ignored. Either way it bypasses the shared handler.
-- Don't throw `HTTPException` for expected failures. They are `Result` failures mapped in the route's `switch`, with the standard `{ error: localizedMessage(...) }` body.
+- Don't throw `HTTPException` for expected failures. They are `Result` failures mapped in the route's `switch`, with the standard `errorBody(code, text)` body.
 - Routing is strict: `GET /api/auth/me/` does not match `/me`.
 
 ## Route tests

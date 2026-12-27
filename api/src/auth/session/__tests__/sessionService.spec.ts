@@ -34,8 +34,6 @@ const setup = ({
   }),
 });
 
-const emailOfLength = (length: number) => `${"a".repeat(length - "@example.com".length)}@example.com`;
-
 describe("sessionService.login", () => {
   it("verifies against the dummy hash when the email is unknown", async () => {
     const { service, verifyPassword } = setup();
@@ -53,32 +51,6 @@ describe("sessionService.login", () => {
 
     expectFailureOfType(result, "INVALID_CREDENTIALS");
     expect(verifyPassword).toHaveBeenCalledExactlyOnceWith("x", ACCOUNT.passwordHash);
-  });
-
-  it("accepts an email of 254 characters", async () => {
-    const { service } = setup();
-
-    const result = await service.login({ email: emailOfLength(254), password: "right" });
-
-    expectFailureOfType(result, "INVALID_CREDENTIALS");
-  });
-
-  it("rejects an email of 255 characters", async () => {
-    const { service } = setup();
-
-    const result = await service.login({ email: emailOfLength(255), password: "right" });
-
-    expectFailureOfType(result, "VALIDATION_ERROR");
-  });
-
-  it.each([
-    ["a non-object body", "user@example.com"],
-    ["null", null],
-    ["a non-string email", { email: 42, password: "right" }],
-  ])("rejects %s", async (_case, input) => {
-    const { service } = setup();
-
-    expectFailureOfType(await service.login(input), "VALIDATION_ERROR");
   });
 
   it("rejects when the refresh token cannot be stored", async () => {

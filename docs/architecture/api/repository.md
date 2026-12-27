@@ -21,5 +21,3 @@ export const createSQLTimelineRepository = (sql: Sql): TimelineItemRepository =>
 ```
 
 Reference: `api/src/timeline/list/repository.ts`.
-
-Known deviation: `AccountRepository` is `ReturnType<typeof createSQLAccountRepository>`, so the port is derived from the adapter. Don't copy it.

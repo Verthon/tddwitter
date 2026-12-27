@@ -1,12 +1,13 @@
 # Service
 
-Purpose: run one use case. Validate input, call ports and model functions, return a `Result`.
+Purpose: run one use case. Take typed input, call ports and model functions, return a `Result`.
 
 ## Rules
 
 - `createXService(deps)` returns an object with one async method per use case.
 - `deps` holds ports (repositories) and capabilities as functions (`hashPassword`). Never import `@/infra/*` here.
-- Public methods take `unknown` input and validate it first (see [result.md](result.md)). The schema lives in `<useCase>/<useCase>Validation.ts` or `<useCase>Schema.ts`.
+- Public methods take the parsed type (`RegisterInput`), never `unknown`. The route has already checked the request with the schema ([route.md](route.md)), so the service does not parse it again. The schema and its type live in `<useCase>/<useCase>Validation.ts` or `<useCase>Schema.ts`.
+- Rules that need data (email taken, post exists) stay in the service and return a `Result` failure. A database constraint is the backstop for races.
 - Business rules live in `model/` functions, so the service only orchestrates.
 - Unit-test services with in-memory repositories and fake capabilities.
 
@@ -19,7 +20,7 @@ type RegisterDeps = {
 };
 
 export const createRegisterService = (deps: RegisterDeps) => ({
-  async register(input: unknown) { /* validate → hash → save → Result */ },
+  async register({ email, password }: RegisterInput) { /* hash → save → Result */ },
 });
 ```
 
