@@ -49,7 +49,7 @@ Not fixed. The contract check and the smoke test are decided (D-005, D-006). The
 
 ## Later, only for a real launch
 
-Review findings 9 to 12: CSRF, refresh token lifetime, register revealing emails, and password rules. The rest of the audit waits until real users are close.
+Review findings 9 to 12: CSRF, login lifetime (now FR-24 and FR-34), register revealing emails, and password rules. The rest of the audit waits until real users are close.
 
 ## Check during the rehearsal
 

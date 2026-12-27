@@ -8,7 +8,7 @@
 The smallest product where a user achieves something meaningful: sign up, post, and read what others posted. Delivered in this order, each as a spec on the real API (no MSW in production paths):
 
 1. Register (exists in api; web on the real API)
-2. Login, logout, `/me` (JWT in httpOnly cookies)
+2. Login, logout, `/me` (server session in one HttpOnly cookie)
 3. Create post (logged-in only)
 4. Chronological global timeline (everyone's posts)
 5. Likes

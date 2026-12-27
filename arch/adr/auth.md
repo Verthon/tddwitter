@@ -1,6 +1,6 @@
 # Auth ADR
 
-> The JWT part is superseded by D-015 in `docs/decision-log.md` (2026-12-27): server sessions. Email and password login stays.
+> The JWT part is superseded by D-015 in `docs/decision-log.md` (2026-12-27): server sessions, specified in `docs/specs/login.md`. Email and password login stays. Kept as history.
 
 ## Title
 

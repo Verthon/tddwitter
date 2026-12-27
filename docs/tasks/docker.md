@@ -19,7 +19,6 @@ Docker matters for three things only:
 
 ## Known problems (found by reading, not by running compose)
 
-- `api/src/infra/env.ts` requires `JWT_SECRET` (32+ chars). Compose doesn't set it, and `db.ts` calls `getEnv()` at import, so the api container should exit on start.
 - The api container mounts `./api` only and installs from a stale nested `api/pnpm-lock.yaml`, not the root lockfile. The web container has no lockfile at all since `web/pnpm-lock.yaml` was removed, so it resolves unpinned versions.
 - pgadmin needs `secrets/pgadmin_email.txt` and `secrets/pgadmin_password.txt`. The README doesn't mention them, and the email secret is unused because the email is hardcoded.
 - The db is published on host port 5433, but `db.ts` has no port option and `env.ts` has no `DB_PORT`. The api run on the host can't reach the docker db. `api/load-secrets.sh` hardcodes 5432 and `/run/secrets`.
@@ -68,13 +67,13 @@ Why: three planned tasks assume a working compose stack, and no task owns making
 
 Benefit for the coding agent: real-Postgres tasks start from a known-good baseline, and an agent's stop reasons are about its own feature.
 
-### R5. `JWT_SECRET` as a Docker secret, like the DB credentials
+### R5. Every secret is a Docker secret, like the DB credentials
 
-Add `secrets/jwt_secret.txt` and a `JWT_SECRET_FILE` read the same way as `DB_USER_FILE`. The login spec should name this.
+A new secret comes from a file in `secrets/`, read the same way as `DB_USER_FILE`. The login needs none: server sessions sign nothing (D-015).
 
 Why: one pattern for every secret. It also stays out of `docker-compose.yml` and env dumps.
 
-Benefit for the coding agent: the login spec says where the secret comes from, so the implementing agent doesn't invent its own mechanism or hardcode a dev value.
+Benefit for the coding agent: it doesn't invent its own mechanism or hardcode a dev value.
 
 ## Decisions
 
@@ -85,7 +84,6 @@ Benefit for the coding agent: the login spec says where the secret comes from, s
 
 ## Done
 
-- `JWT_SECRET_FILE` replaces `JWT_SECRET` in `api/src/infra/env.ts` (secret read from the file, still 32+ chars); compose mounts `secrets/jwt_secret.txt`.
 - `DB_PORT` in `env.ts` (default 5432) and `db.ts`.
 - Per-service images built from the repo root: `api/Dockerfile` (`pnpm fetch` + `pnpm deploy --filter api`, multi-stage, runs on `tsx` because of the `@/` path aliases), `web/Dockerfile` (build + nginx). `injectWorkspacePackages: true` in `pnpm-workspace.yaml`, which pnpm 10 `deploy` requires. Root `.dockerignore` keeps `secrets/` and `.env*` out of the build context. `api/pnpm-lock.yaml` deleted.
 - `api/load-secrets.sh` (hardcoded 5432, `DATABASE_URL` with unencoded credentials) replaced by `api/docker-entrypoint.sh`: exports `PG*` vars from the secret files, runs migrations and seeds, then starts the api.
@@ -99,7 +97,7 @@ Benefit for the coding agent: the login spec says where the secret comes from, s
 ## Next
 
 1. [x] Decide R1–R5
-2. [x] Fix compose: `JWT_SECRET` secret (R5), root-lockfile images, drop pgadmin, `DB_NAME` single source, `DB_PORT`
+2. [x] Fix compose: signing secret (R5), root-lockfile images, drop pgadmin, `DB_NAME` single source, `DB_PORT`
 3. [x] Verify `docker compose up` from a clean clone (full stack and a real login passed on 2026-11-06 at `d5b7697e`, see `deploy-ready.md`)
 4. [x] Test database and `pnpm test:db` (R2, R3), blocking in CI (also F2 in `test-architecture.md`)
 5. [ ] Hand off to `agent-skills.md` Next 6 (`postgres` skill), which documents R1–R3 as recipes

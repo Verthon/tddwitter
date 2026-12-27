@@ -7,12 +7,11 @@ import { createApp } from "@/app.js";
 import { passwordHasher } from "@/auth/password/passwordHasher.js";
 import { createRegisterService } from "@/auth/register/registerService.js";
 import { createInMemoryAccountRepository } from "@/auth/repository/inMemoryAccountRepository.js";
-import { createInMemoryRefreshTokenRepository } from "@/auth/repository/inMemoryRefreshTokenRepository.js";
+import { createInMemorySessionRepository } from "@/auth/repository/inMemorySessionRepository.js";
 import { createSessionService } from "@/auth/session/sessionService.js";
 import { createInMemoryTimelineRepository } from "@/timeline/list/repository.js";
 import { createTimelineService } from "@/timeline/list/timelineService.js";
 
-const JWT_SECRET = "contract-test-secret-of-at-least-32-chars";
 const CREDENTIALS = { email: "user@example.com", password: "correct-horse-battery" };
 
 const setup = () => {
@@ -24,12 +23,10 @@ const setup = () => {
     }),
     sessionService: createSessionService({
       accountRepository,
-      refreshTokenRepository: createInMemoryRefreshTokenRepository(),
+      sessionRepository: createInMemorySessionRepository(),
       verifyPassword: passwordHasher.verify,
-      jwtSecret: JWT_SECRET,
     }),
     timelineService: createTimelineService({ repository: createInMemoryTimelineRepository([]) }),
-    jwtSecret: JWT_SECRET,
   });
 };
 
@@ -101,16 +98,23 @@ describe("Answer in the contract shape", () => {
     expect(contractIssues(endpoints.me.response, await res.json())).toEqual([]);
   });
 
-  it("AC-CONTRACT-05: refreshing and logging out answer without a body", async () => {
+  it("AC-CONTRACT-05: logging out answers without a body", async () => {
     const { app, cookie } = await loggedIn();
 
-    const refresh = await send(app, endpoints.refresh, { cookie });
-    const logout = await send(app, endpoints.logout, { cookie: cookiesOf(refresh) });
+    const res = await send(app, endpoints.logout, { cookie });
 
-    expect(refresh.status).toBe(204);
-    expect(await refresh.text()).toBe("");
-    expect(logout.status).toBe(204);
-    expect(await logout.text()).toBe("");
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe("");
+  });
+
+  it("AC-CONTRACT-05: there is no separate address to renew a login", async () => {
+    const { app, cookie } = await loggedIn();
+
+    const res = await send(app, { method: "POST", path: "/api/auth/refresh" }, { cookie });
+
+    expect(Object.keys(endpoints)).not.toContain("refresh");
+    expect(res.status).toBe(404);
+    expect(contractIssues(errorBodySchema, await res.json())).toEqual([]);
   });
 
   it("AC-CONTRACT-06: a refused login matches the error body schema", async () => {

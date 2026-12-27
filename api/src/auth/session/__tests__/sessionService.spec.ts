@@ -4,12 +4,10 @@ import { rejectWith } from "@/common/test-utils/http.js";
 import { expectFailureOfType, expectSuccess } from "@/common/test-utils/result.js";
 import type { Account } from "../../repository/accountRepository.js";
 import { createInMemoryAccountRepository } from "../../repository/inMemoryAccountRepository.js";
-import { createInMemoryRefreshTokenRepository } from "../../repository/inMemoryRefreshTokenRepository.js";
-import type { RefreshTokenRepository } from "../../repository/refreshTokenRepository.js";
-import { hashRefreshToken } from "../refreshToken.js";
+import { createInMemorySessionRepository } from "../../repository/inMemorySessionRepository.js";
+import type { SessionRepository } from "../../repository/sessionRepository.js";
 import { DUMMY_PASSWORD_HASH, createSessionService } from "../sessionService.js";
 
-const JWT_SECRET = "unit-test-secret-of-at-least-32-chars";
 const ACCOUNT: Account = {
   id: 1,
   email: "user@example.com",
@@ -17,20 +15,21 @@ const ACCOUNT: Account = {
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const setup = ({
-  refreshTokenRepository = createInMemoryRefreshTokenRepository(),
+  sessionRepository = createInMemorySessionRepository(),
   verifyPassword = vi.fn(async (password: string) => password === "right"),
 }: {
-  refreshTokenRepository?: RefreshTokenRepository;
+  sessionRepository?: SessionRepository;
   verifyPassword?: (password: string, passwordHash: string) => Promise<boolean>;
 } = {}) => ({
   verifyPassword,
-  refreshTokenRepository,
+  sessionRepository,
   service: createSessionService({
     accountRepository: createInMemoryAccountRepository([ACCOUNT]),
-    refreshTokenRepository,
+    sessionRepository,
     verifyPassword,
-    jwtSecret: JWT_SECRET,
   }),
 });
 
@@ -38,7 +37,7 @@ describe("sessionService.login", () => {
   it("verifies against the dummy hash when the email is unknown", async () => {
     const { service, verifyPassword } = setup();
 
-    const result = await service.login({ email: "nobody@example.com", password: "right" });
+    const result = await service.login({ email: "nobody@example.com", password: "right" }, undefined);
 
     expectFailureOfType(result, "INVALID_CREDENTIALS");
     expect(verifyPassword).toHaveBeenCalledExactlyOnceWith("right", DUMMY_PASSWORD_HASH);
@@ -47,59 +46,54 @@ describe("sessionService.login", () => {
   it("accepts a one-character password as input and checks it against the stored hash", async () => {
     const { service, verifyPassword } = setup();
 
-    const result = await service.login({ email: ACCOUNT.email, password: "x" });
+    const result = await service.login({ email: ACCOUNT.email, password: "x" }, undefined);
 
     expectFailureOfType(result, "INVALID_CREDENTIALS");
     expect(verifyPassword).toHaveBeenCalledExactlyOnceWith("x", ACCOUNT.passwordHash);
   });
 
-  it("rejects when the refresh token cannot be stored", async () => {
+  it("rejects when the session cannot be stored", async () => {
     const failingRepository = {
-      ...createInMemoryRefreshTokenRepository(),
+      ...createInMemorySessionRepository(),
       save: rejectWith(new Error("connection refused")),
     };
-    const { service } = setup({ refreshTokenRepository: failingRepository });
+    const { service } = setup({ sessionRepository: failingRepository });
 
-    await expect(service.login({ email: ACCOUNT.email, password: "right" })).rejects.toThrow(
+    await expect(service.login({ email: ACCOUNT.email, password: "right" }, undefined)).rejects.toThrow(
       "connection refused",
     );
   });
 });
 
-describe("sessionService.refresh", () => {
-  it("revokes the family when another request rotated the token first", async () => {
-    const inner = createInMemoryRefreshTokenRepository();
-    const racingRepository: RefreshTokenRepository = {
-      ...inner,
-      markRotated: async () => false,
-    };
-    const { service } = setup({ refreshTokenRepository: racingRepository });
-    const { refreshToken } = expectSuccess(
-      await service.login({ email: ACCOUNT.email, password: "right" }),
+describe("sessionService.authenticate", () => {
+  it("records a use only when the last recorded one is at least 24 hours old", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const sessionRepository = createInMemorySessionRepository();
+    const recordUse = vi.spyOn(sessionRepository, "recordUse");
+    const { service } = setup({ sessionRepository });
+    const loggedInAt = Date.now();
+    const { sessionId } = expectSuccess(
+      await service.login({ email: ACCOUNT.email, password: "right" }, undefined),
     );
-    const tokenHash = hashRefreshToken(refreshToken);
 
-    const result = await service.refresh(refreshToken);
+    vi.setSystemTime(loggedInAt + DAY_MS - 1);
+    expectSuccess(await service.authenticate(sessionId));
+    expect(recordUse).not.toHaveBeenCalled();
 
-    expectFailureOfType(result, "INVALID_TOKEN");
-    expect(await inner.findByHash(tokenHash)).toBeUndefined();
+    vi.setSystemTime(loggedInAt + DAY_MS);
+    expectSuccess(await service.authenticate(sessionId));
+    expectSuccess(await service.authenticate(sessionId));
+    expect(recordUse).toHaveBeenCalledExactlyOnceWith(expect.any(String), new Date(loggedInAt + DAY_MS));
+    vi.useRealTimers();
   });
 
-  it("rejects when the token lookup throws", async () => {
+  it("rejects when the session lookup throws", async () => {
     const failingRepository = {
-      ...createInMemoryRefreshTokenRepository(),
+      ...createInMemorySessionRepository(),
       findByHash: rejectWith(new Error("connection refused")),
     };
-    const { service } = setup({ refreshTokenRepository: failingRepository });
+    const { service } = setup({ sessionRepository: failingRepository });
 
-    await expect(service.refresh("some-token")).rejects.toThrow("connection refused");
-  });
-});
-
-describe("sessionService.currentAccount", () => {
-  it("fails with INVALID_TOKEN when the account no longer exists", async () => {
-    const { service } = setup();
-
-    expectFailureOfType(await service.currentAccount(999), "INVALID_TOKEN");
+    await expect(service.authenticate("some-session-id")).rejects.toThrow("connection refused");
   });
 });

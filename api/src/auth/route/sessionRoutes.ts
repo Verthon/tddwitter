@@ -1,55 +1,27 @@
-import { type Context, Hono } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { Hono } from "hono";
 
 import { errorBody } from "@/common/http/errorBody.js";
 import { readValidBody } from "@/common/http/readValidBody.js";
+import { requireJsonContentType } from "@/common/http/requireJsonContentType.js";
 import { assertNever } from "@/common/result/Result.js";
-import { authConfig } from "../config/jwt.js";
 import { loginSchema } from "../login/loginSchema.js";
 import type { SessionService } from "../session/sessionService.js";
-import { createRequireAuth, unauthorizedBody } from "./requireAuth.js";
+import { createRequireAuth } from "./requireAuth.js";
+import { clearSessionCookie, readSessionCookie, setSessionCookie } from "./sessionCookie.js";
 
 type SessionRoutesDeps = {
   sessionService: SessionService;
-  jwtSecret: string;
 };
 
-const baseCookieOptions = { httpOnly: true, secure: true, sameSite: "Strict" } as const;
-
-const setSessionCookies = (
-  c: Context,
-  tokens: { accessToken: string; refreshToken: string },
-) => {
-  setCookie(c, authConfig.accessTokenCookie, tokens.accessToken, {
-    ...baseCookieOptions,
-    path: authConfig.accessTokenCookiePath,
-    maxAge: authConfig.accessTokenTtlSeconds,
-  });
-  setCookie(c, authConfig.refreshTokenCookie, tokens.refreshToken, {
-    ...baseCookieOptions,
-    path: authConfig.refreshTokenCookiePath,
-    maxAge: authConfig.refreshTokenTtlSeconds,
-  });
-};
-
-const clearSessionCookies = (c: Context) => {
-  deleteCookie(c, authConfig.accessTokenCookie, {
-    path: authConfig.accessTokenCookiePath,
-    secure: true,
-  });
-  deleteCookie(c, authConfig.refreshTokenCookie, {
-    path: authConfig.refreshTokenCookiePath,
-    secure: true,
-  });
-};
-
-export const createSessionRoutes = ({ sessionService, jwtSecret }: SessionRoutesDeps) => {
+export const createSessionRoutes = ({ sessionService }: SessionRoutesDeps) => {
   const routes = new Hono();
-  const requireAuth = createRequireAuth(jwtSecret);
 
-  routes.post("/login", async (c) => {
+  routes.post("/login", requireJsonContentType, async (c) => {
     const body = await readValidBody(c, loginSchema);
-    const result = body._tag === "Failure" ? body : await sessionService.login(body.value);
+    const result =
+      body._tag === "Failure"
+        ? body
+        : await sessionService.login(body.value, readSessionCookie(c));
 
     if (result._tag === "Failure") {
       const { error } = result;
@@ -65,49 +37,18 @@ export const createSessionRoutes = ({ sessionService, jwtSecret }: SessionRoutes
       }
     }
 
-    const { account, ...tokens } = result.value;
-    setSessionCookies(c, tokens);
+    const { account, sessionId } = result.value;
+    setSessionCookie(c, sessionId);
     return c.json(account, 200);
   });
 
-  routes.post("/refresh", async (c) => {
-    const result = await sessionService.refresh(getCookie(c, authConfig.refreshTokenCookie));
-
-    if (result._tag === "Failure") {
-      const { error } = result;
-      switch (error.type) {
-        case "INVALID_TOKEN":
-          return c.json(unauthorizedBody, 401);
-        default:
-          return assertNever(error.type);
-      }
-    }
-
-    setSessionCookies(c, result.value);
+  routes.post("/logout", requireJsonContentType, async (c) => {
+    await sessionService.logout(readSessionCookie(c));
+    clearSessionCookie(c);
     return c.body(null, 204);
   });
 
-  routes.post("/logout", async (c) => {
-    await sessionService.logout(getCookie(c, authConfig.refreshTokenCookie));
-    clearSessionCookies(c);
-    return c.body(null, 204);
-  });
-
-  routes.get("/me", requireAuth, async (c) => {
-    const result = await sessionService.currentAccount(c.get("accountId"));
-
-    if (result._tag === "Failure") {
-      const { error } = result;
-      switch (error.type) {
-        case "INVALID_TOKEN":
-          return c.json(unauthorizedBody, 401);
-        default:
-          return assertNever(error.type);
-      }
-    }
-
-    return c.json(result.value, 200);
-  });
+  routes.get("/me", createRequireAuth(sessionService), (c) => c.json(c.get("account"), 200));
 
   return routes;
 };

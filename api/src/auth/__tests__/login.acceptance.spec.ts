@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
+
 import { Hono } from "hono";
-import { sign } from "hono/jwt";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestApp, rejectWith } from "@/common/test-utils/http.js";
@@ -7,36 +8,53 @@ import { passwordHasher } from "../password/passwordHasher.js";
 import { createRegisterService } from "../register/registerService.js";
 import type { AccountRepository } from "../repository/accountRepository.js";
 import { createInMemoryAccountRepository } from "../repository/inMemoryAccountRepository.js";
-import { createInMemoryRefreshTokenRepository } from "../repository/inMemoryRefreshTokenRepository.js";
+import { createInMemorySessionRepository } from "../repository/inMemorySessionRepository.js";
+import type { SessionRepository } from "../repository/sessionRepository.js";
 import { createAuthRoutes } from "../route/route.js";
 import { createSessionRoutes } from "../route/sessionRoutes.js";
 import { createSessionService } from "../session/sessionService.js";
 
-const JWT_SECRET = "acceptance-test-secret-of-at-least-32-chars";
-const OTHER_SECRET = "another-secret-that-is-at-least-32-chars";
-
-const SECOND_MS = 1000;
-const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
-const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+const SECOND = 1;
+const DAY = 24 * 60 * 60 * SECOND;
 const T0 = new Date("2026-01-01T12:00:00.000Z");
+
+const SESSION_COOKIE = "__Host-session";
+const SESSION_COOKIE_ATTRIBUTES = {
+  "max-age": String(90 * DAY),
+  path: "/",
+  httponly: true,
+  secure: true,
+  samesite: "Strict",
+};
+const CLEARED_SESSION_COOKIE = {
+  [SESSION_COOKIE]: {
+    value: "",
+    attributes: { ...SESSION_COOKIE_ATTRIBUTES, "max-age": "0" },
+  },
+};
 
 const EMAIL = "user@example.com";
 const PASSWORD = "correct-horse-battery";
 
-const setup = (accountRepository: AccountRepository = createInMemoryAccountRepository()) => {
+const setup = ({
+  accountRepository = createInMemoryAccountRepository(),
+  sessionRepository = createInMemorySessionRepository(),
+}: {
+  accountRepository?: AccountRepository;
+  sessionRepository?: SessionRepository;
+} = {}) => {
   const registerService = createRegisterService({
     repository: accountRepository,
     hashPassword: passwordHasher.hash,
   });
   const sessionService = createSessionService({
     accountRepository,
-    refreshTokenRepository: createInMemoryRefreshTokenRepository(),
+    sessionRepository,
     verifyPassword: passwordHasher.verify,
-    jwtSecret: JWT_SECRET,
   });
   const routes = new Hono()
     .route("/", createAuthRoutes(registerService))
-    .route("/", createSessionRoutes({ sessionService, jwtSecret: JWT_SECRET }));
+    .route("/", createSessionRoutes({ sessionService }));
   return { app: createTestApp(routes) };
 };
 
@@ -52,8 +70,14 @@ const postJson = (app: App, path: string, body: unknown, cookie?: string) =>
     body: JSON.stringify(body),
   });
 
-const post = (app: App, path: string, cookie?: string) =>
-  app.request(path, { method: "POST", headers: cookie ? { Cookie: cookie } : {} });
+const logout = (app: App, cookie?: string) =>
+  app.request("/logout", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+  });
 
 const getMe = (app: App, cookie?: string) =>
   app.request("/me", { headers: cookie ? { Cookie: cookie } : {} });
@@ -64,8 +88,8 @@ const register = async (app: App, email = EMAIL, password = PASSWORD) => {
   return (await res.json()) as { id: number; email: string };
 };
 
-const login = (app: App, email = EMAIL, password = PASSWORD) =>
-  postJson(app, "/login", { email, password });
+const login = (app: App, email = EMAIL, password = PASSWORD, cookie?: string) =>
+  postJson(app, "/login", { email, password }, cookie);
 
 type ParsedCookie = {
   value: string;
@@ -89,37 +113,35 @@ const parseSetCookies = (res: Response): Record<string, ParsedCookie> =>
     }),
   );
 
-const createCookieJar = () => {
-  const cookies = new Map<string, string>();
-  return {
-    store(res: Response) {
-      for (const [name, cookie] of Object.entries(parseSetCookies(res))) {
-        if (cookie.attributes["max-age"] === "0") {
-          cookies.delete(name);
-        } else {
-          cookies.set(name, cookie.value);
-        }
-      }
-    },
-    header: () => [...cookies].map(([name, value]) => `${name}=${value}`).join("; "),
-    get: (name: string) => cookies.get(name),
-  };
-};
+const sessionIdFrom = (res: Response) => parseSetCookies(res)[SESSION_COOKIE]?.value ?? "";
 
-const loginWithJar = async (app: App) => {
-  const jar = createCookieJar();
+const cookieHeader = (sessionId: string) => `${SESSION_COOKIE}=${sessionId}`;
+
+const startSession = async (app: App) => {
   const res = await login(app);
   expect(res.status).toBe(200);
-  jar.store(res);
-  return jar;
+  return cookieHeader(sessionIdFrom(res));
+};
+
+const expectSignedIn = async (app: App, cookie: string) => {
+  const res = await getMe(app, cookie);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ email: EMAIL });
+};
+
+const expectSignedOut = async (app: App, cookie?: string) => {
+  const res = await getMe(app, cookie);
+  expect(res.status).toBe(401);
+  expect(await res.json()).toStrictEqual(UNAUTHORIZED);
 };
 
 const advanceClockBy = (seconds: number) => {
-  vi.setSystemTime(Date.now() + seconds * SECOND_MS);
+  vi.setSystemTime(Date.now() + seconds * 1000);
 };
 
 const UNAUTHORIZED = { error: { code: "UNAUTHENTICATED", en: "Unauthorized" } };
 const INVALID_CREDENTIALS = { error: { code: "INVALID_CREDENTIALS", en: "Invalid email or password" } };
+const MALFORMED_JSON = { error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } };
 const GENERIC_ERROR = { error: { code: "INTERNAL_ERROR", en: "Something went wrong" } };
 
 beforeEach(() => {
@@ -140,23 +162,11 @@ describe("Log in", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toStrictEqual({ id: account.id, email: EMAIL });
-    const cookies = parseSetCookies(res);
-    expect(Object.keys(cookies).sort()).toStrictEqual(["access_token", "refresh_token"]);
-    expect(cookies.access_token?.value).not.toBe("");
-    expect(cookies.access_token?.attributes).toStrictEqual({
-      "max-age": String(ACCESS_TOKEN_TTL_SECONDS),
-      path: "/",
-      httponly: true,
-      secure: true,
-      samesite: "Strict",
-    });
-    expect(cookies.refresh_token?.value).not.toBe("");
-    expect(cookies.refresh_token?.attributes).toStrictEqual({
-      "max-age": String(REFRESH_TOKEN_TTL_SECONDS),
-      path: "/api/auth",
-      httponly: true,
-      secure: true,
-      samesite: "Strict",
+    expect(parseSetCookies(res)).toStrictEqual({
+      [SESSION_COOKIE]: {
+        value: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+        attributes: SESSION_COOKIE_ATTRIBUTES,
+      },
     });
   });
 
@@ -280,7 +290,7 @@ describe("Log in", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toStrictEqual({ error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } });
+    expect(await res.json()).toStrictEqual(MALFORMED_JSON);
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
 
@@ -290,7 +300,7 @@ describe("Log in", () => {
       ...createInMemoryAccountRepository(),
       findByEmail: rejectWith(new Error("connection refused")),
     };
-    const { app } = setup(failingRepository);
+    const { app } = setup({ accountRepository: failingRepository });
 
     const res = await login(app);
 
@@ -300,189 +310,285 @@ describe("Log in", () => {
     expect(logError).toHaveBeenCalledOnce();
     logError.mockRestore();
   });
+
+  it("AC-LOGIN-13: logging in again replaces this session and leaves other devices alone", async () => {
+    const { app } = setup();
+    await register(app);
+    const otherDevice = await startSession(app);
+    const oldSession = await startSession(app);
+
+    const res = await login(app, EMAIL, PASSWORD, oldSession);
+
+    expect(res.status).toBe(200);
+    const newSession = cookieHeader(sessionIdFrom(res));
+    expect(newSession).not.toBe(oldSession);
+    await expectSignedOut(app, oldSession);
+    await expectSignedIn(app, newSession);
+    await expectSignedIn(app, otherDevice);
+  });
+
+  it("AC-LOGIN-13: a refused login keeps the session that was already there", async () => {
+    const { app } = setup();
+    await register(app);
+    const session = await startSession(app);
+
+    const res = await login(app, EMAIL, "wrong-horse-battery", session);
+
+    expect(res.status).toBe(401);
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+    await expectSignedIn(app, session);
+  });
+
+  it("AC-LOGIN-24: correct credentials that are not sent as JSON start no session", async () => {
+    const { app } = setup();
+    await register(app);
+
+    const res = await app.request("/login", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual(MALFORMED_JSON);
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+  });
 });
 
 describe("Read the current account", () => {
   it("AC-LOGIN-07: a signed-in user sees their own account", async () => {
     const { app } = setup();
     const account = await register(app);
-    const jar = await loginWithJar(app);
+    const session = await startSession(app);
 
-    const res = await getMe(app, jar.header());
+    const res = await getMe(app, session);
 
     expect(res.status).toBe(200);
     expect(await res.json()).toStrictEqual({ id: account.id, email: EMAIL });
   });
 
-  it("AC-LOGIN-08: an access token that is missing, garbage or signed with another secret is not accepted", async () => {
-    const { app } = setup();
-    const account = await register(app);
-    const foreignToken = await sign(
-      { sub: String(account.id), exp: Math.floor(Date.now() / 1000) + 60 },
-      OTHER_SECRET,
-      "HS256",
-    );
-
-    const missing = await getMe(app);
-    const garbage = await getMe(app, "access_token=garbage");
-    const foreign = await getMe(app, `access_token=${foreignToken}`);
-
-    for (const res of [missing, garbage, foreign]) {
-      expect(res.status).toBe(401);
-      expect(await res.json()).toStrictEqual(UNAUTHORIZED);
-    }
-  });
-
-  it("AC-LOGIN-09: an access token stops working after 15 minutes", async () => {
+  it("AC-LOGIN-08: a visitor without a session is not signed in", async () => {
     const { app } = setup();
     await register(app);
-    const jar = await loginWithJar(app);
 
-    advanceClockBy(ACCESS_TOKEN_TTL_SECONDS - 1);
-    const beforeExpiry = await getMe(app, jar.header());
-    advanceClockBy(2);
-    const afterExpiry = await getMe(app, jar.header());
+    await expectSignedOut(app);
+  });
 
-    expect(beforeExpiry.status).toBe(200);
-    expect(afterExpiry.status).toBe(401);
-    expect(await afterExpiry.json()).toStrictEqual(UNAUTHORIZED);
+  it("AC-LOGIN-08: a made-up session is not accepted", async () => {
+    const { app } = setup();
+    await register(app);
+    await startSession(app);
+
+    await expectSignedOut(app, cookieHeader("A".repeat(43)));
+  });
+
+  it("AC-LOGIN-14: a deleted account is signed out", async () => {
+    const accounts = createInMemoryAccountRepository();
+    let isDeleted = false;
+    const { app } = setup({
+      accountRepository: {
+        ...accounts,
+        findByEmail: async (email) => (isDeleted ? undefined : accounts.findByEmail(email)),
+        findById: async (id) => (isDeleted ? undefined : accounts.findById(id)),
+      },
+    });
+    await register(app);
+    const session = await startSession(app);
+    await expectSignedIn(app, session);
+
+    isDeleted = true;
+
+    await expectSignedOut(app, session);
   });
 });
 
-describe("Refresh the session", () => {
-  it("AC-LOGIN-10: a valid refresh token renews the session with new tokens that work", async () => {
-    const { app } = setup();
-    const account = await register(app);
-    const jar = await loginWithJar(app);
-    const firstRefreshToken = jar.get("refresh_token");
-    advanceClockBy(ACCESS_TOKEN_TTL_SECONDS + 1);
-
-    const res = await post(app, "/refresh", jar.header());
-
-    expect(res.status).toBe(204);
-    const cookies = parseSetCookies(res);
-    expect(Object.keys(cookies).sort()).toStrictEqual(["access_token", "refresh_token"]);
-    expect(cookies.access_token?.attributes).toStrictEqual({
-      "max-age": String(ACCESS_TOKEN_TTL_SECONDS),
-      path: "/",
-      httponly: true,
-      secure: true,
-      samesite: "Strict",
-    });
-    expect(cookies.refresh_token?.attributes).toStrictEqual({
-      "max-age": String(REFRESH_TOKEN_TTL_SECONDS),
-      path: "/api/auth",
-      httponly: true,
-      secure: true,
-      samesite: "Strict",
-    });
-    expect(cookies.refresh_token?.value).not.toBe(firstRefreshToken);
-    jar.store(res);
-    const me = await getMe(app, jar.header());
-    expect(me.status).toBe(200);
-    expect(await me.json()).toStrictEqual({ id: account.id, email: EMAIL });
-  });
-
-  it("AC-LOGIN-11: reusing an old refresh token ends that login but not other logins", async () => {
+describe("Stay logged in", () => {
+  it("AC-LOGIN-09: a session ends after 30 days without use, and not a moment earlier", async () => {
     const { app } = setup();
     await register(app);
-    const stolenSession = await loginWithJar(app);
-    const otherSession = await loginWithJar(app);
-    const rotatedCookie = stolenSession.header();
-    const rotation = await post(app, "/refresh", rotatedCookie);
-    expect(rotation.status).toBe(204);
-    stolenSession.store(rotation);
+    const usedInTime = await startSession(app);
+    const neverUsed = await startSession(app);
 
-    const reuse = await post(app, "/refresh", rotatedCookie);
-    const currentOfSameLogin = await post(app, "/refresh", stolenSession.header());
-    const otherLogin = await post(app, "/refresh", otherSession.header());
+    advanceClockBy(30 * DAY - SECOND);
+    await expectSignedIn(app, usedInTime);
+    advanceClockBy(2 * SECOND);
 
-    expect(reuse.status).toBe(401);
-    expect(await reuse.json()).toStrictEqual(UNAUTHORIZED);
-    expect(parseSetCookies(reuse).access_token?.value ?? "").toBe("");
-    expect(currentOfSameLogin.status).toBe(401);
-    expect(await currentOfSameLogin.json()).toStrictEqual(UNAUTHORIZED);
-    expect(otherLogin.status).toBe(204);
+    await expectSignedOut(app, neverUsed);
+    await expectSignedIn(app, usedInTime);
   });
 
-  it("AC-LOGIN-12: a missing or unknown refresh token does not renew the session", async () => {
+  it("AC-LOGIN-10: each use starts a new period of 30 days", async () => {
+    const { app } = setup();
+    await register(app);
+    const session = await startSession(app);
+
+    advanceClockBy(29 * DAY);
+    await expectSignedIn(app, session);
+    advanceClockBy(29 * DAY);
+    await expectSignedIn(app, session);
+    advanceClockBy(30 * DAY + SECOND);
+
+    await expectSignedOut(app, session);
+  });
+
+  it("AC-LOGIN-11: a session ends 90 days after login, however often it is used", async () => {
+    const { app } = setup();
+    await register(app);
+    const session = await startSession(app);
+
+    advanceClockBy(25 * DAY);
+    await expectSignedIn(app, session);
+    advanceClockBy(25 * DAY);
+    await expectSignedIn(app, session);
+    advanceClockBy(25 * DAY);
+    await expectSignedIn(app, session);
+    advanceClockBy(15 * DAY - SECOND);
+    await expectSignedIn(app, session);
+    advanceClockBy(2 * SECOND);
+
+    await expectSignedOut(app, session);
+  });
+
+  it("AC-LOGIN-12: two logins of the same account work side by side", async () => {
     const { app } = setup();
     await register(app);
 
-    const missing = await post(app, "/refresh");
-    const unknown = await post(app, "/refresh", "refresh_token=unknown-token");
+    const phone = await startSession(app);
+    const laptop = await startSession(app);
 
-    for (const res of [missing, unknown]) {
-      expect(res.status).toBe(401);
-      expect(await res.json()).toStrictEqual(UNAUTHORIZED);
-      expect(parseSetCookies(res).access_token?.value ?? "").toBe("");
-    }
-  });
-
-  it("AC-LOGIN-13: a refresh token stops working after 30 days", async () => {
-    const { app } = setup();
-    await register(app);
-    const jar = await loginWithJar(app);
-
-    advanceClockBy(REFRESH_TOKEN_TTL_SECONDS + 1);
-    const res = await post(app, "/refresh", jar.header());
-
-    expect(res.status).toBe(401);
-    expect(await res.json()).toStrictEqual(UNAUTHORIZED);
-  });
-
-  it("AC-LOGIN-14: two logins of the same account renew independently", async () => {
-    const { app } = setup();
-    await register(app);
-    const firstSession = await loginWithJar(app);
-    const secondSession = await loginWithJar(app);
-
-    const statuses: number[] = [];
-    for (const session of [firstSession, secondSession, firstSession, secondSession]) {
-      const res = await post(app, "/refresh", session.header());
-      statuses.push(res.status);
-      session.store(res);
-    }
-
-    expect(statuses).toStrictEqual([204, 204, 204, 204]);
+    expect(phone).not.toBe(laptop);
+    await expectSignedIn(app, phone);
+    await expectSignedIn(app, laptop);
+    await expectSignedIn(app, phone);
   });
 });
 
 describe("Log out", () => {
-  it("AC-LOGIN-15: logging out ends only this login and clears its cookies", async () => {
+  it("AC-LOGIN-15: logging out clears the cookie and a copy of it no longer works", async () => {
     const { app } = setup();
     await register(app);
-    const jar = await loginWithJar(app);
-    const otherSession = await loginWithJar(app);
-    const sessionCookie = jar.header();
+    const session = await startSession(app);
 
-    const res = await post(app, "/logout", sessionCookie);
+    const res = await logout(app, session);
 
     expect(res.status).toBe(204);
-    const cookies = parseSetCookies(res);
-    expect(cookies.access_token).toMatchObject({
-      value: "",
-      attributes: { "max-age": "0", path: "/" },
-    });
-    expect(cookies.refresh_token).toMatchObject({
-      value: "",
-      attributes: { "max-age": "0", path: "/api/auth" },
-    });
-    const refresh = await post(app, "/refresh", sessionCookie);
-    const otherRefresh = await post(app, "/refresh", otherSession.header());
-    expect(refresh.status).toBe(401);
-    expect(otherRefresh.status).toBe(204);
+    expect(parseSetCookies(res)).toStrictEqual(CLEARED_SESSION_COOKIE);
+    await expectSignedOut(app, session);
   });
 
-  it("AC-LOGIN-16: logging out without a session still clears the cookies", async () => {
+  it("AC-LOGIN-15: logging out on one device leaves the other device signed in", async () => {
+    const { app } = setup();
+    await register(app);
+    const phone = await startSession(app);
+    const laptop = await startSession(app);
+
+    await logout(app, phone);
+
+    await expectSignedOut(app, phone);
+    await expectSignedIn(app, laptop);
+  });
+
+  it("AC-LOGIN-16: logging out without a session still clears the cookie", async () => {
     const { app } = setup();
 
-    const res = await post(app, "/logout");
+    const res = await logout(app);
 
     expect(res.status).toBe(204);
-    const cookies = parseSetCookies(res);
-    expect(cookies.access_token).toMatchObject({ value: "", attributes: { "max-age": "0" } });
-    expect(cookies.refresh_token).toMatchObject({ value: "", attributes: { "max-age": "0" } });
+    expect(parseSetCookies(res)).toStrictEqual(CLEARED_SESSION_COOKIE);
+  });
+
+  it("AC-LOGIN-16: logging out with an unknown session still clears the cookie", async () => {
+    const { app } = setup();
+
+    const res = await logout(app, cookieHeader("A".repeat(43)));
+
+    expect(res.status).toBe(204);
+    expect(parseSetCookies(res)).toStrictEqual(CLEARED_SESSION_COOKIE);
+  });
+
+  it("AC-LOGIN-25: a logout sent by a plain HTML form is refused and the session goes on", async () => {
+    const { app } = setup();
+    await register(app);
+    const session = await startSession(app);
+
+    const res = await app.request("/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: session },
+      body: "",
+    });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual(MALFORMED_JSON);
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+    await expectSignedIn(app, session);
+  });
+
+  it("AC-LOGIN-25: a logout that names no content type is refused and the session goes on", async () => {
+    const { app } = setup();
+    await register(app);
+    const session = await startSession(app);
+
+    const res = await app.request("/logout", { method: "POST", headers: { Cookie: session } });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toStrictEqual(MALFORMED_JSON);
+    expect(res.headers.getSetCookie()).toStrictEqual([]);
+    await expectSignedIn(app, session);
+  });
+});
+
+describe("Store sessions", () => {
+  const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+  const createRecordingSessionRepository = () => {
+    const inner = createInMemorySessionRepository();
+    const savedHashes: string[] = [];
+    const received: unknown[] = [];
+    const repository: SessionRepository = {
+      save: (session) => {
+        savedHashes.push(session.idHash);
+        received.push(session);
+        return inner.save(session);
+      },
+      findByHash: (idHash) => {
+        received.push(idHash);
+        return inner.findByHash(idHash);
+      },
+      recordUse: (idHash, usedAt) => {
+        received.push(idHash);
+        return inner.recordUse(idHash, usedAt);
+      },
+      deleteByHash: (idHash) => {
+        received.push(idHash);
+        return inner.deleteByHash(idHash);
+      },
+    };
+    return { repository, savedHashes, received };
+  };
+
+  it("AC-LOGIN-23: storage gets the hash of a session ID and never the ID itself", async () => {
+    const { repository, savedHashes, received } = createRecordingSessionRepository();
+    const { app } = setup({ sessionRepository: repository });
+    await register(app);
+
+    const sessionId = sessionIdFrom(await login(app));
+    advanceClockBy(2 * DAY);
+    await expectSignedIn(app, cookieHeader(sessionId));
+    await logout(app, cookieHeader(sessionId));
+
+    expect(sessionId).not.toBe("");
+    expect(savedHashes).toStrictEqual([sha256(sessionId)]);
+    expect(JSON.stringify(received)).not.toContain(sessionId);
+  });
+
+  it("AC-LOGIN-23: a stored hash copied into the cookie does not sign anyone in", async () => {
+    const { repository, savedHashes } = createRecordingSessionRepository();
+    const { app } = setup({ sessionRepository: repository });
+    await register(app);
+    const session = await startSession(app);
+    await expectSignedIn(app, session);
+
+    await expectSignedOut(app, cookieHeader(savedHashes[0] ?? ""));
   });
 });
 
@@ -499,7 +605,7 @@ describe("Store passwords", () => {
         return inner.save(account);
       },
     };
-    const { app } = setup(recordingRepository);
+    const { app } = setup({ accountRepository: recordingRepository });
 
     await register(app, "first@example.com", PASSWORD);
     await register(app, "second@example.com", PASSWORD);
