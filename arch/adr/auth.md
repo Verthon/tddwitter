@@ -1,5 +1,7 @@
 # Auth ADR
 
+> The JWT part is superseded by D-015 in `docs/decision-log.md` (2026-12-27): server sessions. Email and password login stays.
+
 ## Title
 
 Traditional Username/Password Auth (Not ATProto)
