@@ -23,14 +23,16 @@ const PostDetail = ({ id }: { id: string }) => {
     );
   }
 
-  if (!post) {
+  if (httpStatus(error) === 404) {
     return (
-      httpStatus(error) === 404 && (
-        <div role="alert" className="text-center py-8">
-          <Text>{t('postDetail.notFound')}</Text>
-        </div>
-      )
+      <div role="alert" className="text-center py-8">
+        <Text>{t('postDetail.notFound')}</Text>
+      </div>
     );
+  }
+
+  if (!post) {
+    return null;
   }
 
   return (

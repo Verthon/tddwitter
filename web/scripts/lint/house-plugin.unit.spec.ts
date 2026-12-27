@@ -75,14 +75,20 @@ describe('no-error-message', () => {
     '<p>{like.error.message}</p>',
     "<p>{error.message === 'x' ? size : look}</p>",
     '{ const { message } = error; return <p>{message}</p>; }',
+    '{ try { return size; } catch (err) { return err.message; } }',
+    '{ try { return size; } catch (err) { const { message } = err; return message; } }',
+    '{ try { return size; } catch (e) { return (e as Error).message; } }',
+    '{ try { return size; } catch ({ message }) { return message; } }',
   ])('fails on %s', (jsx) => {
     expect(lint(jsx)).toContain(rule);
   });
 
-  it.each(['<p>{toast.message}</p>', '<p>{error.status}</p>'])(
-    'accepts %s',
-    (jsx) => {
-      expect(lint(jsx)).not.toContain(rule);
-    },
-  );
+  it.each([
+    '<p>{toast.message}</p>',
+    '<p>{error.status}</p>',
+    '{ try { return size; } catch (err) { return toast.message; } }',
+    '{ try { return size; } catch (err) { log(err); } return err.message; }',
+  ])('accepts %s', (jsx) => {
+    expect(lint(jsx)).not.toContain(rule);
+  });
 });

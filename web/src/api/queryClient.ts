@@ -1,7 +1,7 @@
 import { type Query, QueryCache, QueryClient } from '@tanstack/react-query';
 import { core } from 'zod/mini';
 
-import { isClientError } from './apiFetch';
+import { httpStatus, isClientError } from './apiFetch';
 import { showFailureToast } from './failureToasts';
 
 const maxRetries = 3;
@@ -34,6 +34,9 @@ const reportFailure = (
     if (!isClientError(error)) {
       showFailureToast('core.error.generic');
     }
+    return;
+  }
+  if (query.meta?.showsNotFound && httpStatus(error) === 404) {
     return;
   }
   if (query.state.data !== undefined && !query.state.fetchMeta?.fetchMore) {

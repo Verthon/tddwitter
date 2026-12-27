@@ -56,6 +56,8 @@ One entry per slice of `docs/tasks/auth.md`. Causes come from the table in its R
 | No test covered that a signed-out visitor sees no message | the break stayed green | The locked tests did not notice | Done: own test |
 | The first check failed with "failed to find the runner" | seven files, green on the second run | Unknown. Two runs from an empty cache were green, so probably an old cache on this machine | None. Delete `web/node_modules/.vite` once if it appears after pulling |
 | The mock recipes still showed the error helper without a code | `web-browser-tests/references/msw.md`, wrong since PR #8 | The rule exists, but the agent did not find or follow it | Fixed. Type-checking the recipes is still not built |
+| A post that was open and then deleted stayed on screen with "could not refresh" | CodeRabbit on PR #13 | The spec left it open or was wrong: line 4 and line 5 of the behaviour meet in this case | Done: own tests. When two lines of the behaviour can both apply, name the case in the spec |
+| The new lint rule missed `catch (err)` | CodeRabbit on PR #13 | The spec left it open or was wrong | Done: catch bindings of any name |
 
 - Breaks the locked tests missed: 2 of 16.
 - `pnpm gen` and the failure path: proposed no for now. The path is one line with `errorMessageKey`, and where it goes depends on the screen.

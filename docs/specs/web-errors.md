@@ -64,7 +64,7 @@ In every case the api's own `en` text is not on the page.
 - `ErrorCode` to text is one map in the web, checked by the compiler to use existing texts. A code without its own text, an unknown code and an error without a code use `core.error.generic`.
 - The web reads the code with a tolerant check: any string is a valid code. The strict `errorBodySchema` stays for the api (AC-ERRORS-08).
 - No component, page or hook reads `error.message`. A lint rule refuses it.
-- A query without data throws to an error boundary in the page area, inside the shell, unless the answer is 404. "Try again" resets the query, it does not reload the page.
+- A query without data throws to an error boundary in the page area, inside the shell. The only exception is a 404 on the page of one post, which that page shows itself, also when the post was loaded before. "Try again" resets the query, it does not reload the page.
 - Some queries only add detail to a page: the like counts, and who is logged in. They never throw. A 5xx or network failure shows one small message. A 4xx, such as 401 on `/me`, shows nothing.
 - `QueryCache.onError` of the app's `queryClient` shows the small message. The test provider copies its config. Older posts are the exception: they show their failure in the list.
 - The small message is a Base UI toast (`base-ui` skill). Its list is rendered inside `AppRoutes`. The same text is never shown twice at the same time.

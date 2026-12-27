@@ -133,6 +133,8 @@ Tasks:
 4. Send signed-out visitors to login when they publish or like.
 5. Hide "Forgot password?".
 
+From the review of PR #13: a login that replaces another account can show the old account's signed-in state when the `/me` request after it fails. Store the account from the login answer, or drop the old one.
+
 Breaks to try: logout keeps the query cache; a failed logout request still shows the user as logged out.
 
 Done when: after logout no user data is on screen or in the cache, and a signed-out visitor who tries to publish lands on login.

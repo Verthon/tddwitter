@@ -10,4 +10,5 @@ export const postDetailQuery = (id: string) =>
     queryFn: () => fetchPostDetail(id),
     throwOnError: (error, query) =>
       httpStatus(error) !== 404 && throwsToBoundary(error, query),
+    meta: { showsNotFound: true },
   });
