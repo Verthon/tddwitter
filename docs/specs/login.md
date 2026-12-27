@@ -87,8 +87,8 @@ Actor: visitor registering · Preconditions: none
 Actor: visitor in the browser · Preconditions: on `/login`
 
 - AC-LOGIN-19: Given the login page, When the user submits email and password, Then the app sends `POST /api/auth/login` (same origin, relative path) with JSON `{ email, password }` and navigates to `/`.
-- AC-LOGIN-20: Given the API answers 401, When the user submits, Then an `alert` shows `core.auth.login.error.invalidCredentials`, the submit button is enabled again and the user stays on `/login`.
-- AC-LOGIN-21: Given the API answers 500 or the request fails, When the user submits, Then an `alert` shows `core.auth.login.error.generic`, the submit button is enabled again and the user stays on `/login`.
+- AC-LOGIN-20: Given the API answers 401 with code `INVALID_CREDENTIALS`, When the user submits, Then an `alert` shows `core.auth.login.error.invalidCredentials`, the submit button is enabled again and the user stays on `/login`.
+- AC-LOGIN-21: Given the API answers 500 or the request fails, When the user submits, Then an `alert` shows `core.error.generic`, the submit button is enabled again and the user stays on `/login`.
 - AC-LOGIN-22: Given `GET /api/auth/me` answers 401 (signed out: the sidebar shows the Log in link, no Create Post link), When the user logs in and `GET /api/auth/me` now answers `{ id, email }`, Then the signed-in navigation shows (Create Post link) and the Log in link is gone.
 
 ## ASVS 5.0 coverage
@@ -129,7 +129,7 @@ Actor: visitor in the browser · Preconditions: on `/login`
 - Unknown email: still run one `verify` against a fixed dummy Argon2id hash, so the response time doesn't reveal whether the email exists. Unit-tested below the seam, not an AC.
 - Password hashing (decision 9): `passwordHasher = { hash, verify }`, two standalone functions (safe to pass detached), on `node:crypto` `argon2("argon2id", …)`: `memory: 19456` (KiB), `passes: 2`, `parallelism: 1`, 16-byte random salt, 32-byte tag. Stored as the PHC string in AC-LOGIN-17 (unpadded standard base64). `verify` parses the PHC string, recomputes with its parameters and compares with `timingSafeEqual`. Register takes `hashPassword: passwordHasher.hash`; the session service takes `verifyPassword: passwordHasher.verify`. `index.ts` wires both.
 - Password maximum: 128 characters (JS string length) for register and login, replacing bcrypt's 72. Why 128: NIST SP 800-63B and the OWASP Authentication Cheat Sheet ask verifiers to allow at least 64 characters, so 128 leaves room for passphrases. Argon2id's cost is set by `m` and `t`, not by input length (the password is hashed once into the initial block H0, RFC 9106 §3.2), so the cap bounds request size rather than hashing time. 128 UTF-16 units are at most 384 bytes of UTF-8.
-- web: `authService` and the MSW handlers already use `${apiBase}/auth` (relative `/api/auth`). `MeResponse` is `{ id: number; email: string }` and `useAuth` reads `id`. On login success the `me` query is invalidated and the app navigates to `/`. A 401 shows `core.auth.login.error.invalidCredentials`; anything else shows `core.auth.login.error.generic` (both keys already in `core/i18n/en.json`), in an element with `role="alert"`.
+- web: `authService` and the MSW handlers already use `${apiBase}/auth` (relative `/api/auth`). `MeResponse` is `{ id: number; email: string }` and `useAuth` reads `id`. On login success the `me` query is invalidated and the app navigates to `/`. The code `INVALID_CREDENTIALS` shows `core.auth.login.error.invalidCredentials`; anything else shows `core.error.generic` (both keys already in `core/i18n/en.json`), in an element with `role="alert"`.
 
 ## Out of scope
 

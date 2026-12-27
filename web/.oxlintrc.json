@@ -384,7 +384,8 @@
     {
       "files": [
         "src/integrations/mockEndpoint.ts",
-        "src/core/auth/__tests__/login.acceptance.browser.spec.tsx"
+        "src/core/auth/__tests__/login.acceptance.browser.spec.tsx",
+        "src/test/replyWithUnknownCode.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"

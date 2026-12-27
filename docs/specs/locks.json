@@ -1,12 +1,15 @@
 {
   "docs/specs/login.md": {
     "api/src/auth/__tests__/login.acceptance.spec.ts": "af70b99193e9d275be0cc8cb16d01c37927070189f6b4a9fe6a4858d5ac376b6",
-    "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx": "cb7bd92831afeb3079cf6bd9ff9bf85ac26eff7e405ff597d569f8d453aa99b5"
+    "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx": "f7ff12ac564cc54ad98e30a6ffb1486eebe657b84e36575d4e18fecde7d88d00"
   },
   "docs/specs/errors.md": {
     "api/src/errors/__tests__/errors.acceptance.spec.ts": "5c18c915d2fde5cf0865160a03a3d3baa5f560e4811ac9b245a8e26f9335130e"
   },
   "docs/specs/api-contract.md": {
     "api/src/contract/__tests__/contract.acceptance.spec.ts": "f6c28970bc06ce1029e2ecbe6fa103d3a2356b7ac7dc271ec649f2e19bbb5dba"
+  },
+  "docs/specs/web-errors.md": {
+    "web/src/routing/__tests__/web-errors.acceptance.browser.spec.tsx": "ee64e630f61f473f010aafae30cee2f7200c8c901894a0a12f47e1cb5ec5a82f"
   }
 }

@@ -34,7 +34,7 @@ Every error in AC-ERRORS-01 to 07 also has a non-empty `en` text, no other field
 
 - Own format, not RFC 9457 problem details. The RFC allows this when an app already has a format that fits (`~/Projects/advisors/api-design/entries/own-error-format-may-fit-better.md`). There is one client, and it is ours.
 - Codes: `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`, `VALIDATION_FAILED`, `MALFORMED_JSON`, `NOT_FOUND`, `INTERNAL_ERROR`. A code never changes its meaning; its text may change.
-- `errorBodySchema` in the contract package lists the codes, so the api tests reject an unknown one. The web must treat an unknown code as a general failure: an old open tab can meet a new code (D-013).
+- `errorBodySchema` in the contract package lists the codes, so the api tests reject an unknown one. The web does not use this strict check: it accepts any code and treats an unknown one as a general failure, because an old open tab can meet a new code (D-013, `docs/specs/web-errors.md`).
 - The web mock helper (`mockEndpoint`) builds error bodies of the contract type, so it must send a code too.
 - One helper builds every error body, so a route cannot forget the code.
 - The framework's own "not found" answer is plain text (`~/Projects/advisors/api-design/entries/hono-default-errors-plain-text.md`), so the app sets its own.
@@ -42,7 +42,7 @@ Every error in AC-ERRORS-01 to 07 also has a non-empty `en` text, no other field
 
 ## Out of scope
 
-- The web reading the code. The register form starts with it (slice 2 in `docs/tasks/auth.md`).
+- The web reading the code: `docs/specs/web-errors.md`.
 - Which field broke the rule. The web checks its own forms first.
 - `USERNAME_TAKEN`: arrives with usernames. The long validation text on register: fixed in the register spec.
 
