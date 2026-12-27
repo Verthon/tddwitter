@@ -14,8 +14,4 @@ Purpose: one way to call the api, cache the answer and refresh it. `pnpm gen` wr
 | 6 | A mutation refreshes the data it changes: its `useX` hook invalidates the affected queries in `onSuccess`. Use `setQueryData` only when the response is the complete new state, as for a like | not checked |
 | 7 | No optimistic updates by default: the screen changes after the api answers | not checked |
 
-## Known deviations
-
-`core/auth` still has the old shape: `authService.ts` uses plain `fetch`, `authQueries.ts` keeps all queries in one object and sets `retry: false`. The files are exempt in `web/.oxlintrc.json`. Do not copy them.
-
 Reference: `web/src/engagement/`.

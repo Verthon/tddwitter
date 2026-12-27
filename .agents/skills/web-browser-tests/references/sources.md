@@ -26,5 +26,4 @@ Verified from installed sources (`node_modules`) or with a temporary spec on chr
 Repo-observed (run on chromium and webkit):
 - Under `MemoryRouter`, `globalThis.location.pathname` stays `/`.
 - `{ once: true }` handler consumed after a `delay('infinite')` test.
-- Query-level `retry: 3` in `useInfiniteTimeline` makes error tests take about 7 s.
 - Base UI timeline cards: the `relative z-10` content layer intercepts pointer events over the stretched `<Link>`; Playwright reports "subtree intercepts pointer events".

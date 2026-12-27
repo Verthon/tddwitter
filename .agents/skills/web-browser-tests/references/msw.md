@@ -1,6 +1,6 @@
 # MSW per-test overrides (msw 3.0.11, browser worker)
 
-Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrations/mockEndpoint.ts`. Lint bans `http` and `HttpResponse` from `msw` and `msw/http` everywhere else. Method and path come from the endpoint in `@tddwitter/contract/endpoints`, so a handler cannot drift from the service. The resolver gets `request`, typed `params`, and the helpers `ok(body, status?)`, `error(status, message)`, `noContent()`, `networkError()`.
+Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrations/mockEndpoint.ts`. Lint bans `http` and `HttpResponse` from `msw` and `msw/http` everywhere else. Method and path come from the endpoint in `@tddwitter/contract/endpoints`, so a handler cannot drift from the service. The resolver gets `request`, typed `params`, and the helpers `ok(body, status?)`, `error(status, code, message)`, `noContent()`, `networkError()`.
 
 `ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. Endpoints marked `mockFirst` have no schema yet: annotate the fixture with the slice's web type.
 
@@ -36,9 +36,11 @@ await expect.element(page.getByRole('button', { name: /^like/i })).toBeVisible()
 
 ## HTTP error (4xx/5xx)
 
+Render the page, not the list: a query without data throws to the `PageErrorBoundary` of its page.
+
 ```tsx
-worker.use(mockEndpoint(endpoints.timeline, ({ error }) => error(500, 'boom')));
-await renderWithProviders(<TimelineList />);
+worker.use(mockEndpoint(endpoints.timeline, ({ error }) => error(500, 'INTERNAL_ERROR', 'boom')));
+await renderWithProviders(<Timeline />);
 await expect.element(page.getByRole('alert')).toBeVisible();
 await expect.element(page.getByRole('button', { name: enTimeline['timeline.tryAgain'] })).toBeVisible();
 ```
@@ -49,7 +51,7 @@ await expect.element(page.getByRole('button', { name: enTimeline['timeline.tryAg
 
 ```tsx
 worker.use(mockEndpoint(endpoints.timeline, ({ networkError }) => networkError()));
-await renderWithProviders(<TimelineList />);
+await renderWithProviders(<Timeline />);
 await expect.element(page.getByRole('alert')).toBeVisible();
 ```
 
@@ -125,7 +127,7 @@ await expect.poll(() => calls).toBe(1);
 ## Mutation failure keeps the user on the page
 
 ```tsx
-worker.use(mockEndpoint(endpoints.login, ({ error }) => error(401, 'Invalid email or password')));
+worker.use(mockEndpoint(endpoints.login, ({ error }) => error(401, 'INVALID_CREDENTIALS', 'Invalid email or password')));
 await renderWithProviders(<LoginPage />, { route: '/login' });
 await expect.element(page.getByRole('button', { name: enCore['core.auth.login.submitButton'] })).toBeEnabled();
 await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
@@ -136,4 +138,3 @@ await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
 - `login.acceptance.browser.spec.tsx` is locked and still uses `http` directly; it is exempt from the lint ban. Don't copy its style.
 - Unhandled requests fail tests: `setup.browser.ts` records each one in `onUnhandledFrame` and throws in `afterEach`. `defaults.error()` alone is not enough: it only logs `[MSW] Error`, and the request still gets a response (a 404 from the test server on msw 3.0.11) that a test can pass on. In `dev:mock` they only warn. Don't depend on real network calls.
 - `{ once: true }` is order-sensitive here: a preceding `delay('infinite')` test made it fail. Don't use it unless the test needs a different response for the second call.
-- Query-level `retry` overrides the test client's `retry: false`. Error tests for `useInfiniteTimeline` take about 7 s because it retries 3 times with backoff.

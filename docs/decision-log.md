@@ -241,3 +241,11 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Rejected: The maintainer sets every lock (rule until today). The order check inside `pnpm check`: there it would refuse the push, so it could not be shown to work in CI, and CI is the only place an agent cannot skip.
 - Overturn if: A merged slice does something the plain lines did not say. Or an agent rewrites a branch to hide a changed test: then CI has to compare with the pushed history.
 - Not verified: The effect on this repo. In studies, read-only tests stop test edits but not special cases in the code, and the sentence "Do not special-case tests to make them pass" cut those from 22 to 1 of 60 tasks for Sonnet 5.5 (ImpossibleBench and Truthgate, in `~/Projects/ai-guru/sdd/research/R85-proof-gaps-in-specs-and-tests.md`).
+
+## D-023. A failed first load always offers another try
+- Date: 2026-12-27
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/errors.md`, rules 1 to 8. Changes D-018: a 4xx on a first load now also goes to the page's boundary. Only a missing thing (404 on its own page) is shown in place without another try. Settles where a failed like shows its message (next to the heart) and how a code becomes text (one map in the web).
+- Why: The reader cannot tell a 400 from a 500, and both need the same way out. Queries that only add detail must not take a page down: ten failed like counts would have replaced a readable timeline.
+- Rejected: 4xx handled locally in each component (TkDodo's advice, D-018), because it needs an own error state per screen and the timeline's one had lost its button. A toast for a failed like, because it does not say which post failed.
+- Overturn if: A page gets a 4xx where trying again makes no sense, such as "not allowed".

@@ -53,7 +53,7 @@ Use this for cross-page flows. For a single page, render the page itself; it's f
 
 ## Auth state from `/me`
 
-`SignedIn`/`SignedOut` read `useAuth` (`authQueries.me()`). While the query is pending, `SignedOut` shows its children and `SignedIn` hides them. A "signed-out" assertion made right after render therefore passes before `/me` has answered, even if the app calls a different URL. Gate on the request first:
+`SignedIn`/`SignedOut` read `useAuth` (`meQuery()`). While the query is pending, `SignedOut` shows its children and `SignedIn` hides them. A "signed-out" assertion made right after render therefore passes before `/me` has answered, even if the app calls a different URL. Gate on the request first:
 
 ```tsx
 let meRequests = 0;
@@ -72,6 +72,6 @@ Verified: with `/me` held by `delay('infinite')`, the sidebar's Log in link is v
 
 ## Errored queries refetch on remount
 
-A query in `error` state refetches when a new observer mounts (`retryOnMount`, default `true`), even with `staleTime: 5 min`. `authQueries.me()` sets `retry: false`, which doesn't stop this. Consequence: after a login that navigates to another page, the new page's `SignedIn` refetches the 401'd `/me` on its own, so a test that only checks the next page stays green without `invalidateQueries`. To prove an invalidation, assert on an observer that stays mounted across the mutation, or count requests without a remount.
+A query in `error` state refetches when a new observer mounts (`retryOnMount`, default `true`), even with `staleTime: 5 min`. The test client's `retry: false` doesn't stop this. Consequence: after a login that navigates to another page, the new page's `SignedIn` refetches the 401'd `/me` on its own, so a test that only checks the next page stays green without `invalidateQueries`. To prove an invalidation, assert on an observer that stays mounted across the mutation, or count requests without a remount.
 
-Verified: unmounting and remounting a `useQuery(authQueries.me())` observer after a 401 sends a second `/me` request (chromium + webkit).
+Verified: unmounting and remounting a `useQuery(meQuery())` observer after a 401 sends a second `/me` request (chromium + webkit).

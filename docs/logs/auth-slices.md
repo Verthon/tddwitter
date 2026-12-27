@@ -42,3 +42,21 @@ One entry per slice of `docs/tasks/auth.md`. Causes come from the table in its R
 - Breaks the locked tests missed: none of 7. Recording every use is caught by unit tests.
 - Copies of the old rule that were missed: none known in documents, skills or code. `check-removed-words` lists the words, and it kept `README.md` and 11 code and config files red until Sonnet changed them. It cannot see a sentence without those words: two "Not built yet" notes and two lines in `docs/tasks/docker.md` were found by a manual search. It also skips `.env*` files, which only the maintainer can clean.
 - What the maintainer now understands, and does not yet: to fill in after they explain one request back.
+
+## Slice 0b: web error rules (2026-12-27)
+
+- Models: Opus 5.6 for the spec, tests, review and documents (tokens unknown). Sonnet for the code, fresh context: one run of about 6 minutes and 147,000 tokens, then two short rounds after the review.
+- Hand-offs to the maintainer: one, the "ok" to six plain lines (D-022).
+- Runs until green: the second `pnpm check`. The first could not start seven browser files.
+
+| What happened | Evidence | Cause | Smallest fix |
+|---|---|---|---|
+| A timeline that answers 404 lost its "Try again" | Sonnet listed it as a choice, the review compared it with the plain lines | The locked tests did not notice: they covered 400, 500 and no connection | Done: own test. For lists of failures, test each status the rule treats differently |
+| The locked test for older posts did not catch the endless requests it was written for | the break stayed green: the message pushes the scroll trigger out of view | The locked tests did not notice | Done: own test that scrolls again, 29 requests instead of 1 with the break. Try the breaks on a sketch before the lock when a test is about "does not happen" |
+| No test covered that a signed-out visitor sees no message | the break stayed green | The locked tests did not notice | Done: own test |
+| The first check failed with "failed to find the runner" | seven files, green on the second run | Unknown. Two runs from an empty cache were green, so probably an old cache on this machine | None. Delete `web/node_modules/.vite` once if it appears after pulling |
+| The mock recipes still showed the error helper without a code | `web-browser-tests/references/msw.md`, wrong since PR #8 | The rule exists, but the agent did not find or follow it | Fixed. Type-checking the recipes is still not built |
+
+- Breaks the locked tests missed: 2 of 16.
+- `pnpm gen` and the failure path: proposed no for now. The path is one line with `errorMessageKey`, and where it goes depends on the screen.
+- What the maintainer now understands, and does not yet: not recorded.

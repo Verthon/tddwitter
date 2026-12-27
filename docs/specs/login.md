@@ -129,7 +129,7 @@ Actor: visitor in the browser · Preconditions: on `/login`
 - Unknown email: still run one `verify` against a fixed dummy Argon2id hash, so the response time doesn't reveal whether the email exists. Unit-tested below the seam, not an AC.
 - Password hashing (decision 9): `passwordHasher = { hash, verify }`, two standalone functions (safe to pass detached), on `node:crypto` `argon2("argon2id", …)`: `memory: 19456` (KiB), `passes: 2`, `parallelism: 1`, 16-byte random salt, 32-byte tag. Stored as the PHC string in AC-LOGIN-17 (unpadded standard base64). `verify` parses the PHC string, recomputes with its parameters and compares with `timingSafeEqual`. Register takes `hashPassword: passwordHasher.hash`; the session service takes `verifyPassword: passwordHasher.verify`. `index.ts` wires both.
 - Password maximum: 128 characters (JS string length) for register and login, replacing bcrypt's 72. Why 128: NIST SP 800-63B and the OWASP Authentication Cheat Sheet ask verifiers to allow at least 64 characters, so 128 leaves room for passphrases. Argon2id's cost is set by `m` and `t`, not by input length (the password is hashed once into the initial block H0, RFC 9106 §3.2), so the cap bounds request size rather than hashing time. 128 UTF-16 units are at most 384 bytes of UTF-8.
-- web: `authService` and the MSW handlers already use `${apiBase}/auth` (relative `/api/auth`). `MeResponse` is `{ id: number; email: string }` and `useAuth` reads `id`. On login success the `me` query is invalidated and the app navigates to `/`. The code `INVALID_CREDENTIALS` shows `core.auth.login.error.invalidCredentials`; anything else shows `core.error.generic` (both keys already in `core/i18n/en.json`), in an element with `role="alert"`.
+- web: the auth services and the MSW handlers already use `${apiBase}/auth` (relative `/api/auth`). `MeResponse` is `{ id: number; email: string }` and `useAuth` reads `id`. On login success the `me` query is invalidated and the app navigates to `/`. The code `INVALID_CREDENTIALS` shows `core.auth.login.error.invalidCredentials`; anything else shows `core.error.generic` (both keys already in `core/i18n/en.json`), in an element with `role="alert"`.
 
 ## Out of scope
 
@@ -138,7 +138,7 @@ Actor: visitor in the browser · Preconditions: on `/login`
 - A list of active sessions, and "log out everywhere".
 - The content type of `POST /register`: it starts no session yet (slice 2).
 - Rate limiting and lockout after failed logins.
-- The `/user` profile endpoint and `useUser`.
+- The `/user` profile endpoint.
 - Migrating existing bcrypt hashes (no production data).
 - Register changes other than the hasher and the 128 maximum.
 
