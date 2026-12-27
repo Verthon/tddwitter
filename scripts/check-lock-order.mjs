@@ -10,7 +10,24 @@ const NOT_CODE = /\/(?:__tests__|test-utils|mocks)\/|^web\/src\/test\/|\/i18n\/[
 const isCode = (path) => CODE.test(path) && !NOT_CODE.test(path);
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf-8" });
+const names = (command, ...args) =>
+  git(command, "--name-only", "--no-renames", "-z", ...args).split("\0").filter(Boolean);
 const short = (sha) => sha.slice(0, 8);
+
+const blob = (sha, path) => git("ls-tree", sha, "--", path);
+
+const droppedInMerge = (sha) => {
+  const [first, second, ...more] = git("show", "-s", "--format=%P", sha).trim().split(" ");
+  if (!second) return [];
+  const parents = [first, second, ...more];
+  const paths = new Set(parents.flatMap((parent) => names("diff", parent, sha)).filter(isLocked));
+  if (more.length > 0) return [...paths];
+  const base = git("merge-base", first, second).trim();
+  return [...paths].filter((path) => {
+    const [ours, theirs, result, before] = [first, second, sha, base].map((commit) => blob(commit, path));
+    return !((result === theirs && ours === before) || (result === ours && theirs === before));
+  });
+};
 
 const commits = git("rev-list", "--reverse", "--topo-order", `${base}..${head}`).split("\n").filter(Boolean);
 
@@ -18,10 +35,8 @@ const errors = [];
 let codeStart;
 
 for (const sha of commits) {
-  const files = git("diff-tree", "-r", "-c", "--root", "--no-commit-id", "--name-only", "--no-renames", "-z", sha)
-    .split("\0")
-    .filter(Boolean);
-  const locked = files.filter(isLocked);
+  const files = names("diff-tree", "-r", "-c", "--root", "--no-commit-id", sha);
+  const locked = [...new Set([...files.filter(isLocked), ...droppedInMerge(sha)])];
   const code = files.find(isCode);
   if (codeStart) {
     for (const path of locked) {

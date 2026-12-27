@@ -8,7 +8,7 @@ The maintainer says "ok" to the behaviour in plain words. Everything after that,
 
 1. The lead agent writes the spec as `draft`. Open questions that affect a criterion block it.
 2. It tells the maintainer in a few plain lines what the user of the app will see, and waits for "ok". It asks for nothing else: no commands, no test review. Behaviour a user would notice that was not in those lines needs a new "ok".
-3. It turns each criterion into an acceptance test, updates the locked tests of other specs that the change breaks, and runs `pnpm spec:lock <name>` for every spec it changed. It commits specs, tests and locks before any code.
+3. It turns each criterion into an acceptance test, updates the locked tests of other specs that the change breaks, and runs `pnpm spec:lock <name>` for every spec it changed. It commits specs, tests and locks before any code. That commit has to type-check, so a test of a new page or route enters through `AppRoutes` or `createApp` and does not import a file that does not exist yet. If it still needs new wiring, the wiring goes first in its own PR, without new behaviour.
 4. It starts the `implementer` agent with only the spec path, the locked test paths and the allowed paths. That agent writes the code and its own tests below the seam until `pnpm check` is green. It cannot change locked tests, locks, specs or checks.
 5. The lead agent commits the code, pushes, opens the PR and waits for `Check`. It answers every review comment: a real problem goes back to the `implementer`, the rest gets a reason. The PR body quotes the plain lines and the "ok".
 6. The maintainer merges.
@@ -19,8 +19,8 @@ A locked test that turns out wrong after the code started does not change on tha
 
 | Rule | Checked by |
 |---|---|
-| The `implementer` does not change locked tests, locks, specs or checks, and does not use git | `.claude/hooks/guard-implementer.sh`: refuses the edit, and puts locked tests and `locks.json` back when a script changed them |
-| Locked tests and `locks.json` change only before the first code commit of a branch, never in the same commit | `scripts/check-lock-order.mjs` in the CI job `check`. Code is `api/src`, `web/src` and migrations, without tests, mocks and i18n texts. It cannot see a rewritten history |
+| The `implementer` does not change locked tests, locks, specs or checks, and does not use git | `.claude/hooks/guard-implementer.sh`: refuses the edit, and puts locked tests and `locks.json` back when a script changed them. The changed versions are kept in `.git/implementer-rejected/` |
+| Locked tests and `locks.json` change only before the first code commit of a branch, never in the same commit | `scripts/check-lock-order.mjs` in the CI job `check`. Code is `api/src`, `web/src` and migrations, without tests, mocks and i18n texts. It cannot see a rewritten history, and it runs the version in the PR: a PR that changes a check needs a look by the maintainer |
 | A locked test matches its lock | `scripts/check-locks.mjs` in `pnpm check` |
 | The "ok" came before the lock, and a separate agent wrote the code | not checked |
 

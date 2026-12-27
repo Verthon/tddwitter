@@ -96,6 +96,18 @@ test("a locked test that arrives from main after the code started is fine", () =
   git("switch", "main");
   commit(LOCKED, LOCKS);
   git("switch", "slice");
-  git("merge", "--no-edit", "main");
+  git("merge", "--no-ff", "--no-edit", "main");
   assert.equal(check().status, 0);
+});
+
+test("fails when a merge from main puts the older test back after the code started", () => {
+  commit(LOCKED, LOCKS);
+  commit(CODE);
+  git("switch", "main");
+  commit("README.md");
+  git("switch", "slice");
+  git("merge", "--no-ff", "--no-commit", "main");
+  git("checkout", "main", "--", LOCKED, LOCKS);
+  git("commit", "-m", "merge");
+  assert.match(check().stderr, /post\.acceptance\.spec\.ts, but the code work started/);
 });

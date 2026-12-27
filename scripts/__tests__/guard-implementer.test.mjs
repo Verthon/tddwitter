@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -80,6 +80,27 @@ test("a change made through a script is put back and reported", () => {
   rmSync(join(repo, LOCKED));
   assert.equal(after(), 2);
   assert.equal(readFileSync(join(repo, LOCKED), "utf-8"), "locked");
+});
+
+test("a script that changes a locked test and then fails is handled too", () => {
+  writeFileSync(join(repo, LOCKED), "weaker");
+  assert.equal(run({ agent_type: "implementer", hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_input: {} }), 2);
+  assert.equal(readFileSync(join(repo, LOCKED), "utf-8"), "locked");
+});
+
+test("a new acceptance test is moved out of the tree, and its text is kept", () => {
+  const added = join(repo, "web/src/new.acceptance.spec.ts");
+  writeFileSync(added, "new");
+  assert.equal(run({ agent_type: "implementer", hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: {} }), 2);
+  assert.equal(existsSync(added), false);
+  const rejected = join(repo, ".git/implementer-rejected");
+  const [call] = readdirSync(rejected);
+  assert.equal(readFileSync(join(rejected, call, "web/src/new.acceptance.spec.ts"), "utf-8"), "new");
+});
+
+test("nothing runs while a new acceptance test is not committed", () => {
+  writeFileSync(join(repo, "web/src/new.acceptance.spec.ts"), "of the lead agent");
+  assert.equal(bash("pnpm check"), 2);
 });
 
 test("nothing runs while a locked test has uncommitted changes, so putting it back never loses someone else's edit", () => {
