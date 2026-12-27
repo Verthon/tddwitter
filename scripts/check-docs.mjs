@@ -38,7 +38,7 @@ for (const path of guides) {
 }
 
 const LOG = "docs/decision-log.md";
-const FIRST_CHECKED = 23;
+const FIRST_CHECKED = 24;
 const FIELDS = ["Date", "Decided by", "What", "Why", "Rejected", "Overturn if", "Learn"];
 const log = read(LOG);
 const entries = [...log.matchAll(/^## D-(\d{3})\. .+$/gm)].filter(([, number]) => number !== "000");
