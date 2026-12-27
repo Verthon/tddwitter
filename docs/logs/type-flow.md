@@ -194,3 +194,11 @@ Rule numbers 1 to 7 are the skill's rules. `slices` means "slices import each ot
 - Caught by: maintainer
 - Tool could catch it: yes, dependency-cruiser (now does)
 
+
+### 2026-12-27, web/src/api/apiFetch.ts:17, rule 1
+- Kind: exception
+- Before: `errorBodySchema` from the contract, which accepts only the known codes
+- After: `z.object({ error: z.object({ code: z.string() }) })` (hand-written in web)
+- Caught by: agent self-check, while building docs/specs/web-errors.md
+- Tool could catch it: no
+- Reason: the spec requires a tolerant read where any string is a valid code, and the strict schema stays for the api (AC-ERRORS-08)

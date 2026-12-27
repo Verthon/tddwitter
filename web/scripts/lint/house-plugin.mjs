@@ -131,6 +131,33 @@ export default {
         }
       },
     })),
+    'no-error-message': rule((context) => {
+      const report = (node) =>
+        context.report({
+          node,
+          message:
+            'No error text on the screen or in a condition. Use errorMessageKey or the status (docs/architecture/web/errors.md).',
+        });
+      const isError = (node) =>
+        /error$/i.test(nameOf(node?.property ?? node) ?? '');
+
+      return {
+        MemberExpression(node) {
+          if (nameOf(node.property) === 'message' && isError(node.object)) {
+            report(node);
+          }
+        },
+        VariableDeclarator(node) {
+          if (
+            node.id.type === 'ObjectPattern' &&
+            isError(node.init) &&
+            node.id.properties.some((p) => nameOf(p.key) === 'message')
+          ) {
+            report(node);
+          }
+        },
+      };
+    }),
     'no-inline-on-error': rule((context) => ({
       CallExpression(node) {
         if (

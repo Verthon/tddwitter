@@ -1,6 +1,7 @@
 import { type JSX, lazy, Suspense } from 'react';
 import { Outlet, Route, Routes } from 'react-router';
 
+import { FailureToasts } from '../core/components/FailureToasts';
 import { PageLoader } from '../ui/PageLoader/PageLoader';
 
 import { routesConfig } from './routesConfig';
@@ -47,16 +48,18 @@ const NotFoundPage: LazyComponent = lazy(
 const RootLayout = () => <Outlet />;
 
 export const AppRoutes = () => (
-  <Suspense fallback={<PageLoader />}>
-    <Routes>
-      <Route element={<RootLayout />}>
-        <Route path={routesConfig.home} element={<TimelinePage />} />
-        <Route path={routesConfig.login} element={<LoginPage />} />
-        <Route path={routesConfig.signup} element={<RegisterPage />} />
-        <Route path={routesConfig.createPost} element={<CreatePostPage />} />
-        <Route path={routesConfig.post} element={<PostDetailPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
-  </Suspense>
+  <FailureToasts>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route element={<RootLayout />}>
+          <Route path={routesConfig.home} element={<TimelinePage />} />
+          <Route path={routesConfig.login} element={<LoginPage />} />
+          <Route path={routesConfig.signup} element={<RegisterPage />} />
+          <Route path={routesConfig.createPost} element={<CreatePostPage />} />
+          <Route path={routesConfig.post} element={<PostDetailPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  </FailureToasts>
 );

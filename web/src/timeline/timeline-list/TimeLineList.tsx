@@ -13,21 +13,15 @@ const LoadingState = () => {
   );
 };
 
-const ErrorState = ({ message }: { message?: string }) => {
+const OlderPostsFailed = ({ onRetry }: { onRetry: () => void }) => {
   const { t } = useTranslation();
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center py-8 gap-3"
+      className="flex flex-col items-center justify-center py-4 gap-3"
     >
-      <div className="text-sm text-red-600">
-        {message || t('timeline.error')}
-      </div>
-      <Button
-        onClick={() => globalThis.location.reload()}
-        variant="outline"
-        size="sm"
-      >
+      <div className="text-sm text-red-600">{t('timeline.olderFailed')}</div>
+      <Button onClick={onRetry} variant="outline" size="sm">
         {t('timeline.tryAgain')}
       </Button>
     </div>
@@ -80,9 +74,8 @@ export const TimelineList = () => {
   const { t } = useTranslation();
   const {
     data,
-    error,
     isLoading,
-    isError,
+    isFetchNextPageError,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
@@ -94,7 +87,12 @@ export const TimelineList = () => {
     const observer = new IntersectionObserver(
       (entries) => {
         const latest = entries.at(-1);
-        if (latest?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        if (
+          latest?.isIntersecting &&
+          hasNextPage &&
+          !isFetchingNextPage &&
+          !isFetchNextPageError
+        ) {
           void fetchNextPage();
         }
       },
@@ -106,14 +104,10 @@ export const TimelineList = () => {
     }
 
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   if (isLoading) {
     return <LoadingState />;
-  }
-
-  if (isError) {
-    return <ErrorState message={error?.message} />;
   }
 
   const allItems = data ?? [];
@@ -148,9 +142,17 @@ export const TimelineList = () => {
 
         {isFetchingNextPage && <LoadingMoreIndicator />}
 
-        {hasNextPage && !isFetchingNextPage && (
+        {hasNextPage && !isFetchingNextPage && !isFetchNextPageError && (
           <LoadMoreButton
             onClick={() => {
+              void fetchNextPage();
+            }}
+          />
+        )}
+
+        {isFetchNextPageError && !isFetchingNextPage && (
+          <OlderPostsFailed
+            onRetry={() => {
               void fetchNextPage();
             }}
           />

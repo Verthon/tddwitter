@@ -1,9 +1,11 @@
 import { Form } from '@base-ui/react/form';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { errorMessageKey } from 'src/core/services/errorMessageKey';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { Button } from 'src/ui/Button/Button';
 import { Field } from 'src/ui/field/Field';
+import { Text } from 'src/ui/text/Text';
 import * as z from 'zod/mini';
 import { useRegister } from '../hooks/useRegister';
 
@@ -48,7 +50,7 @@ export const RegisterForm = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [errors, setErrors] = useState({});
-  const { register, isPending } = useRegister();
+  const { register, isPending, error } = useRegister();
 
   const submitForm = async (formValues: Form.Values) => {
     const schema = createSchema(t);
@@ -81,7 +83,6 @@ export const RegisterForm = () => {
       validationMode="onBlur"
       onFormSubmit={(formValues) => {
         void submitForm(formValues).then((response) => {
-          console.log('response.errors', response.errors);
           setErrors(response.errors);
         });
       }}
@@ -111,6 +112,12 @@ export const RegisterForm = () => {
         <Field.Control type="password" autoComplete="new-password" required />
         <Field.Error />
       </Field.Root>
+
+      {error && (
+        <Text as="p" role="alert" size="sm" color="error">
+          {t(errorMessageKey(error))}
+        </Text>
+      )}
 
       <div className="flex flex-col gap-3">
         <Button

@@ -2,11 +2,13 @@ import { Field } from '@base-ui/react/field';
 import { Form } from '@base-ui/react/form';
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { errorMessageKey } from 'src/core/services/errorMessageKey';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { routesConfig } from '../../routing/routesConfig';
 import { Box } from '../../ui/box/Box';
 import { Button } from '../../ui/Button/Button';
 import { Heading } from '../../ui/heading/Heading';
+import { Text } from '../../ui/text/Text';
 import { useCreatePost } from '../hooks/useCreatePost';
 
 const MAX_CHARS = 300;
@@ -17,7 +19,7 @@ export const CreatePostForm = () => {
   const charCountId = useId();
   const [content, setContent] = useState('');
   const navigate = useNavigate();
-  const { mutate, isPending } = useCreatePost();
+  const { mutate, isPending, error } = useCreatePost();
 
   const remainingChars = MAX_CHARS - content.length;
   const isOverLimit = remainingChars < 0;
@@ -82,6 +84,11 @@ export const CreatePostForm = () => {
             </output>
           </div>
         </Field.Root>
+        {error && (
+          <Text as="p" role="alert" size="sm" color="error">
+            {t(errorMessageKey(error))}
+          </Text>
+        )}
         <Button
           type="submit"
           isDisabled={isOverLimit || content.trim().length === 0 || isPending}

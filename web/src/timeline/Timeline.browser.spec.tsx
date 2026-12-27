@@ -1,4 +1,7 @@
+import { endpoints } from '@tddwitter/contract/endpoints';
 import enEngagement from 'src/engagement/i18n/en.json';
+import { mockEndpoint } from 'src/integrations/mockEndpoint';
+import { worker } from 'src/integrations/mockServer';
 import { AppRoutes } from 'src/routing/Routes';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import enTimeline from 'src/timeline/i18n/en.json';
@@ -80,5 +83,24 @@ describe('Timeline', () => {
       )
       .toBeVisible();
     await expect.element(feed()).toBeInTheDocument();
+  });
+
+  it('offers another try when the timeline answers 404', async () => {
+    worker.use(
+      mockEndpoint(endpoints.timeline, ({ error }) =>
+        error(404, 'NOT_FOUND', 'technical text of the api'),
+      ),
+    );
+
+    await renderWithProviders(<Timeline />);
+
+    await expect
+      .element(page.getByRole('alert'))
+      .toMatchTextContent(new RegExp(enTimeline['timeline.error']));
+    await expect
+      .element(
+        page.getByRole('button', { name: enTimeline['timeline.tryAgain'] }),
+      )
+      .toBeVisible();
   });
 });
