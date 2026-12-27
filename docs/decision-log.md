@@ -249,3 +249,12 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Why: The reader cannot tell a 400 from a 500, and both need the same way out. Queries that only add detail must not take a page down: ten failed like counts would have replaced a readable timeline.
 - Rejected: 4xx handled locally in each component (TkDodo's advice, D-018), because it needs an own error state per screen and the timeline's one had lost its button. A toast for a failed like, because it does not say which post failed.
 - Overturn if: A page gets a 4xx where trying again makes no sense, such as "not allowed".
+
+## D-024. Skills link to real code and keep an example only when no code shows it
+- Date: 2026-12-27
+- Decided by: maintainer agreed, agent proposed
+- What: `docs/architecture/agent-context.md`. 39 of the 56 `ts` and `tsx` examples in the skills are gone, and `scripts/check-docs.mjs` fails on a path in a skill that does not exist.
+- Why: The examples were copies of code that `pnpm gen` writes or that is already in the repo. A copy goes stale when the code changes, and an agent then follows the old version. Real code is type-checked, linted and tested. The skills keep what code cannot say: traps, verified behaviour and sources.
+- Rejected: Keep every example and only type-check it with `scripts/check-recipes.mjs`, because an example can compile and still show an old rule: the login error example in the `base-ui` skill did. Remove every example, because dialog, menu and CORS have no real code yet.
+- Overturn if: Agents open many files to find what one short example showed, or copy a wrong part of a linked file.
+- Learn: Before a skill gets an example, ask whether the generator or a real file already shows it. Two of the kept examples passed the type check and failed when run.

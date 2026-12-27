@@ -1,5 +1,5 @@
-import { globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const root = process.argv[2] ?? ".";
 const read = (path) => readFileSync(join(root, path), "utf-8");
@@ -11,6 +11,39 @@ const PNPM_COMMANDS = new Set(["add", "audit", "deploy", "dlx", "exec", "fetch",
 const COMMAND = /\bpnpm((?:[ \t]+(?:--filter|-F)[ \t]+\S+)?)[ \t]+([a-z][\w:-]*)/g;
 const CODE = /```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g;
 
+const SKILLS = ".agents/skills/";
+const LINK = /\]\(([^)\s]+)\)/g;
+const EXTERNAL_LINK = /^(?:[a-z][a-z+.-]*:|#)/i;
+const PLACEHOLDER = /[<>*{}…]/;
+const PLAIN_PATH = /^(?:@\/)?[\w.-]+(?:\/[\w.-]+)+\/?$/;
+const REPO_FOLDER = /^(?:\.agents|\.claude|\.github|api|contract|docs|references|scripts|src|web)\//;
+const API_ALIAS = /^@\//;
+const INSTALLED = /(?:^|\/)node_modules\//;
+const SOURCES = ["", ".ts", ".tsx"];
+
+const isRepoPath = (word) => PLAIN_PATH.test(word) && !INSTALLED.test(word) && (REPO_FOLDER.test(word) || API_ALIAS.test(word));
+
+const existsFrom = (folders, path) =>
+  folders.some((folder) => SOURCES.some((extension) => existsSync(join(root, folder, path + extension))));
+
+const existsInRepo = (word, folder) =>
+  API_ALIAS.test(word)
+    ? existsFrom(["api/src"], word.replace(API_ALIAS, "").replace(/\.js$/, ".ts"))
+    : existsFrom([".", "web", "api", folder], word);
+
+const missingPaths = (path, text) => {
+  const folder = dirname(path);
+  const words = [...text.matchAll(CODE)]
+    .filter(([, , inline]) => inline)
+    .flatMap(({ 2: inline, index }) => inline.split(/\s+/).map((word) => ({ word: word.replace(/(?::\d+|#.*)$/, ""), index })))
+    .filter(({ word }) => isRepoPath(word) && !existsInRepo(word, folder));
+  const prose = text.replaceAll(CODE, (code) => code.replaceAll(/[^\n]/g, " "));
+  const links = [...prose.matchAll(LINK)]
+    .map(({ 1: target, index }) => ({ word: target.replace(/#.*$/, ""), target, index }))
+    .filter(({ target, word }) => !EXTERNAL_LINK.test(target) && !PLACEHOLDER.test(target) && !existsSync(join(root, folder, word)));
+  return [...words, ...links];
+};
+
 const errors = [];
 const lineAt = (text, index) => text.slice(0, index).split("\n").length;
 
@@ -21,6 +54,11 @@ const guides = globSync(
 
 for (const path of guides) {
   const text = read(path);
+  if (path.startsWith(SKILLS)) {
+    for (const { word, index } of missingPaths(path, text)) {
+      errors.push(`${path}:${lineAt(text, index)}: "${word}" does not exist. Rule: docs/architecture/agent-context.md`);
+    }
+  }
   const home = PACKAGES.find((name) => path.startsWith(`${name}/`));
   for (const code of text.matchAll(CODE)) {
     for (const command of code[0].matchAll(COMMAND)) {

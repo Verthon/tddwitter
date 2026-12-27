@@ -1,11 +1,11 @@
 ---
 name: web-browser-tests
-description: Recipes and pitfalls for writing, fixing or reviewing web component and page tests (`web/**/*.browser.spec.tsx`) on Vitest 5 browser mode with vitest-browser-react, MSW overrides, React Router and React Query. Use before touching any `*.browser.spec.tsx`.
+description: Examples and pitfalls for writing, fixing or reviewing web component and page tests (`web/**/*.browser.spec.tsx`) on Vitest 5 browser mode with vitest-browser-react, MSW overrides, React Router and React Query. Use before touching any `*.browser.spec.tsx`.
 ---
 
 # Web browser tests
 
-Every snippet here was run green on chromium and webkit with vitest 5.0.5, vitest-browser-react 2.3.0, playwright 1.64.1 and msw 3.0.11.
+Everything here was run green on chromium and webkit with vitest 5.0.5, vitest-browser-react 2.3.0, playwright 1.64.1 and msw 3.0.11.
 
 ## Setup facts
 
@@ -25,38 +25,19 @@ Every snippet here was run green on chromium and webkit with vitest 5.0.5, vites
 
 ## Rendering
 
-Use `renderWithProviders` from `src/test/renderWithProviders.tsx`. Each call gets a fresh QueryClient (`retry: false`), i18n and a `MemoryRouter`.
+Use `renderWithProviders` from `web/src/test/renderWithProviders.tsx`. Each call gets a fresh QueryClient (`retry: false`), i18n and a `MemoryRouter`. See `web/src/core/auth/pages/LoginPage.browser.spec.tsx`.
 
-```tsx
-import { renderWithProviders } from 'src/test/renderWithProviders';
-
-await renderWithProviders(<LikeButton postId="p1" />);
-await renderWithProviders(<LoginPage />, { route: '/login' });
-await renderWithProviders(<PostDetailPage />, { route: '/post/1', path: '/post/:id' });
-```
-
-- `route` is the initial URL and `path` is the `<Route path>` the UI is mounted on (defaults to `route`). Pass `path` when the page reads `useParams`.
+- `route` is the initial URL and `path` is the `<Route path>` the UI is mounted on (defaults to `route`). Pass `path` when the page reads `useParams`: [example](references/router-and-query.md#route-params).
 - If the code navigates away from `path`, a probe renders the new pathname in `getByTestId('location')`. See [references/router-and-query.md](references/router-and-query.md).
 - Always `await` the render. It returns a Promise.
 
 ## Text comes from i18n, not literals
 
-```tsx
-import enCore from 'src/core/i18n/en.json';
-
-page.getByRole('button', { name: enCore['core.auth.login.submitButton'] });
-page.getByLabelText(enCore['core.auth.register.passwordLabel']);
-page.getByRole('button', { name: enEngagement['engagement.like.ariaLabel'] });
-```
+Import the feature's `en.json` and use its keys, as in `web/src/core/auth/pages/LoginPage.browser.spec.tsx`.
 
 Matching is exact, so `Password` doesn't match `Confirm Password` and `Like` doesn't match `Unlike`. `exact: true` is the default, so don't add it. Don't loosen with `exact: false` or a regex either: `/like/i` also matches `Unlike` and makes the test pass whatever state is rendered.
 
-Keys with simple `{placeholder}` values: fill them in the test.
-
-```tsx
-enComposer['composer.form.charCount'].replace('{remaining}', '256').replace('{max}', '300');
-enTimeline['timeline.viewPost'].replace('{username}', 'johndoe');
-```
+Keys with simple `{placeholder}` values: fill them in the test with `replace`, as in "fills the create post form with content" in `web/src/composer/CreatePost.browser.spec.tsx`.
 
 ICU plural keys (`{count, plural, …}`) can't be filled this way; assert the rendered literal (`'1,230 likes'`).
 
@@ -68,45 +49,17 @@ ICU plural keys (`{count, plural, …}`) can't be filled this way; assert the re
 4. `getByAltText`, `getByTitle`.
 5. `getByTestId` is a last resort (the router probe is the only sanctioned use).
 
-```tsx
-const feed = page.getByRole('feed', { name: 'Timeline feed' });
-await expect.element(feed.getByRole('listitem').first()).toBeVisible();
-await expect.poll(() => feed.getByRole('listitem').length).toBe(10);
-await expect.element(feed.getByRole('listitem').filter({ hasText: 'johndoe' })).toBeVisible();
-await expect.element(page.getByRole('link', { name: 'View post by johndoe' })).toHaveAttribute('href', '/post/1');
-```
+The test "loads timeline items automatically on scroll in mobile viewport" in `web/src/timeline/Timeline.browser.spec.tsx` scopes to the feed, counts its items and filters one by text.
 
 Scope with chaining or `filter`. Use `first()`/`nth()` only after scoping.
 
 ### Elements that stay in the DOM when "closed"
 
-Off-canvas drawers that slide with `translate-x-*` are always rendered and count as visible. Assert position instead, on a child that fits the viewport fully (a `h-screen` container with padding gives a ratio below 1):
-
-```tsx
-await page.viewport(414, 896);
-await renderWithProviders(<ShellNav />);
-const homeLink = page
-  .getByRole('complementary', { name: 'Sidebar navigation' })
-  .getByRole('link', { name: enCore['core.nav.home'] });
-await expect.element(homeLink).not.toBeInViewport();
-await userEvent.click(page.getByRole('button', { name: enCore['core.toggleMenu'] }));
-await expect.element(homeLink).toBeInViewport({ ratio: 1 });
-```
+Off-canvas drawers that slide with `translate-x-*` are always rendered and count as visible. Assert position instead, on a child that fits the viewport fully (a `h-screen` container with padding gives a ratio below 1). See `web/src/core/shell/shell-nav/ShellNav.browser.spec.tsx`.
 
 ### Infinite scroll
 
-Prove the count grows: assert the first page, scroll, then assert the full fixture length.
-
-```tsx
-import { timelineMockItems } from 'src/timeline/mocks/fixtures';
-
-await page.viewport(414, 896);
-await renderWithProviders(<Timeline />);
-await expect.poll(() => feed.getByRole('listitem').length).toBe(10);
-window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-await expect.poll(() => feed.getByRole('listitem').length).toBe(timelineMockItems.length);
-await expect.element(page.getByText(enTimeline['timeline.endOfTimeline'])).toBeVisible();
-```
+Prove the count grows: assert the first page, scroll, then assert the full fixture length. See "loads timeline items automatically on scroll in mobile viewport" in `web/src/timeline/Timeline.browser.spec.tsx`.
 
 ## Assertions
 
@@ -121,13 +74,12 @@ Never write `expect(locator.element())...` or `expect(locator.length)...` for so
 
 ## Interactions
 
+Viewport, `fill` and `click`: `web/src/composer/CreatePost.browser.spec.tsx`. Keyboard and focus:
+
 ```tsx
 import { page, userEvent } from 'vitest/browser';
 
-await page.viewport(414, 896);
-await userEvent.fill(page.getByLabelText(enCore['core.auth.login.emailLabel']), 'user@example.com');
-await userEvent.click(page.getByRole('button', { name: enCore['core.auth.login.submitButton'] }));
-await userEvent.click(email);
+await userEvent.click(page.getByLabelText(enCore['core.auth.login.emailLabel']));
 await userEvent.keyboard('a@b.co');
 await userEvent.tab();
 await expect.element(page.getByLabelText(enCore['core.auth.login.passwordLabel'])).toHaveFocus();
@@ -154,18 +106,9 @@ For required-field checks, `toBeInvalid()` on each field is enough. Don't assert
 
 Override per test with `worker.use(...)` from `src/integrations/mockServer`. The reset happens automatically after each test.
 
-Write handlers only with `mockEndpoint` (lint bans `http` and `HttpResponse` from `msw`), and build fixtures with the Test Data Builders: `src/integrations/mocks/build<Type>.ts` for api types, `src/core/auth/mocks/builders.ts` for auth.
+Write handlers only with `mockEndpoint` (lint bans `http` and `HttpResponse` from `msw`), and build fixtures with the Test Data Builders: `src/integrations/mocks/build<Type>.ts` for api types, `src/core/auth/mocks/builders.ts` for auth. See "offers another try when the timeline answers 404" in `web/src/timeline/Timeline.browser.spec.tsx`.
 
-```tsx
-import { endpoints } from '@tddwitter/contract/endpoints';
-import { mockEndpoint } from 'src/integrations/mockEndpoint';
-import { worker } from 'src/integrations/mockServer';
-import { buildAccount } from 'src/core/auth/mocks/builders';
-
-worker.use(mockEndpoint(endpoints.me, ({ ok }) => ok(buildAccount({ email: 'reader@example.test' }))));
-```
-
-For error, network failure, slow/loading, request-body capture and mutation-failure recipes, see [references/msw.md](references/msw.md).
+For error, network failure, slow/loading, request-body capture and mutation-failure tests, see [references/msw.md](references/msw.md).
 
 ## Pitfalls
 

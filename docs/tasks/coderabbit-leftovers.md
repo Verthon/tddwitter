@@ -11,11 +11,12 @@ A CodeRabbit finding that a lint rule or a test can catch gets one, so the same 
 
 - Comments from PRs #1 to #6 compared with the code on 2026-12-26, from #9 to #11 on 2026-12-27. The real ones are fixed, except those in "Next".
 - Checks added on 2026-12-27, on branch `guard-review-findings`: `check-recipes.mjs`, `check-docs.mjs`, three patterns in `check-escapes.mjs`, the comparison with `main` in `check-mock-first.mjs`, and tests for the check scripts, the hook, the browser setup and the mocks.
+- Copied code examples removed from the skills where a real file shows the same (D-024). `check-docs.mjs` fails on a path in a skill that does not exist.
 - Seven of the original bugs were put back one at a time, and a test failed each time.
 
 ## Next
 
-1. [ ] Merge PR #11, then open the PR for `guard-review-findings`, which is built on it. Done when `Check` is green and the review comments are answered.
+1. [ ] Push the branch `guard-review-findings` and open its PR. Done when `Check` is green and the review comments are answered.
 2. [ ] Spec locks (PR #6): `scripts/check-locks.mjs --update` writes `locks.json` first and the spec's status second. An interrupted run leaves them out of step, and two runs at once can lose an entry. From reading the code, not reproduced. Done when a test in `scripts/__tests__/check-specs.test.mjs` shows that a half-finished lock is reported or repaired.
 3. [ ] Mock-first specs (PR #5): a locked spec can name an endpoint in `Mock-first:` without a browser test for that endpoint. Open question: how a check recognises the test, because one that enters through `AppRoutes` may never name the endpoint. Done when `scripts/check-mock-first.mjs` fails on such a spec, or this is rejected with a reason.
 4. [ ] `scripts/check-escapes.mjs` (PR #6): the text `"eslint-disable"` inside a string fails the check. Low value: the failure is easy to spot, and a proper fix needs a parser. Matching only after `//` or `/*` could miss a directive in a multi-line comment. Proposal: reject.

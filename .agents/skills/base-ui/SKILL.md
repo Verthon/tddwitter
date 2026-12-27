@@ -19,34 +19,13 @@ The package is `@base-ui/react` (not the old `@base-ui-components/react`). base-
 
 ## Imports
 
-Import each component from its subpath and use the namespace's parts and types:
-
-```tsx
-import { Field as BaseField } from '@base-ui/react/field';
-
-const FieldLabel = (props: BaseField.Label.Props) => (
-  <BaseField.Label {...props} className="text-sm font-medium text-gray-900 data-disabled:opacity-50" />
-);
-```
+Import each component from its subpath and use the namespace's parts and types: `web/src/ui/field/Field.tsx`.
 
 Subpaths in 1.0.0 include `button`, `field`, `form`, `input`, `dialog`, `alert-dialog`, `menu`, `popover`, `tooltip`, `toast`, `avatar`, `tabs`, `switch`, `checkbox`, `scroll-area`, `separator`, `toggle`.
 
 ## Wrapping a part in `src/ui`
 
-Pattern used by `src/ui/field/Field.tsx`: take the part's `Props` type, spread it, then set `className` **after** the spread so callers can't override styling.
-
-```tsx
-const FieldControl = (props: BaseField.Control.Props) => (
-  <BaseField.Control
-    {...props}
-    className="h-10 w-full rounded-md border border-gray-200 pl-3.5 data-invalid:border-red-500"
-  />
-);
-
-export const Field = { Root: FieldRoot, Label: FieldLabel, Control: FieldControl, Error: FieldError };
-```
-
-To drop `className` from the public type too: `Omit<BaseField.Control.Props, 'className'>`.
+See `FieldControl` in `web/src/ui/field/Field.tsx`: take the part's `Props` type without `className` (`StrictOmit`), spread it, then set `className` **after** the spread so callers can't override styling.
 
 ## Styling state
 
@@ -88,7 +67,7 @@ Swap the element a part renders, keeping its behaviour and ARIA wiring:
 <Field.Control render={<textarea rows={4} />} />
 ```
 
-Verified: `getByLabelText` resolves to the `<textarea>`. A custom component passed to `render` must accept `ref` and spread all props onto its DOM node. The function form `render={(props, state) => …}` exists for full control; `CreatePostForm` uses it, but the element form is enough for a textarea.
+Verified: `getByLabelText` resolves to the `<textarea>`. A custom component passed to `render` must accept `ref` and spread all props onto its DOM node. The function form `render={(props, state) => …}` exists for full control; `web/src/composer/components/CreatePostForm.tsx` uses it, but the element form is enough for a textarea.
 
 ## Pitfalls
 

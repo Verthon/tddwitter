@@ -10,7 +10,7 @@ Agents get library and testing know-how from repo skills loaded only when a task
 ## Decisions
 
 1. Rules stay in `docs/architecture/` and `AGENTS.md` files (single source). Skills hold verified how-tos and link to the rules (option A; option B, rules in skills, rejected because a skill that doesn't fire skips the rules silently).
-2. Skill format: `.agents/skills/<name>/` + `.claude/skills/<name>` symlink, lean `SKILL.md`, `references/*.md`, recipes verified in the repo, `Sources` section.
+2. Skill format: `.agents/skills/<name>/` + `.claude/skills/<name>` symlink, lean `SKILL.md`, `references/*.md`, `Sources` section. When a skill holds a code example: `docs/architecture/agent-context.md`.
 3. Skills are produced by an agent running `deep-research` against pinned versions; rule changes it suggests come back as proposals.
 
 ## Done

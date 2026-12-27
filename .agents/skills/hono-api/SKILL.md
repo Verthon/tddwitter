@@ -7,7 +7,7 @@ description: Hono 4.11 how-tos for this repo's api. Use when writing or testing 
 
 The rules live in `docs/architecture/api/` ([building-blocks](../../../docs/architecture/api/building-blocks.md), [route](../../../docs/architecture/api/route.md), [result](../../../docs/architecture/api/result.md), [service](../../../docs/architecture/api/service.md)). This skill only shows how to do them in Hono 4.11.3. If the two disagree, the docs win; report the conflict.
 
-Every recipe here was run against the installed `hono@4.11.3` and `@hono/node-server@1.19.6`. Don't add packages for anything below.
+Everything here was run against the installed `hono@4.11.3` and `@hono/node-server@1.19.6`. Don't add packages for anything below.
 
 ## Load on demand
 
@@ -22,47 +22,9 @@ Every recipe here was run against the installed `hono@4.11.3` and `@hono/node-se
 
 ## Route factory
 
-The register route, as in `api/src/auth/route/route.ts`:
+See `createAuthRoutes` in `api/src/auth/route/route.ts`.
 
-```ts in=api/src/auth/route
-import { Hono } from "hono";
-
-import { errorBody } from "@/common/http/errorBody.js";
-import { readValidBody } from "@/common/http/readValidBody.js";
-import { assertNever } from "@/common/result/Result.js";
-import type { createRegisterService } from "../register/registerService.js";
-import { registerSchema } from "../register/registerValidation.js";
-
-export const createAuthRoutes = (registerService: ReturnType<typeof createRegisterService>) => {
-  const routes = new Hono();
-
-  routes.post("/register", async (c) => {
-    const body = await readValidBody(c, registerSchema);
-    const result = body._tag === "Failure" ? body : await registerService.register(body.value);
-
-    if (result._tag === "Failure") {
-      const { error } = result;
-      switch (error.type) {
-        case "MALFORMED_JSON":
-          return c.json(errorBody("MALFORMED_JSON", "Malformed JSON body"), 400);
-        case "VALIDATION_ERROR":
-          return c.json(errorBody("VALIDATION_FAILED", error.message), 400);
-        case "DUPLICATE_EMAIL":
-          return c.json(errorBody("EMAIL_TAKEN", "Email already exists"), 409);
-        default:
-          return assertNever(error);
-      }
-    }
-
-    const { id, email } = result.value;
-    return c.json({ id, email }, 201);
-  });
-
-  return routes;
-};
-```
-
-Mount it only in `createApp` in `api/src/app.ts`: `app.route("/api/auth", createAuthRoutes(registerService))`. `api/src/index.ts` builds the services and passes them in.
+Mount it only in `createApp` in `api/src/app.ts`: `app.route(AUTH_MOUNT_PATH, createAuthRoutes(registerService))`. `api/src/index.ts` builds the services and passes them in.
 
 ## Reading the request
 
@@ -80,25 +42,9 @@ Mount it only in `createApp` in `api/src/app.ts`: `app.route("/api/auth", create
 
 ## Route tests
 
-```ts
-import { createTestApp } from "@/common/test-utils/http.js";
+See `setup` and `post` in `api/src/auth/route/__tests__/register.spec.ts`: in-memory repository, `createTestApp`, `app.request`.
 
-const setup = (repository: AccountRepository = createInMemoryAccountRepository()) => ({
-  app: createTestApp(
-    createAuthRoutes(createRegisterService({ repository, hashPassword: async (p) => `hashed:${p}` })),
-  ),
-});
-
-const { app } = setup();
-const res = await app.request("/register", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ email: "a@example.com", password: "correct-horse-1" }),
-});
-expect(res.status).toBe(201);
-```
-
-Paths in tests are relative to the sub-app (`/register`, not `/api/auth/register`). For the unexpected path use `rejectWith(new Error("…"))` and spy on `console.error`; see `api/src/auth/route/__tests__/register.spec.ts`. Cookies: [references/testing.md](references/testing.md).
+Paths in tests are relative to the sub-app (`/register`, not `/api/auth/register`). For the unexpected path use `rejectWith(new Error("…"))` and spy on `console.error`; see the test "returns a generic 500 without leaking details when the repository throws" in the same file. Cookies: [references/testing.md](references/testing.md).
 
 ## `@hono/node-server`
 
