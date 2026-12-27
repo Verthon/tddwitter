@@ -13,6 +13,7 @@ import {
   worker,
 } from 'src/integrations/mockServer';
 import { resetMockStores } from 'src/integrations/mockStore';
+import { releaseHeldResponses } from './heldResponses';
 
 const unhandledRequests: string[] = [];
 
@@ -40,18 +41,20 @@ beforeAll(async () => {
   worker.use(avatarImageHandler);
 });
 afterEach(() => {
+  releaseHeldResponses();
   resetHandlers();
   resetMockStores();
   worker.use(avatarImageHandler);
-  const unhandled = unhandledRequests.splice(0);
-  if (unhandled.length > 0) {
-    throw new Error(`Requests with no MSW handler:\n${unhandled.join('\n')}`);
-  }
-  const violations = contractViolations.splice(0);
-  if (violations.length > 0) {
+  const errors = [
+    ...unhandledRequests
+      .splice(0)
+      .map((label) => new Error(`Request with no MSW handler: ${label}`)),
+    ...contractViolations.splice(0),
+  ];
+  if (errors.length > 0) {
     throw new AggregateError(
-      violations,
-      violations.map((violation) => violation.message).join('\n'),
+      errors,
+      errors.map((error) => error.message).join('\n'),
     );
   }
 });

@@ -13,8 +13,10 @@ import { endpoints } from '@tddwitter/contract/endpoints';
 import { delay } from 'msw/utils/delay';
 import { mockEndpoint } from 'src/integrations/mockEndpoint';
 import { worker } from 'src/integrations/mockServer';
-import { buildLikeMetadata } from 'src/integrations/mocks/engagementBuilders.gen';
-import { buildPost, buildTimelinePage } from 'src/integrations/mocks/timelineBuilders.gen';
+import { buildLikeMetadata } from 'src/integrations/mocks/buildLikeMetadata';
+import { buildPost } from 'src/integrations/mocks/buildPost';
+import { buildTimelinePage } from 'src/integrations/mocks/buildTimelinePage';
+import { untilTestEnds } from 'src/test/heldResponses';
 import enTimeline from 'src/timeline/i18n/en.json';
 ```
 
@@ -62,10 +64,12 @@ await expect.element(page.getByText(enTimeline['timeline.noPosts'])).toBeVisible
 
 ## Loading state forever
 
+Hold the reply with `untilTestEnds()`; `afterEach` releases it. Never use `delay('infinite')`: `worker.stop()` waits for the pending request, so the file fails with a 30 s hook timeout.
+
 ```tsx
 worker.use(
   mockEndpoint(endpoints.timeline, async ({ ok }) => {
-    await delay('infinite');
+    await untilTestEnds();
     return ok(buildTimelinePage());
   }),
 );
