@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { join } from "node:path";
@@ -43,6 +44,18 @@ for (const name of readdirSync(SPECS_DIR).filter((file) => file.endsWith(".md") 
 
 const known = existsSync(KNOWN_PATH) ? JSON.parse(readFileSync(KNOWN_PATH, "utf-8")).endpoints : [];
 const errors = [];
+const baseline = spawnSync("git", ["show", "origin/main:docs/specs/mock-first-known.json"], {
+  cwd: root,
+  encoding: "utf-8",
+});
+if (baseline.status === 0) {
+  const before = JSON.parse(baseline.stdout).endpoints;
+  for (const endpoint of known.filter((name) => !before.includes(name))) {
+    errors.push(`docs/specs/mock-first-known.json: "${endpoint}" is new. The list only shrinks: write a spec for the endpoint`);
+  }
+} else if (process.env.CI) {
+  errors.push(`docs/specs/mock-first-known.json: cannot read the version on main to compare with. ${baseline.stderr.trim()}`);
+}
 for (const endpoint of mockFirst) {
   if (covered.has(endpoint) || known.includes(endpoint)) continue;
   errors.push(

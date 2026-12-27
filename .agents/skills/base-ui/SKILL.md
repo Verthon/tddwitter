@@ -63,7 +63,7 @@ Base UI sets `data-*` attributes for state; style them with Tailwind's `data-<na
 `className` also accepts a function of the part's state:
 
 ```tsx
-<Button disabled className={(state) => (state.disabled ? 'opacity-50' : 'opacity-100')}>
+<Button disabled className={(state) => (state.disabled ? 'opacity-50' : 'opacity-100')} />
 ```
 
 Prefer the `data-*` variant in a static string; use the function only when the classes differ by more than one variant.
@@ -75,7 +75,7 @@ Prefer the `data-*` variant in a static string; use the function only when the c
 ```tsx
 import { Button } from '@base-ui/react/button';
 
-<Button type="submit" disabled={isPending} focusableWhenDisabled>
+<Button type="submit" disabled={isPending} focusableWhenDisabled />
 ```
 
 Verified: `aria-disabled="true"`, and Tab still focuses it.

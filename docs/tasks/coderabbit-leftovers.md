@@ -4,14 +4,13 @@ Created: 2026-12-26
 
 ## Goal
 
-Every CodeRabbit comment from PRs #1 to #6 was compared with the code on 2026-12-26. The real ones are fixed, except those below. Each one here ends fixed or rejected with a reason. Then delete this file.
+Every CodeRabbit comment from PRs #1 to #6 was compared with the code on 2026-12-26, and from #9 to #11 on 2026-12-27. CodeRabbit did not review #7 and #8. The real ones are fixed, except those below. Each one here ends fixed or rejected with a reason. Then delete this file.
 
 ## Next
 
 2. [ ] Spec locks (PR #6):
    - `scripts/check-locks.mjs --update` writes `locks.json` first and the spec's status second. An interrupted run leaves them out of step, and two runs at once can lose an entry. From reading the code, not reproduced.
 3. [ ] `scripts/check-mock-first.mjs` (PR #5):
-   - It accepts a new entry in `docs/specs/mock-first-known.json`, although the list should only shrink. A fix needs a baseline to compare with.
    - A locked spec can name an endpoint in `Mock-first:` without a browser test for that endpoint.
 4. [ ] `scripts/check-escapes.mjs` (PR #6): the text `"eslint-disable"` inside a string fails the check. Low value: the failure is easy to spot, and a proper fix needs a parser. Matching only after `//` or `/*` could miss a directive in a multi-line comment.
 5. [ ] Type-flow rules (PR #4): they are in both `.agents/skills/type-flow/SKILL.md` and D-012. The convention is rules in `docs/architecture/`, with skills linking to them.

@@ -37,7 +37,7 @@ const [errors, setErrors] = useState<Record<string, string>>({});
     const result = await login(values);
     if (!result.ok) setErrors({ password: t('core.auth.login.error.invalidCredentials') });
   }}
->
+/>
 ```
 
 Verified: the message renders in that field's `Field.Error`, the control becomes invalid (`toBeInvalid()`, `data-invalid`), and the error disappears as soon as the user edits that field. A form-level error that belongs to no field (network down) is not a field error; render it outside the fields (e.g. a `role="alert"` element or a toast).

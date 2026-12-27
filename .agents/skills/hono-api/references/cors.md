@@ -6,7 +6,7 @@
 import { cors } from "hono/cors";
 
 app.use("/api/*", cors({ origin: WEB_ORIGIN, credentials: true }));
-app.route("/api/auth", createAuthRoutes(...));
+app.route("/api/auth", createAuthRoutes(registerService));
 ```
 
 - Register it in `api/src/index.ts`, before any `app.route(...)`. `WEB_ORIGIN` comes from env config, never a literal in code.

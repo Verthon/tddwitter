@@ -24,7 +24,7 @@ Every recipe here was run against the installed `hono@4.11.3` and `@hono/node-se
 
 The register route, as in `api/src/auth/route/route.ts`:
 
-```ts
+```ts in=api/src/auth/route
 import { Hono } from "hono";
 
 import { errorBody } from "@/common/http/errorBody.js";

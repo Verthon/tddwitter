@@ -10,7 +10,7 @@
     "dev:api": "pnpm --filter api dev",
     "lint": "pnpm -r lint",
     "type-check": "pnpm -r type-check",
-    "check": "node --test \"scripts/__tests__/*.test.mjs\" && node scripts/check-escapes.mjs && node scripts/check-locks.mjs && node scripts/check-traceability.mjs && node scripts/check-removed-words.mjs && pnpm -r --workspace-concurrency=1 check && node scripts/check-mock-first.mjs",
+    "check": "node --test \"scripts/__tests__/*.test.mjs\" && node scripts/check-escapes.mjs && node scripts/check-locks.mjs && node scripts/check-traceability.mjs && node scripts/check-removed-words.mjs && node scripts/check-docs.mjs && node scripts/check-recipes.mjs && pnpm -r --workspace-concurrency=1 check && node scripts/check-mock-first.mjs",
     "test:db": "docker compose --profile test up -d --wait db-test && pnpm --filter api test:db",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "spec:lock": "node scripts/check-locks.mjs --update",

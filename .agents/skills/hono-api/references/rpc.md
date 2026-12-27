@@ -19,4 +19,4 @@ Verified here: a chained route (`new Hono().get(...)`) returning `c.json(..., 40
 ## Cheaper ways to catch drift
 
 - Acceptance tests on the api route (`app.request`) pin status codes and bodies.
-- The planned `pnpm e2e` with a real-api mode runs the same journeys against the real backend (see `docs/tasks/onboarding.md`).
+- The planned e2e run with a real-api mode runs the same journeys against the real backend (see `docs/tasks/onboarding.md`).

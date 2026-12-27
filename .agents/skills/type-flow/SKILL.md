@@ -35,7 +35,7 @@ One hand-written shape per api response. Everything else is inferred or derived 
 
 | Rule | Checked by |
 |---|---|
-| 1 contract imports only in services, queries, mocks, tests, test setup | dependency-cruiser `contract-only-in-data-layer` (`pnpm check:deps`) |
+| 1 contract imports only in services, queries, mocks, tests, test setup | dependency-cruiser `contract-only-in-data-layer` (`pnpm --filter web check:deps`) |
 | 1 no hand-written api shape | review: no tool sees a duplicated shape |
 | 2, 3, 6, 7 | review and agent self-check: no tool |
 | 4 `src/ui` imports no slice and no contract | dependency-cruiser `ui-not-to-slices`, `contract-only-in-data-layer` |

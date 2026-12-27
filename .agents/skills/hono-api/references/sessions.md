@@ -18,7 +18,7 @@ export const hashSessionId = (sessionId: string) =>
 
 ## Set, read and clear the cookie
 
-```ts
+```ts in=api/src/auth/route
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 

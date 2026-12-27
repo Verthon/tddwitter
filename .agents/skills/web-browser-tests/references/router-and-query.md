@@ -58,9 +58,9 @@ Use this for cross-page flows. For a single page, render the page itself; it's f
 ```tsx
 let meRequests = 0;
 worker.use(
-  http.get(`${apiBase}/auth/me`, () => {
+  mockEndpoint(endpoints.me, ({ error }) => {
     meRequests += 1;
-    return HttpResponse.json({ error: { en: 'Unauthorized' } }, { status: 401 });
+    return error(401, 'UNAUTHENTICATED', 'Unauthorized');
   }),
 );
 await renderWithProviders(<AppRoutes />, { route: '/login', path: '/*' });

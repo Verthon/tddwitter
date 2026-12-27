@@ -1,0 +1,60 @@
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.argv[2] ?? ".";
+const read = (path) => readFileSync(join(root, path), "utf-8");
+const scriptsOf = (dir) => new Set(Object.keys(JSON.parse(read(join(dir, "package.json"))).scripts ?? {}));
+
+const PACKAGES = ["api", "web", "contract"];
+const scripts = { root: scriptsOf("."), ...Object.fromEntries(PACKAGES.map((name) => [name, scriptsOf(name)])) };
+const PNPM_COMMANDS = new Set(["add", "audit", "deploy", "dlx", "exec", "fetch", "install", "run", "why"]);
+const COMMAND = /\bpnpm((?:[ \t]+(?:--filter|-F)[ \t]+\S+)?)[ \t]+([a-z][\w:-]*)/g;
+const CODE = /```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g;
+
+const errors = [];
+const lineAt = (text, index) => text.slice(0, index).split("\n").length;
+
+const guides = globSync(
+  ["*.md", "api/*.md", "web/*.md", ".agents/skills/**/*.md", ".claude/agents/*.md", "docs/architecture/**/*.md", "docs/specs/README.md"],
+  { cwd: root },
+).sort();
+
+for (const path of guides) {
+  const text = read(path);
+  const home = PACKAGES.find((name) => path.startsWith(`${name}/`));
+  for (const code of text.matchAll(CODE)) {
+    for (const command of code[0].matchAll(COMMAND)) {
+      const [, filter, script] = command;
+      if (PNPM_COMMANDS.has(script)) continue;
+      const target = filter.trim().split(/\s+/)[1];
+      if (target && !(target in scripts)) continue;
+      const allowed = target ? [target] : ["root", ...(home ? [home] : [])];
+      if (allowed.some((name) => scripts[name].has(script))) continue;
+      const owner = PACKAGES.find((name) => scripts[name].has(script));
+      const hint = !target && owner ? `. Write pnpm --filter ${owner} ${script}` : "";
+      errors.push(`${path}:${lineAt(text, code.index + command.index)}: "${command[0]}" is not a script${hint}`);
+    }
+  }
+}
+
+const LOG = "docs/decision-log.md";
+const FIRST_CHECKED = 23;
+const FIELDS = ["Date", "Decided by", "What", "Why", "Rejected", "Overturn if", "Learn"];
+const log = read(LOG);
+const entries = [...log.matchAll(/^## D-(\d{3})\. .+$/gm)].filter(([, number]) => number !== "000");
+entries.forEach((entry, i) => {
+  const number = Number(entry[1]);
+  const at = `${LOG}:${lineAt(log, entry.index)}`;
+  if (number !== i + 1) errors.push(`${at}: D-${entry[1]} is out of order, expected D-${String(i + 1).padStart(3, "0")}`);
+  if (number < FIRST_CHECKED) return;
+  const body = log.slice(entry.index, entries[i + 1]?.index);
+  for (const field of FIELDS) {
+    if (!new RegExp(`^- ${field}: *\\S`, "m").test(body)) errors.push(`${at}: D-${entry[1]} has no "${field}". Write "not recorded" if nobody said it`);
+  }
+});
+
+if (errors.length > 0) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+console.log(`Docs OK (${guides.length} guides, ${entries.length} decisions)`);

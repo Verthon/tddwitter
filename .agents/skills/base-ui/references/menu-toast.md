@@ -34,6 +34,7 @@ One provider near the app root, one viewport that renders `toasts`, and `useToas
 
 ```tsx
 import { Toast } from '@base-ui/react/toast';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 
 export const ToastList = () => {
   const { toasts } = Toast.useToastManager();
