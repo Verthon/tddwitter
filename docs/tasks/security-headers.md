@@ -16,7 +16,7 @@ Background, all unreviewed by the maintainer:
 
 ## Next
 
-1. [ ] Red first: a script that runs `curl -sI` against the composed stack on `/`, a deep SPA path, `/api/health` and a 404, and fails on any missing header from step 2. Run it in a new job in `.github/workflows/check.yml`.
+1. [ ] Red first: a script that runs `curl -sI` against the composed stack on `/`, a deep SPA path, `/api/health` and a 404, and fails on any missing header from step 2, or when `/api/health` lacks `Cache-Control: no-store` (step 4). Run it in a new job in `.github/workflows/check.yml`.
    - The api accepts secrets only as files (`api/src/infra/env.ts`), so the job needs throwaway secret files.
    - Commit the failing run's output in the PR body as proof that it was red.
 2. [ ] Document headers in nginx, from one `web/nginx/security-headers.conf`, `include`d in `server` and in every `location` that sets its own `add_header`:
