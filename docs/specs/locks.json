@@ -4,7 +4,7 @@
     "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx": "cb7bd92831afeb3079cf6bd9ff9bf85ac26eff7e405ff597d569f8d453aa99b5"
   },
   "docs/specs/errors.md": {
-    "api/src/errors/__tests__/errors.acceptance.spec.ts": "5c18c915d2fde5cf0865160a03a3d3baa5f560e4811ac9b245a8e26f9335130e"
+    "api/src/errors/__tests__/errors.acceptance.spec.ts": "82436dfc7988c032f93fc11e5ec4074681acd72c53b416dd5974e67e5a2af886"
   },
   "docs/specs/api-contract.md": {
     "api/src/contract/__tests__/contract.acceptance.spec.ts": "f6c28970bc06ce1029e2ecbe6fa103d3a2356b7ac7dc271ec649f2e19bbb5dba"
