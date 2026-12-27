@@ -1,23 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { authMutations, authQueries } from '../queries/authQueries';
-import { INVALID_CREDENTIALS } from '../services/authService';
-
-export type LoginErrorKind = 'invalidCredentials' | 'generic';
-
-const toLoginErrorKind = (error: Error): LoginErrorKind =>
-  error.message === INVALID_CREDENTIALS ? 'invalidCredentials' : 'generic';
+import { loginMutation } from '../queries/loginMutation';
+import { meQuery } from '../queries/meQuery';
 
 export const useLogin = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { mutate, isPending, error } = useMutation({
-    ...authMutations.login(),
+    ...loginMutation(),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: authQueries.me().queryKey,
-      });
+      await queryClient.invalidateQueries({ queryKey: meQuery().queryKey });
       void navigate('/');
     },
   });
@@ -25,6 +18,6 @@ export const useLogin = () => {
   return {
     login: mutate,
     isPending,
-    errorKind: error ? toLoginErrorKind(error) : undefined,
+    error,
   };
 };

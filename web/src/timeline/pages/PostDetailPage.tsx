@@ -1,5 +1,7 @@
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { httpStatus } from 'src/api/apiFetch';
+import { PageErrorBoundary } from 'src/core/components/PageErrorBoundary';
 import { dateService } from 'src/core/services/dateService';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { Avatar } from 'src/ui/avatar/Avatar';
@@ -9,13 +11,52 @@ import { routesConfig } from '../../routing/routesConfig';
 import { IconButton } from '../../ui/IconButton/IconButton';
 import { usePostDetail } from '../hooks/usePostDetail';
 
+const PostDetail = ({ id }: { id: string }) => {
+  const { t } = useTranslation();
+  const { data: post, isLoading, error } = usePostDetail(id);
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-8">
+        <Text>{t('postDetail.loading')}</Text>
+      </div>
+    );
+  }
+
+  if (httpStatus(error) === 404) {
+    return (
+      <div role="alert" className="text-center py-8">
+        <Text>{t('postDetail.notFound')}</Text>
+      </div>
+    );
+  }
+
+  if (!post) {
+    return null;
+  }
+
+  return (
+    <article className="flex gap-3 py-6">
+      <Avatar src={post.avatar} alt={`${post.username}'s avatar`} size={48} />
+
+      <div className="flex flex-col gap-2 flex-1 min-w-0">
+        <Text weight="bold" as="div">
+          {post.username}
+        </Text>
+        <Text as="p">{post.content}</Text>
+        <Text size="sm" as="time" dateTime={post.timestamp}>
+          {dateService.toDisplayFormat(post.timestamp)}
+        </Text>
+      </div>
+    </article>
+  );
+};
+
 export const PostDetailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-
-  const { data: post, isLoading, isError, error } = usePostDetail(id!);
 
   const handleBack = () => {
     if (location.key === 'default') {
@@ -43,38 +84,9 @@ export const PostDetailPage = () => {
         </div>
 
         <div className="p-4">
-          {isLoading && (
-            <div className="text-center py-8">
-              <Text>{t('postDetail.loading')}</Text>
-            </div>
-          )}
-
-          {isError && (
-            <div className="text-center py-8">
-              <Text>{t('postDetail.error')}</Text>
-              {error && <Text size="sm">{error.message}</Text>}
-            </div>
-          )}
-
-          {post && (
-            <article className="flex gap-3 py-6">
-              <Avatar
-                src={post.avatar}
-                alt={`${post.username}'s avatar`}
-                size={48}
-              />
-
-              <div className="flex flex-col gap-2 flex-1 min-w-0">
-                <Text weight="bold" as="div">
-                  {post.username}
-                </Text>
-                <Text as="p">{post.content}</Text>
-                <Text size="sm" as="time" dateTime={post.timestamp}>
-                  {dateService.toDisplayFormat(post.timestamp)}
-                </Text>
-              </div>
-            </article>
-          )}
+          <PageErrorBoundary message={t('postDetail.error')}>
+            <PostDetail id={id!} />
+          </PageErrorBoundary>
         </div>
       </div>
     </Shell>

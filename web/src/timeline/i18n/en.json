@@ -4,6 +4,7 @@
   "timeline.heading": "TDDWitter",
   "timeline.loading": "Loading timeline...",
   "timeline.error": "Failed to load timeline",
+  "timeline.olderFailed": "Could not load older posts",
   "timeline.tryAgain": "Try again",
   "timeline.loadingMore": "Loading more...",
   "timeline.loadMore": "Load more",
@@ -12,6 +13,7 @@
   "postDetail.title": "Post",
   "postDetail.backButton": "Go back",
   "postDetail.loading": "Loading post...",
+  "postDetail.notFound": "Post not found",
   "postDetail.error": "Failed to load post",
   "timeline.viewPost": "View post by {username}"
 }

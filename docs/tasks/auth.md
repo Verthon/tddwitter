@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8) and 1 (PR #10) are merged. Next: 0b, then a PR that makes CI break the changed code on purpose and run a real login against the running app, then slice 2. The maintainer chose this order on 2026-12-27.
+Status: slices 0 (PR #8) and 1 (PR #10) are merged, 0b is implemented. Next: a PR that makes CI break the changed code on purpose and run a real login against the running app, then slice 2. The maintainer chose this order on 2026-12-27.
 
 ## Goals
 
@@ -71,29 +71,11 @@ State, 2026-12-27: `docs/specs/errors.md` is locked with 11 acceptance tests, an
 
 After slice 1, before slice 2. Requirement: FR-28, web part.
 
-The rules exist since 2026-12-17: `docs/architecture/web/errors.md`. Only the ban on `onError` was built, so register, publish and like fail silently. This slice builds the rest. It does not design a new standard.
+Spec: `docs/specs/web-errors.md`. Rules: `docs/architecture/web/errors.md`. Reasons: D-023.
 
-Spec: `docs/specs/web-errors.md` (new).
+State, 2026-12-27: implemented by Sonnet and checked. All sixteen breaks turn a test red; two of them only the implementer's own tests, not the locked ones.
 
-Concept: why the web, not the api, owns the text a user reads.
-
-Tasks:
-1. Move `core/auth` to the shape in `docs/architecture/web/data-layer.md`: `apiFetch` instead of plain `fetch`. Then remove its exemptions in `web/.oxlintrc.json`.
-2. Build rules 1 to 4 of `errors.md`, and update its "State" and "Checked by" columns.
-3. Map each error code to a translated text, with a general text for an unknown code. Never show the api's `en` text. No component reads `error.message`. A type or lint rule checks both.
-4. Fix two conflicts in the locked `docs/specs/errors.md`, covered by the "ok" to this slice's behaviour:
-   - It says the web accepts an unknown code, but `errorBodySchema` refuses one (AC-ERRORS-08). The api needs the strict check, the web a tolerant one.
-   - Its "Out of scope" says the web starts reading codes in slice 2. It is this slice.
-
-Cards: `i18n/stable-error-code`, `i18n/one-owner-for-error-text` (both accepted), and the cards in D-018.
-
-Ask the maintainer: where does a failed like show its message? It has no form. The heart changes only after the api answers, so it does not have to jump back.
-
-Breaks to try: a mutation ignores its error; an unknown code shows an empty message; the form clears after a failure; a component shows `error.message`; a failed background refresh removes the posts already shown.
-
-Out of scope: usernames, sessions, and `pnpm gen` creating the failure path. Decide the last one in the retro.
-
-Done when: register, publish and like show a translated message on failure and keep the input, every row in `errors.md` is built, and no file in `core/auth` is exempt from the lint rules.
+Not decided: whether `pnpm gen` creates the failure path of a mutation (`docs/logs/auth-slices.md`, slice 0b).
 
 ## Slice 1: sessions, api only
 
@@ -150,6 +132,8 @@ Tasks:
 3. Show the username from `/me`. Remove the mock `currentUser` endpoint.
 4. Send signed-out visitors to login when they publish or like.
 5. Hide "Forgot password?".
+
+From the review of PR #13: a login that replaces another account can show the old account's signed-in state when the `/me` request after it fails. Store the account from the login answer, or drop the old one.
 
 Breaks to try: logout keeps the query cache; a failed logout request still shows the user as logged out.
 

@@ -1,23 +1,20 @@
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { authMutations } from '../queries/authQueries';
+import { registerMutation } from '../queries/registerMutation';
 
 export const useRegister = () => {
   const navigate = useNavigate();
 
-  const { mutate, isPending, isError } = useMutation({
-    ...authMutations.register(),
+  const { mutate, isPending, error } = useMutation({
+    ...registerMutation(),
     onSuccess: () => {
       void navigate('/');
-    },
-    onError: (error) => {
-      console.error('Registration error:', error);
     },
   });
 
   return {
     register: mutate,
     isPending,
-    isError,
+    error,
   };
 };

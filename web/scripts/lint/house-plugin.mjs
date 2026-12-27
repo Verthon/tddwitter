@@ -131,6 +131,56 @@ export default {
         }
       },
     })),
+    'no-error-message': rule((context) => {
+      const report = (node) =>
+        context.report({
+          node,
+          message:
+            'No error text on the screen or in a condition. Use errorMessageKey or the status (docs/architecture/web/errors.md).',
+        });
+      const caught = [];
+      const unwrap = (node) =>
+        [
+          'ParenthesizedExpression',
+          'TSAsExpression',
+          'TSNonNullExpression',
+          'TSSatisfiesExpression',
+        ].includes(node?.type)
+          ? unwrap(node.expression)
+          : node;
+      const isError = (node) => {
+        const target = unwrap(node);
+        return (
+          /error$/i.test(nameOf(target?.property ?? target) ?? '') ||
+          (target?.type === 'Identifier' && caught.includes(target.name))
+        );
+      };
+      const readsMessage = (pattern) =>
+        pattern?.type === 'ObjectPattern' &&
+        pattern.properties.some((p) => nameOf(p.key) === 'message');
+
+      return {
+        CatchClause(node) {
+          caught.push(node.param?.name);
+          if (readsMessage(node.param)) {
+            report(node.param);
+          }
+        },
+        'CatchClause:exit'() {
+          caught.pop();
+        },
+        MemberExpression(node) {
+          if (nameOf(node.property) === 'message' && isError(node.object)) {
+            report(node);
+          }
+        },
+        VariableDeclarator(node) {
+          if (readsMessage(node.id) && isError(node.init)) {
+            report(node);
+          }
+        },
+      };
+    }),
     'no-inline-on-error': rule((context) => ({
       CallExpression(node) {
         if (

@@ -1,31 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
-import { authQueries } from './queries/authQueries';
+import { httpStatus } from 'src/api/apiFetch';
+import { meQuery } from './queries/meQuery';
 import type { AuthorizationStatus } from './types';
 
 const deriveAuthorizationStatus = (
   isPending: boolean,
-  isError: boolean,
-  error: Error | null,
+  error: unknown,
   id?: number,
 ): AuthorizationStatus => {
   if (isPending) return 'pending';
-  if (isError && error?.message === 'Unauthorized') return 'unauthenticated';
-  if (isError) return 'error';
+  const status = httpStatus(error);
+  if (status === 401 || status === 403) return 'unauthenticated';
   if (id !== undefined) return 'authenticated';
-  return 'unauthenticated';
+  return error ? 'error' : 'unauthenticated';
 };
 
 export const useAuth = () => {
-  const { data, isPending, isError, error } = useQuery(authQueries.me());
-
-  const authorizationStatus = useMemo(
-    () => deriveAuthorizationStatus(isPending, isError, error, data?.id),
-    [isPending, isError, error, data?.id],
-  );
+  const { data, isPending, error } = useQuery(meQuery());
 
   return {
-    authorizationStatus,
+    authorizationStatus: deriveAuthorizationStatus(isPending, error, data?.id),
     id: data?.id,
   };
 };

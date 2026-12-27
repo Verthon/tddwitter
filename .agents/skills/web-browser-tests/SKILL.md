@@ -18,7 +18,7 @@ Every snippet here was run green on chromium and webkit with vitest 5.0.5, vites
 - `vitest-browser-react` cleans up the previous render **before** each test. No manual `cleanup`.
 - Locator text matching (`getByText`, `getByLabelText`, `name:`) is exact and case-sensitive by default (whitespace is normalized). `{ exact: false }` or a regex loosens it to substring matching.
 - `expect.element` retries until the test timeout runs out (minus 100 ms) unless you pass `{ timeout }`.
-- `expect.poll` gives up after **5 s** in this repo (`expect.poll.timeout` in `web/vitest.config.ts`; Vitest's own default is 1 s), `interval` 50 ms. Don't pass a per-call `{ timeout }` to make a flaky poll pass. Only pass one when the app itself is slow by design (`retry: 3` backoff, a `delay(...)` handler).
+- `expect.poll` gives up after **5 s** in this repo (`expect.poll.timeout` in `web/vitest.config.ts`; Vitest's own default is 1 s), `interval` 50 ms. Don't pass a per-call `{ timeout }` to make a flaky poll pass. Only pass one when the app itself is slow by design (a `delay(...)` handler).
 - Chromium and webkit run one after the other (`sequence.groupOrder` per instance), not in parallel. Running them at the same time starved the CPU: frames came every 100 ms or less often, IntersectionObserver callbacks were seconds late, and Playwright clicks (which wait for animation frames) timed out. Keep them sequential.
 - Don't shorten action timeouts (`click(..., { timeout: 2000 })`) to make a failing test fail sooner. Under load a click alone took over 2 s. A click that is really intercepted still fails at the test timeout.
 - `userEvent`, `locator.click()` and similar must be awaited. An un-awaited call never starts.
@@ -175,7 +175,6 @@ For error, network failure, slow/loading, request-body capture and mutation-fail
 | `render(...)` without `await` | `await renderWithProviders(...)` |
 | `toHaveTextContent(/regex/)` | A RegExp is compared as content and never matches, so `.not.toHaveTextContent(/x/)` always passes. `toHaveTextContent('text')` is already exact (case-sensitive, whitespace normalized). For a pattern use `toMatchTextContent(/regex/)` |
 | Shared `QueryClient` across tests | One client per render (the helper does this) |
-| Rely on `retry: false` for error tests | Query-level `retry` wins. `useInfiniteTimeline` sets `retry: 3`, so error tests take about 7 s. Expect that, or fix the hook |
 | `{ once: true }` in a file that also uses `delay('infinite')` | We saw the next test's `once` handler get consumed (order-dependent failure). Prefer plain overrides |
 | Hard-coded English strings | Keys from `src/<feature>/i18n/en.json` |
 | A poll whose expected value is the same before and after the action | Assert a value only the action can produce |

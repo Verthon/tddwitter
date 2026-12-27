@@ -47,7 +47,12 @@ describe('Log in from the web app', () => {
     worker.use(
       http.post(`${apiBase}/auth/login`, () =>
         HttpResponse.json(
-          { error: { en: 'Invalid email or password' } },
+          {
+            error: {
+              code: 'INVALID_CREDENTIALS',
+              en: 'Invalid email or password',
+            },
+          },
           { status: 401 },
         ),
       ),
@@ -67,7 +72,7 @@ describe('Log in from the web app', () => {
     worker.use(
       http.post(`${apiBase}/auth/login`, () =>
         HttpResponse.json(
-          { error: { en: 'Something went wrong' } },
+          { error: { code: 'INTERNAL_ERROR', en: 'Something went wrong' } },
           { status: 500 },
         ),
       ),
@@ -78,7 +83,7 @@ describe('Log in from the web app', () => {
 
     await expect
       .element(page.getByRole('alert'))
-      .toHaveTextContent(enCore['core.auth.login.error.generic']);
+      .toHaveTextContent(enCore['core.error.generic']);
     await expect.element(submitButton()).toBeEnabled();
     await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
   });
@@ -91,7 +96,7 @@ describe('Log in from the web app', () => {
 
     await expect
       .element(page.getByRole('alert'))
-      .toHaveTextContent(enCore['core.auth.login.error.generic']);
+      .toHaveTextContent(enCore['core.error.generic']);
     await expect.element(submitButton()).toBeEnabled();
     await expect.element(page.getByTestId('location')).not.toBeInTheDocument();
   });
@@ -105,7 +110,7 @@ describe('Log in from the web app', () => {
         return signedIn
           ? HttpResponse.json(ACCOUNT)
           : HttpResponse.json(
-              { error: { en: 'Unauthorized' } },
+              { error: { code: 'UNAUTHENTICATED', en: 'Unauthorized' } },
               { status: 401 },
             );
       }),

@@ -271,7 +271,8 @@
     "house/no-window-fetch": "error",
     "house/no-literal-text": "error",
     "house/no-fetch-in-effect": "error",
-    "house/no-inline-on-error": "error"
+    "house/no-inline-on-error": "error",
+    "house/no-error-message": "error"
   },
   "overrides": [
     {
@@ -384,7 +385,8 @@
     {
       "files": [
         "src/integrations/mockEndpoint.ts",
-        "src/core/auth/__tests__/login.acceptance.browser.spec.tsx"
+        "src/core/auth/__tests__/login.acceptance.browser.spec.tsx",
+        "src/test/replyWithUnknownCode.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"
@@ -410,25 +412,20 @@
       }
     },
     {
-      "files": [
-        "src/core/auth/queries/authQueries.ts",
-        "src/core/auth/services/authService.ts",
-        "src/core/auth/hooks/useRegister.ts"
-      ],
-      "rules": {
-        "blocks/no-local-retry": "off",
-        "blocks/no-hook-on-error": "off",
-        "no-restricted-globals": "off"
-      }
-    },
-    {
       "files": ["scripts/**"],
       "rules": {
         "no-console": "off",
+        "house/no-error-message": "off",
         "typescript/no-unsafe-type-assertion": "off",
         "typescript/no-explicit-any": "off",
         "complexity": "off",
         "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/test/**"],
+      "rules": {
+        "house/no-error-message": "off"
       }
     },
     {
@@ -485,24 +482,9 @@
       }
     },
     {
-      "files": ["src/core/auth/hooks/useRegister.ts"],
-      "rules": {
-        "house/no-inline-on-error": "off"
-      }
-    },
-    {
       "files": ["src/i18n/types.ts"],
       "rules": {
         "typescript/ban-types": "off"
-      }
-    },
-    {
-      "files": [
-        "src/core/auth/hooks/useRegister.ts",
-        "src/core/auth/components/RegisterForm.tsx"
-      ],
-      "rules": {
-        "no-console": "off"
       }
     }
   ],

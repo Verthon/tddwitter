@@ -1,6 +1,7 @@
 import { Form } from '@base-ui/react/form';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { errorMessageKey } from 'src/core/services/errorMessageKey';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { Button } from 'src/ui/Button/Button';
 import { Field } from 'src/ui/field/Field';
@@ -27,7 +28,7 @@ export const LoginForm = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [errors, setErrors] = useState({});
-  const { login, isPending, errorKind } = useLogin();
+  const { login, isPending, error } = useLogin();
 
   const submitForm = async (formValues: Form.Values) => {
     const schema = createSchema(t);
@@ -80,11 +81,9 @@ export const LoginForm = () => {
         <Field.Error />
       </Field.Root>
 
-      {errorKind && (
+      {error && (
         <Text as="p" role="alert" size="sm" color="error">
-          {errorKind === 'invalidCredentials'
-            ? t('core.auth.login.error.invalidCredentials')
-            : t('core.auth.login.error.generic')}
+          {t(errorMessageKey(error))}
         </Text>
       )}
 

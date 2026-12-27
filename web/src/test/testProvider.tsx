@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { type PropsWithChildren, useMemo } from 'react';
 
 import { queryClient } from 'src/api/queryClient';
@@ -8,6 +12,7 @@ export const TestQueryProvider = ({ children }: PropsWithChildren) => {
   const client = useMemo(
     () =>
       new QueryClient({
+        queryCache: new QueryCache(queryClient.getQueryCache().config),
         defaultOptions: {
           queries: {
             ...queryClient.getDefaultOptions().queries,
