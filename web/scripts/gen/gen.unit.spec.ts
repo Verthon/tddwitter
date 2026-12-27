@@ -411,19 +411,20 @@ describe('refusals', () => {
 });
 
 describe('two runs at the same time', () => {
+  const start = (root: string, line: string) =>
+    new Promise<number | null>((resolve) => {
+      spawn('node', [gen, ...line.split(' '), '--root', root]).on(
+        'close',
+        resolve,
+      );
+    });
+
   it('creates both blocks', async () => {
     const root = project();
-    const start = (line: string) =>
-      new Promise<number | null>((resolve) => {
-        spawn('node', [gen, ...line.split(' '), '--root', root]).on(
-          'close',
-          resolve,
-        );
-      });
 
     const codes = await Promise.all([
-      start('query timeline postDetail'),
-      start('infiniteQuery timeline timeline'),
+      start(root, 'query timeline postDetail'),
+      start(root, 'infiniteQuery timeline timeline'),
     ]);
 
     expect(codes).toEqual([0, 0]);
@@ -434,6 +435,21 @@ describe('two runs at the same time', () => {
         'src/timeline/queries/timelineKeys.ts',
       ]),
     );
+  });
+
+  it('never leaves one endpoint in two slices', async () => {
+    const root = project();
+
+    const codes = await Promise.all([
+      start(root, 'query alpha postDetail'),
+      start(root, 'query beta postDetail'),
+    ]);
+
+    const owners = Object.keys(snapshot(root)).filter((path) =>
+      path.endsWith('/services/fetchPostDetail.ts'),
+    );
+    expect(owners).toHaveLength(codes.filter((code) => code === 0).length);
+    expect(owners.length).toBeLessThan(2);
   });
 });
 

@@ -55,6 +55,15 @@ const listFiles = (dir: string): string[] =>
       })
     : [];
 
+const readIfPresent = (path: string): string => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+    throw error;
+  }
+};
+
 export const openProject = (root: string): Project => ({
   has: (path) => existsSync(join(root, path)),
   findExport: (dir, name) => {
@@ -62,18 +71,18 @@ export const openProject = (root: string): Project => ({
       `export\\s+(const|function|async\\s+function)\\s+${name}\\b`,
     );
     const file = listFiles(join(root, dir)).find(
-      (path) =>
-        /\.tsx?$/.test(path) && pattern.test(readFileSync(path, 'utf8')),
+      (path) => /\.tsx?$/.test(path) && pattern.test(readIfPresent(path)),
     );
     return file && relative(root, file);
   },
-  findService: (endpoint) => {
+  findService: (endpoint, except = []) => {
     const pattern = new RegExp(`\\bendpoints\\.${endpoint}\\b`);
     const file = listFiles(join(root, 'src')).find(
       (path) =>
         /\/services\/.+\.ts$/.test(path) &&
         !path.endsWith('.spec.ts') &&
-        pattern.test(readFileSync(path, 'utf8')),
+        !except.includes(relative(root, path)) &&
+        pattern.test(readIfPresent(path)),
     );
     return file && relative(root, file);
   },
@@ -117,6 +126,9 @@ export const formatFiles = (files: NewFile[]): NewFile[] => {
     rmSync(temp, { recursive: true, force: true });
   }
 };
+
+export const removeFile = (root: string, file: NewFile): void =>
+  rmSync(join(root, file.path), { force: true });
 
 export const writeNew = (root: string, file: NewFile): boolean => {
   const full = join(root, file.path);

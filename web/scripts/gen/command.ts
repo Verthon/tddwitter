@@ -10,7 +10,7 @@ export type NewFile = {
 export type Project = {
   has: (path: string) => boolean;
   findExport: (dir: string, name: string) => string | undefined;
-  findService: (endpoint: string) => string | undefined;
+  findService: (endpoint: string, except?: string[]) => string | undefined;
   slicesWithKeys: () => string[];
   endpoint: (name: string) => Promise<EndpointInfo>;
 };
