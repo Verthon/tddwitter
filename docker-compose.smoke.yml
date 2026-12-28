@@ -1,0 +1,23 @@
+name: tddwitter-smoke
+
+services:
+  web:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:8081:80"
+
+  api:
+    container_name: !reset null
+
+  db:
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql
+
+secrets:
+  postgres_user: !override
+    environment: SMOKE_DB_USER
+  postgres_password: !override
+    environment: SMOKE_DB_PASSWORD

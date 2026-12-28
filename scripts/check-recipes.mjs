@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? ".");
@@ -55,9 +55,9 @@ const toSource = (blocks, folder) => {
 
 const wordsOf = (name) =>
   new Set(
-    globSync(`${name}/src/**/*.{ts,tsx}`, { cwd: root }).flatMap(
-      (path) => readFileSync(join(root, path), "utf-8").match(/[A-Za-z_$][\w$]*/g) ?? [],
-    ),
+    globSync(`${name}/src/**/*.{ts,tsx}`, { cwd: root })
+      .filter((path) => statSync(join(root, path)).isFile())
+      .flatMap((path) => readFileSync(join(root, path), "utf-8").match(/[A-Za-z_$][\w$]*/g) ?? []),
   );
 
 const isInside = (name, folder) => !/^\.\.(?:\/|$)/.test(relative(name, folder)) && !folder.startsWith("/");
