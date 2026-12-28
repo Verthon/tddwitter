@@ -130,7 +130,7 @@ Tasks:
 2. Logout button that also clears cached user data.
 3. Show the username from `/me`. The api stores it since slice 2, but no answer contains it yet. Remove the mock `currentUser` endpoint.
 4. Send signed-out visitors to login when they publish or like.
-5. Hide "Forgot password?".
+5. Done 2026-12-28: hide "Forgot password?". Password reset (FR-30) brings it back.
 
 From the review of PR #13: a login that replaces another account can show the old account's signed-in state when the `/me` request after it fails. Store the account from the login answer, or drop the old one.
 

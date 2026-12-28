@@ -15,7 +15,6 @@
   "core.auth.login.submitButton": "Log in",
   "core.auth.login.submitting": "Logging in...",
   "core.auth.login.createAccount": "Create account",
-  "core.auth.login.forgotPassword": "Forgot password?",
   "core.auth.login.error.emailRequired": "Email is required",
   "core.auth.login.error.emailInvalid": "Please enter a valid email address",
   "core.auth.login.error.passwordRequired": "Password is required",

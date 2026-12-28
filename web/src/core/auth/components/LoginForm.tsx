@@ -111,16 +111,6 @@ export const LoginForm = () => {
           {t('core.auth.login.createAccount')}
         </Button>
       </div>
-
-      <div className="text-center">
-        <button
-          type="button"
-          className="text-sm text-blue-600 hover:text-blue-700 focus:outline-none focus:underline"
-          disabled={isPending}
-        >
-          {t('core.auth.login.forgotPassword')}
-        </button>
-      </div>
     </Form>
   );
 };
