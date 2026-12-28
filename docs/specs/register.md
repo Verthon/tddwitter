@@ -71,7 +71,7 @@ Actor: visitor in the browser · Preconditions: on `/signup`, signed out
   - Unique indexes `accounts_username_lower_key` on `lower(username)` and `accounts_email_lower_key` on `lower(email)`. They replace the old unique constraint and index on `email`.
   - If two old accounts differ only in the case of the email, the migration fails and changes nothing. A person has to choose which one stays.
   - The down migration restores the old constraint and index and drops the column.
-- Seeds: `001_accounts.sql` gives `user<N>@example.com` the username `user<N>`, and works on an empty database, a second time, and on one that had the accounts before the migration.
+- Seeds: `001_accounts.sql` gives a new `user<N>@example.com` the username `user<N>`. It never changes an account that exists, because a username never changes, and it skips a row whose username or email is taken. So it succeeds on an empty database, a second time, and on one that had the accounts before the migration.
 - Session: the register route saves the account, then starts a session the way login does: save the new one, then delete the one that was sent. `sessionService` offers this as a method that login uses too. `POST /register` uses `requireJsonContentType`.
 - Account and session are two writes, not one transaction. If the second fails, the account stays and the visitor logs in (AC-REGISTER-10).
 - web: the form checks the same limits as the api. After success it refreshes `me` before it opens `/`, like `useLogin`. `USERNAME_TAKEN` gets its text in the one map of `errorMessageKey`. The texts are already in `core/i18n/en.json`; remove `core.auth.register.error.usernameMinLength`, which nothing uses then.

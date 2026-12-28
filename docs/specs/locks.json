@@ -14,6 +14,6 @@
   },
   "docs/specs/register.md": {
     "api/src/auth/__tests__/register.acceptance.spec.ts": "36a330e3c2eef17056eff2a910871046e71415466fc241b6a3e1ae05f8223e25",
-    "web/src/core/auth/__tests__/register.acceptance.browser.spec.tsx": "6bb81eb53e69d6fa99dd27f2870b0a66ee1c05a0d724849789fbfab35e6642ee"
+    "web/src/core/auth/__tests__/register.acceptance.browser.spec.tsx": "cf374440e8a52a7c613e51091d15c7f760199f9eb5a5fc7f605bc2a74e5dcebf"
   }
 }

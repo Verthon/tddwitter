@@ -20,7 +20,7 @@ type RegisterDeps = {
 };
 
 export const createRegisterService = (deps: RegisterDeps) => ({
-  async register({ email, password }: RegisterInput) { /* hash → save → Result */ },
+  async register({ username, email, password }: RegisterInput) { /* hash → save → Result */ },
 });
 ```
 

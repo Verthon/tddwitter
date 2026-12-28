@@ -15,7 +15,10 @@ const ACCOUNT = { id: 7, email: EMAIL };
 const field = (name: 'username' | 'email' | 'password' | 'confirmPassword') =>
   page.getByLabelText(enCore[`core.auth.register.${name}Label`]);
 
-const submitForm = async ({ username = USERNAME, password = PASSWORD } = {}) => {
+const submitForm = async ({
+  username = USERNAME,
+  password = PASSWORD,
+} = {}) => {
   await renderWithProviders(<AppRoutes />, { route: '/signup', path: '/*' });
   await userEvent.fill(field('username'), username);
   await userEvent.fill(field('email'), EMAIL);
@@ -39,8 +42,7 @@ const recordRegistrations = () => {
   return bodies;
 };
 
-const timeline = () =>
-  page.getByRole('feed', { name: 'Timeline feed' });
+const timeline = () => page.getByRole('feed', { name: 'Timeline feed' });
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
@@ -73,9 +75,7 @@ describe('Register from the web app', () => {
     ]);
     await expect
       .element(
-        page
-          .getByRole('link', { name: enCore['core.nav.createPost'] })
-          .first(),
+        page.getByRole('link', { name: enCore['core.nav.createPost'] }).first(),
       )
       .toBeVisible();
     await expect
