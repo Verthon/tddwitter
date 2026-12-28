@@ -16,7 +16,7 @@ A login lives in tokens the server cannot take back: a copied login keeps workin
 
 ## Seam
 
-- api: the auth HTTP routes via `app.request`, built as in `api/src/app.ts` from `createAuthRoutes(registerService)` and `createSessionRoutes({ sessionService })`, wrapped in `createTestApp`, with in-memory repositories and the real `passwordHasher`. Accounts are created through `POST /register`. Paths are relative to the sub-app (`/login`, not `/api/auth/login`). Time is moved with `vi.setSystemTime` (only `Date` is faked).
+- api: the auth HTTP routes via `app.request`, built by `createApp` with in-memory repositories and the real `passwordHasher`. Accounts are created through `POST /register`, which needs a username since `docs/specs/register.md`. Paths are relative to `/api/auth` (`/login` is `/api/auth/login`). Time is moved with `vi.setSystemTime` (only `Date` is faked).
 - web: the login page (`LoginPage`) and, for the signed-in flow, `AppRoutes` at `/login`, in a browser test (`renderWithProviders`), with MSW handlers on relative `/api/auth/*` paths.
 
 Requests to `POST /login` and `POST /logout` send `Content-Type: application/json` unless an AC says otherwise.
@@ -43,6 +43,7 @@ Actor: visitor · Preconditions: an account registered with `user@example.com` /
 - AC-LOGIN-06: Given the account lookup throws, When `POST /login`, Then 500 `{ error: { code: "INTERNAL_ERROR", en: "Something went wrong" } }`, no `Set-Cookie`, and the error is logged once.
 - AC-LOGIN-13: Given a session in the cookie, When `POST /login` succeeds, Then the response sets a new session ID, the old one is refused as signed out, and other sessions of the account keep working. When the login is refused, Then no `Set-Cookie` and the old session keeps working.
 - AC-LOGIN-24: Given correct credentials as JSON text with `Content-Type: text/plain`, When `POST /login`, Then 400 `{ error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } }` and no `Set-Cookie`.
+- AC-LOGIN-26: Given an account registered as `User@Example.com`, When `POST /login` with the email in another case, Then 200 and the email as it was registered.
 
 ### Read the current account
 
@@ -125,7 +126,7 @@ Actor: visitor in the browser · Preconditions: on `/login`
 
 ### Already built, do not change
 
-- Login validation: `email` a valid email up to 254 characters; `password` a string of 1 to 128 characters. Login does not apply the register password policy (min 12), so a policy change never locks out existing accounts.
+- Login validation: `email` a valid email up to 254 characters; `password` a string of 1 to 128 characters. Login does not apply the register password policy (a minimum length), so a policy change never locks out existing accounts.
 - Unknown email: still run one `verify` against a fixed dummy Argon2id hash, so the response time doesn't reveal whether the email exists. Unit-tested below the seam, not an AC.
 - Password hashing (decision 9): `passwordHasher = { hash, verify }`, two standalone functions (safe to pass detached), on `node:crypto` `argon2("argon2id", …)`: `memory: 19456` (KiB), `passes: 2`, `parallelism: 1`, 16-byte random salt, 32-byte tag. Stored as the PHC string in AC-LOGIN-17 (unpadded standard base64). `verify` parses the PHC string, recomputes with its parameters and compares with `timingSafeEqual`. Register takes `hashPassword: passwordHasher.hash`; the session service takes `verifyPassword: passwordHasher.verify`. `index.ts` wires both.
 - Password maximum: 128 characters (JS string length) for register and login, replacing bcrypt's 72. Why 128: NIST SP 800-63B and the OWASP Authentication Cheat Sheet ask verifiers to allow at least 64 characters, so 128 leaves room for passphrases. Argon2id's cost is set by `m` and `t`, not by input length (the password is hashed once into the initial block H0, RFC 9106 §3.2), so the cap bounds request size rather than hashing time. 128 UTF-16 units are at most 384 bytes of UTF-8.
@@ -136,11 +137,10 @@ Actor: visitor in the browser · Preconditions: on `/login`
 - Web logout UI and redirecting signed-out users away from protected pages (`docs/tasks/auth.md`, slice 3).
 - Deleting ended sessions from the table: they no longer work, but their rows stay.
 - A list of active sessions, and "log out everywhere".
-- The content type of `POST /register`: it starts no session yet (slice 2).
 - Rate limiting and lockout after failed logins.
 - The `/user` profile endpoint.
 - Migrating existing bcrypt hashes (no production data).
-- Register changes other than the hasher and the 128 maximum.
+- Register: `docs/specs/register.md`.
 
 ## Open questions
 

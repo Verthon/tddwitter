@@ -28,7 +28,7 @@ Actor: visitor · Preconditions: the form is filled in with valid values
 
 - AC-WEBERRORS-01: Given the api answers 409 `EMAIL_TAKEN`, When the visitor submits, Then an alert says the email is already used, all four fields keep their values, and the visitor stays on the page.
 - AC-WEBERRORS-02: Given the api answers 500, or cannot be reached, When the visitor submits, Then an alert shows the general text and the fields keep their values.
-- AC-WEBERRORS-03: Given a failed attempt, When the visitor presses the same button again and the api accepts, Then the same email and password are sent and the timeline opens.
+- AC-WEBERRORS-03: Given a failed attempt, When the visitor presses the same button again and the api accepts, Then the same username, email and password are sent and the timeline opens.
 - AC-WEBERRORS-04: Given the api answers with a code the web does not know, When the visitor submits, Then an alert shows the general text.
 
 ### Publish with a failure
@@ -74,7 +74,7 @@ In every case the api's own `en` text is not on the page.
 ## Out of scope
 
 - Sending signed-out users to login when they like or publish (slice 3).
-- The register form accepts a password of 6 characters and the api wants 12. Until slice 2 such a password gets the general text.
+- The limits of the register form, and the message for a taken username: `docs/specs/register.md`.
 - `pnpm gen` creating the failure path.
 
 ## Open questions

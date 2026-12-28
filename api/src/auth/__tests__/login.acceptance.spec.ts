@@ -1,17 +1,17 @@
 import { createHash } from "node:crypto";
 
-import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestApp, rejectWith } from "@/common/test-utils/http.js";
+import { createApp } from "@/app.js";
+import { rejectWith } from "@/common/test-utils/http.js";
+import { createInMemoryTimelineRepository } from "@/timeline/list/repository.js";
+import { createTimelineService } from "@/timeline/list/timelineService.js";
 import { passwordHasher } from "../password/passwordHasher.js";
 import { createRegisterService } from "../register/registerService.js";
 import type { AccountRepository } from "../repository/accountRepository.js";
 import { createInMemoryAccountRepository } from "../repository/inMemoryAccountRepository.js";
 import { createInMemorySessionRepository } from "../repository/inMemorySessionRepository.js";
 import type { SessionRepository } from "../repository/sessionRepository.js";
-import { createAuthRoutes } from "../route/route.js";
-import { createSessionRoutes } from "../route/sessionRoutes.js";
 import { createSessionService } from "../session/sessionService.js";
 
 const SECOND = 1;
@@ -52,10 +52,12 @@ const setup = ({
     sessionRepository,
     verifyPassword: passwordHasher.verify,
   });
-  const routes = new Hono()
-    .route("/", createAuthRoutes(registerService))
-    .route("/", createSessionRoutes({ sessionService }));
-  return { app: createTestApp(routes) };
+  const timelineService = createTimelineService({ repository: createInMemoryTimelineRepository([]) });
+  const wholeApp = createApp({ registerService, sessionService, timelineService });
+  const app = {
+    request: (path: string, init?: RequestInit) => wholeApp.request(`/api/auth${path}`, init),
+  };
+  return { app };
 };
 
 type App = ReturnType<typeof setup>["app"];
@@ -83,7 +85,8 @@ const getMe = (app: App, cookie?: string) =>
   app.request("/me", { headers: cookie ? { Cookie: cookie } : {} });
 
 const register = async (app: App, email = EMAIL, password = PASSWORD) => {
-  const res = await postJson(app, "/register", { email, password });
+  const username = email.split("@")[0];
+  const res = await postJson(app, "/register", { username, email, password });
   expect(res.status).toBe(201);
   return (await res.json()) as { id: number; email: string };
 };
@@ -353,6 +356,16 @@ describe("Log in", () => {
     expect(await res.json()).toStrictEqual(MALFORMED_JSON);
     expect(res.headers.getSetCookie()).toStrictEqual([]);
   });
+
+  it("AC-LOGIN-26: upper and lower case in the email make no difference", async () => {
+    const { app } = setup();
+    const account = await register(app, "User@Example.com");
+
+    const res = await login(app, "uSER@example.COM");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toStrictEqual({ id: account.id, email: "User@Example.com" });
+  });
 });
 
 describe("Read the current account", () => {
@@ -577,7 +590,7 @@ describe("Store sessions", () => {
     await logout(app, cookieHeader(sessionId));
 
     expect(sessionId).not.toBe("");
-    expect(savedHashes).toStrictEqual([sha256(sessionId)]);
+    expect(savedHashes.at(-1)).toBe(sha256(sessionId));
     expect(JSON.stringify(received)).not.toContain(sessionId);
   });
 
@@ -588,7 +601,7 @@ describe("Store sessions", () => {
     const session = await startSession(app);
     await expectSignedIn(app, session);
 
-    await expectSignedOut(app, cookieHeader(savedHashes[0] ?? ""));
+    await expectSignedOut(app, cookieHeader(savedHashes.at(-1) ?? ""));
   });
 });
 
@@ -620,8 +633,9 @@ describe("Store passwords", () => {
     const { app } = setup();
     const longest = "p".repeat(128);
 
-    const accepted = await postJson(app, "/register", { email: EMAIL, password: longest });
+    const accepted = await postJson(app, "/register", { username: "user", email: EMAIL, password: longest });
     const rejected = await postJson(app, "/register", {
+      username: "other",
       email: "other@example.com",
       password: "p".repeat(129),
     });

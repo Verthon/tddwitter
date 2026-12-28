@@ -17,6 +17,7 @@ export const loginRequestSchema = z.object({
 
 export const errorCodeSchema = z.enum([
   "EMAIL_TAKEN",
+  "USERNAME_TAKEN",
   "INVALID_CREDENTIALS",
   "UNAUTHENTICATED",
   "VALIDATION_FAILED",

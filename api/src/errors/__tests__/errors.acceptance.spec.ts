@@ -12,6 +12,7 @@ import { createInMemoryTimelineRepository } from "@/timeline/list/repository.js"
 import { createTimelineService } from "@/timeline/list/timelineService.js";
 
 const CREDENTIALS = { email: "user@example.com", password: "correct-horse-battery" };
+const NEW_ACCOUNT = { username: "user", ...CREDENTIALS };
 
 const setup = (timelineRepository = createInMemoryTimelineRepository([])) => {
   const accountRepository = createInMemoryAccountRepository();
@@ -46,16 +47,16 @@ const expectError = async (res: Response, status: number, code: string) => {
 describe("Name every error", () => {
   it("AC-ERRORS-01: registering an email twice says the email is taken", async () => {
     const app = setup();
-    await post(app, "/api/auth/register", CREDENTIALS);
+    await post(app, "/api/auth/register", NEW_ACCOUNT);
 
-    const res = await post(app, "/api/auth/register", CREDENTIALS);
+    const res = await post(app, "/api/auth/register", { ...NEW_ACCOUNT, username: "other" });
 
     await expectError(res, 409, "EMAIL_TAKEN");
   });
 
   it("AC-ERRORS-02: a wrong password says the credentials are invalid", async () => {
     const app = setup();
-    await post(app, "/api/auth/register", CREDENTIALS);
+    await post(app, "/api/auth/register", NEW_ACCOUNT);
 
     const res = await post(app, "/api/auth/login", { ...CREDENTIALS, password: "wrong-password-123" });
 
@@ -69,7 +70,7 @@ describe("Name every error", () => {
   });
 
   it("AC-ERRORS-04: registering without a password says the input is not valid", async () => {
-    const res = await post(setup(), "/api/auth/register", { email: CREDENTIALS.email });
+    const res = await post(setup(), "/api/auth/register", { username: "user", email: CREDENTIALS.email });
 
     await expectError(res, 400, "VALIDATION_FAILED");
   });

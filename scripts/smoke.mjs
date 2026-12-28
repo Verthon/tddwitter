@@ -58,12 +58,13 @@ const waitUntilReady = async () => {
 
 const checkApp = async () => {
   const account = { email: "smoke@example.com", password: "correct horse battery staple" };
+  const newAccount = { username: "smoke", ...account };
 
   const page = await expectStatus("the login page is served", await request("/login"), 200);
   assert.match(page, /<div id="root">/, "the login page is not the web app");
 
   const registered = JSON.parse(
-    await expectStatus("a visitor registers", await request("/api/auth/register", { method: "POST", body: account }), 201),
+    await expectStatus("a visitor registers", await request("/api/auth/register", { method: "POST", body: newAccount }), 201),
   );
 
   await expectStatus(

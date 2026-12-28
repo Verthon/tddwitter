@@ -138,7 +138,7 @@ describe('Register with a failure', () => {
     await submit();
 
     await expect.element(posts().first()).toBeVisible();
-    const sent = { email: EMAIL, password: PASSWORD };
+    const sent = { username: 'new_user', email: EMAIL, password: PASSWORD };
     expect(bodies).toEqual([sent, sent]);
   });
 
