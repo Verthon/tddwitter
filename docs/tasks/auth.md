@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8), 1 (PR #10) and 0b (PR #13) are merged. CI runs a real login against the running app (`pnpm smoke`). Next: a PR that makes CI break the changed code on purpose, then slice 2. The maintainer chose this order on 2026-12-27.
+Status: slices 0 (PR #8), 1 (PR #10) and 0b (PR #13) are merged. Next: the real login test in CI (`pnpm smoke`, PR #15), then slice 2. The maintainer chose this order on 2026-12-28.
 
 ## Goals
 
@@ -37,10 +37,17 @@ Most auth requirements are still "Assumed". The maintainer confirms those of a s
 
 Before step 1, the strong model reads `docs/architecture/README.md` and the pages for this slice, so it does not propose a rule that exists. Then it searches **every** `INDEX.md` in `~/Projects/advisors/` for the slice's questions, not only the module that sounds right, and lists the cards it uses. `accepted` cards win over `admitted` ones. Slice 0 named only `api-design/` and missed two accepted cards in `i18n/`.
 
+Before the spec is written, it also looks for work the slice inherits:
+
+- Search "Out of scope" in every earlier spec for work left to this slice.
+- List the existing routes, tables, seeds and screens the slice changes.
+
+Each item found gets an acceptance criterion, or a reason why it needs none.
+
 Workflow, who does what, and what to do when stuck: `docs/specs/README.md`. A slice adds:
 
 - With the plain lines of step 2, explain the slice's concepts and ask its open questions.
-- Before the PR, break the code on purpose on a scratch copy, next to an unbroken copy. The PR body lists the breaks the locked tests missed.
+- Before the PR, break the code on purpose, by hand, on a scratch copy, next to an unbroken copy. The PR body lists the breaks the locked tests missed.
 - Run `pnpm test:db` when SQL changes.
 - Write the retro entry in `docs/logs/auth-slices.md` in the same PR.
 - The PR body explains one request from start to end. The maintainer may explain it back; that never holds the PR.
@@ -73,7 +80,7 @@ After slice 1, before slice 2. Requirement: FR-28, web part.
 
 Spec: `docs/specs/web-errors.md`. Rules: `docs/architecture/web/errors.md`. Reasons: D-023.
 
-State, 2026-12-27: implemented by Sonnet and checked. All sixteen breaks turn a test red; two of them only the implementer's own tests, not the locked ones.
+State, 2026-12-27: merged, PR #13. Implemented by Sonnet and checked. All sixteen breaks turn a test red; two of them only the implementer's own tests, not the locked ones.
 
 Not decided: whether `pnpm gen` creates the failure path of a mutation (`docs/logs/auth-slices.md`, slice 0b).
 
@@ -112,6 +119,10 @@ Tasks:
 2. Migration: username; username and email unique regardless of case.
 3. Api: username rules, separate codes for "username taken" and "email taken", session started on success.
 4. Web form: send the username, the agreed minimum password length, show errors, keep what was typed.
+5. Login ignores upper and lower case in emails, like registration (FR-23).
+6. `POST /register` accepts only `application/json`, like login.
+7. Registering while logged in ends the old session.
+8. The migration and the seeds work on a database that already has accounts without a username.
 
 Breaks to try: check first and insert later without the database rule; report every conflict as "email taken"; compare usernames with case.
 
@@ -144,6 +155,7 @@ Done when: after logout no user data is on screen or in the cache, and a signed-
 - Password reset (FR-30 to FR-33) and password change: needs an email service. A new password deletes all sessions of the account. Opening the link must not use it up: a button does.
 - Before the app is public: login rate limiting (OWASP level 1), a check against common passwords, security headers (`docs/tasks/security-headers.md`), `pnpm audit` in CI.
 - The api check that only logged-in users publish: in the publish spec.
+- CI breaks the changed code on purpose. Until then the breaks are a manual step in each slice.
 - Accepted gaps for a learning app: no email verification, no two-factor login.
 
 ## Retro
