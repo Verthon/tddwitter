@@ -132,6 +132,14 @@ Tasks:
 4. Send signed-out visitors to login when they publish or like.
 5. Done 2026-12-28: hide "Forgot password?". Password reset (FR-30) brings it back.
 
+Behaviour proposed 2026-12-28, waiting for the maintainer's "ok". Ask for it before writing the spec:
+
+1. A logged-in user sees their own username in the sidebar instead of "John Doe".
+2. A "Log out" button in the sidebar ends the session on this device only, removes their data from the screen and the cache, and opens the login page.
+3. If logging out fails, the app says so and still shows them as logged in.
+4. A signed-out visitor who tries to publish or like goes to login, then lands on the home page. What they tried to do is not repeated.
+5. After switching accounts, the old account never shows, even if loading the new one fails.
+
 From the review of PR #13: a login that replaces another account can show the old account's signed-in state when the `/me` request after it fails. Store the account from the login answer, or drop the old one.
 
 Breaks to try: logout keeps the query cache; a failed logout request still shows the user as logged out.
