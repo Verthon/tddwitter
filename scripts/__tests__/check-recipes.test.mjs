@@ -13,7 +13,8 @@ const createRepo = (files) => {
   for (const name of ["api", "web"]) {
     repo.write(`${name}/.keep`, "");
     for (const path of ["src", "node_modules", "tsconfig.json", "package.json"]) {
-      symlinkSync(join(REPO, name, path), join(repo.root, name, path));
+      const target = join(repo.root, name, path);
+      if (!existsSync(target)) symlinkSync(join(REPO, name, path), target);
     }
   }
   return repo;
@@ -95,4 +96,12 @@ test("a folder outside the package fails and nothing is written there", () => {
   } finally {
     outside.remove();
   }
+});
+
+test("a screenshot folder named after its spec file is not read as code", () => {
+  const result = checkOnce({
+    "api/src/__screenshots__/Login.browser.spec.tsx/failed.png": "",
+    [API]: block("const one = 1;\none.toFixed();"),
+  });
+  assert.equal(result.status, 0, result.output);
 });
