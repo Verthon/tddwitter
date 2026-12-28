@@ -1,8 +1,9 @@
 /**
  * Password validation configuration
  *
- * @property {number} min - Minimum password length
- *   - OWASP Auth Cheat Sheet recommends 10-16 characters
+ * @property {number} min - Minimum length of a new password; login does not check it
+ *   - NIST SP 800-63B asks for at least 15 characters when the password is the only factor
+ *   - See: https://pages.nist.gov/800-63-4/sp800-63b.html
  *   - See: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
  *
  * @property {number} max - Maximum password length (JS string length)
@@ -11,6 +12,6 @@
  *   - 128 UTF-16 units are at most 384 bytes of UTF-8
  */
 export const passwordValidationConfig = {
-  min: 12,
+  min: 15,
   max: 128,
 } as const;

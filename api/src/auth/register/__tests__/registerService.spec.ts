@@ -16,13 +16,14 @@ describe("registerService", () => {
     const { service } = setup();
 
     const result = await service.register({
+      username: "user",
       email: "user@example.com",
-      password: "correct-horse-1",
+      password: "correct-horse-battery-1",
     });
 
     const account = expectSuccess(result);
     expect(account.email).toBe("user@example.com");
-    expect(account.passwordHash).toBe("hashed_correct-horse-1");
+    expect(account.passwordHash).toBe("hashed_correct-horse-battery-1");
     expect(account.id).toBe(1);
   });
 
@@ -30,13 +31,15 @@ describe("registerService", () => {
     const { service } = setup();
 
     await service.register({
+      username: "user",
       email: "user@example.com",
-      password: "correct-horse-1",
+      password: "correct-horse-battery-1",
     });
 
     const result = await service.register({
+      username: "other",
       email: "user@example.com",
-      password: "correct-horse-2",
+      password: "correct-horse-battery-2",
     });
 
     expectFailureOfType(result, "DUPLICATE_EMAIL");

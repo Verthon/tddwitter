@@ -6,6 +6,7 @@ export const accountSchema = z.object({
 });
 
 export const registerRequestSchema = z.object({
+  username: z.string(),
   email: z.string(),
   password: z.string(),
 });

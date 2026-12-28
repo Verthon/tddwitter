@@ -33,6 +33,8 @@ export const createSessionService = ({ accountRepository, sessionRepository, ver
   };
 
   return {
+    startSession,
+
     async login({ email, password }: LoginInput, presentedSessionId: string | undefined) {
       const account = await accountRepository.findByEmail(email);
       if (!account) {

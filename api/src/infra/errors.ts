@@ -18,3 +18,6 @@ export const isPostgresError = (error: unknown): error is PostgresError => {
 export const isUniqueViolation = (error: unknown): boolean => {
   return isPostgresError(error) && error.code === '23505';
 };
+
+export const violatedUniqueConstraint = (error: unknown): string | undefined =>
+  isUniqueViolation(error) ? (error as { constraint_name?: string }).constraint_name : undefined;

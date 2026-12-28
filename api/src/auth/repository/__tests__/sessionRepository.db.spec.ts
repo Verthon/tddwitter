@@ -8,7 +8,7 @@ const repository = createSQLSessionRepository(sql);
 const CREATED_AT = new Date("2026-01-01T12:00:00.000Z");
 
 const saveAccount = async () => {
-  const result = await accountRepository.save({ email: "ada@example.com", passwordHash: "hash" });
+  const result = await accountRepository.save({ username: "ada", email: "ada@example.com", passwordHash: "hash" });
   if (result._tag !== "Success") throw new Error("expected save to succeed");
   return result.value.id;
 };

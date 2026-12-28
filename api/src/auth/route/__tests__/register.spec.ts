@@ -4,6 +4,8 @@ import { describe, it, expect, vi } from "vitest";
 import { createAuthRoutes } from "../route.js";
 import { createRegisterService } from "../../register/registerService.js";
 import { createInMemoryAccountRepository } from "../../repository/inMemoryAccountRepository.js";
+import { createInMemorySessionRepository } from "../../repository/inMemorySessionRepository.js";
+import { createSessionService } from "../../session/sessionService.js";
 import type { AccountRepository } from "../../repository/accountRepository.js";
 import { createTestApp, rejectWith } from "@/common/test-utils/http.js";
 
@@ -11,7 +13,12 @@ const fakeHash = async (password: string) => `hashed_${password}`;
 
 const setup = (repository: AccountRepository = createInMemoryAccountRepository()) => {
   const service = createRegisterService({ repository, hashPassword: fakeHash });
-  const app = createTestApp(createAuthRoutes(service));
+  const sessionService = createSessionService({
+    accountRepository: repository,
+    sessionRepository: createInMemorySessionRepository(),
+    verifyPassword: async () => true,
+  });
+  const app = createTestApp(createAuthRoutes({ registerService: service, sessionService }));
   return { app };
 };
 
@@ -27,8 +34,9 @@ describe("POST /register", () => {
     const { app } = setup();
 
     const res = await post(app, {
+      username: "user",
       email: "user@example.com",
-      password: "correct-horse-1",
+      password: "correct-horse-battery-1",
     });
 
     expect(res.status).toBe(201);
@@ -40,16 +48,25 @@ describe("POST /register", () => {
   it("returns 409 when email already exists", async () => {
     const { app } = setup();
 
-    await post(app, { email: "user@example.com", password: "correct-horse-1" });
-    const res = await post(app, { email: "user@example.com", password: "correct-horse-2" });
+    await post(app, {
+      username: "user",
+      email: "user@example.com",
+      password: "correct-horse-battery-1",
+    });
+    const res = await post(app, {
+      username: "other",
+      email: "user@example.com",
+      password: "correct-horse-battery-2",
+    });
 
     expect(res.status).toBe(409);
+    expect(await res.json()).toStrictEqual({ error: { code: "EMAIL_TAKEN", en: "Email already exists" } });
   });
 
   it("returns 400 for invalid input", async () => {
     const { app } = setup();
 
-    const res = await post(app, { email: "bad", password: "short" });
+    const res = await post(app, { username: "user", email: "bad", password: "short" });
 
     expect(res.status).toBe(400);
     expect(await res.json()).toStrictEqual({
@@ -77,7 +94,11 @@ describe("POST /register", () => {
       save: rejectWith(new Error("connection refused")),
     });
 
-    const res = await post(app, { email: "user@example.com", password: "correct-horse-1" });
+    const res = await post(app, {
+      username: "user",
+      email: "user@example.com",
+      password: "correct-horse-battery-1",
+    });
 
     expect(res.status).toBe(500);
     expect(await res.json()).toStrictEqual({ error: { code: "INTERNAL_ERROR", en: "Something went wrong" } });

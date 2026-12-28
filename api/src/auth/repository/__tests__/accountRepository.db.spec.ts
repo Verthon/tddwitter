@@ -3,7 +3,7 @@ import { createSQLAccountRepository } from "../accountRepository.js";
 
 const sql = createTestSql();
 const repository = createSQLAccountRepository(sql);
-const newAccount = { email: "ada@example.com", passwordHash: "hash" };
+const newAccount = { username: "Ada_1", email: "ada@example.com", passwordHash: "hash" };
 
 beforeEach(() => truncateAllTables(sql));
 afterAll(() => sql.end());
@@ -19,10 +19,49 @@ describe("createSQLAccountRepository", () => {
     await expect(repository.findById(saved.value.id)).resolves.toEqual(saved.value);
   });
 
+  it.each([
+    ["DUPLICATE_USERNAME", { username: "aDA_1", email: "other@example.com" }],
+    ["DUPLICATE_EMAIL", { username: "other", email: "ADA@Example.com" }],
+  ])("returns %s for another case of the value", async (type, taken) => {
+    await repository.save(newAccount);
+
+    const second = await repository.save({ ...taken, passwordHash: "other" });
+
+    expect(second).toEqual({ _tag: "Failure", error: { type } });
+  });
+
+  it("lets only one of two saves of a username at the same moment win", async () => {
+    const results = await Promise.all([
+      repository.save(newAccount),
+      repository.save({ ...newAccount, email: "other@example.com" }),
+    ]);
+
+    expect(results.map((result) => result._tag).toSorted()).toEqual(["Failure", "Success"]);
+    expect(results.find((result) => result._tag === "Failure")).toEqual({
+      _tag: "Failure",
+      error: { type: "DUPLICATE_USERNAME" },
+    });
+  });
+
+  it("finds an account by email in another case and keeps the case as typed", async () => {
+    await repository.save({ ...newAccount, email: "Ada@Example.com" });
+
+    await expect(repository.findByEmail("ada@example.COM")).resolves.toMatchObject({
+      username: "Ada_1",
+      email: "Ada@Example.com",
+    });
+  });
+
+  it("refuses a username that breaks the rule", async () => {
+    await expect(repository.save({ ...newAccount, username: "ada-1" })).rejects.toThrow(
+      "accounts_username_check",
+    );
+  });
+
   it("returns DUPLICATE_EMAIL when the email is taken", async () => {
     await repository.save(newAccount);
 
-    const second = await repository.save({ ...newAccount, passwordHash: "other" });
+    const second = await repository.save({ ...newAccount, username: "other", passwordHash: "other" });
 
     expect(second).toEqual({
       _tag: "Failure",
@@ -31,7 +70,7 @@ describe("createSQLAccountRepository", () => {
   });
 
   it("rethrows database errors that are not a unique violation", async () => {
-    const invalid = { email: "a\u0000b@example.com", passwordHash: "hash" };
+    const invalid = { username: "ada", email: "a\u0000b@example.com", passwordHash: "hash" };
 
     await expect(repository.save(invalid)).rejects.toThrow();
   });

@@ -4,6 +4,7 @@ import type { MessageKey } from 'src/i18n/useTranslation';
 
 const errorMessageKeys = {
   EMAIL_TAKEN: 'core.error.emailTaken',
+  USERNAME_TAKEN: 'core.error.usernameTaken',
   INVALID_CREDENTIALS: 'core.auth.login.error.invalidCredentials',
 } as const satisfies Partial<Record<ErrorCode, MessageKey>>;
 

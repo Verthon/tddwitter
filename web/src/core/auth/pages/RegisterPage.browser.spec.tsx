@@ -22,8 +22,8 @@ describe('RegisterPage', () => {
 
     await userEvent.fill(usernameField(), 'johndoe');
     await userEvent.fill(emailField(), 'john@example.com');
-    await userEvent.fill(passwordField(), 'password123');
-    await userEvent.fill(confirmPasswordField(), 'password123');
+    await userEvent.fill(passwordField(), 'correct-horse-battery');
+    await userEvent.fill(confirmPasswordField(), 'correct-horse-battery');
     await userEvent.click(submitButton());
 
     await expect.element(page.getByTestId('location')).toHaveTextContent('/');
@@ -34,8 +34,8 @@ describe('RegisterPage', () => {
 
     await userEvent.fill(usernameField(), 'johndoe');
     await userEvent.fill(emailField(), 'invalidemail');
-    await userEvent.fill(passwordField(), 'password123');
-    await userEvent.fill(confirmPasswordField(), 'password123');
+    await userEvent.fill(passwordField(), 'correct-horse-battery');
+    await userEvent.fill(confirmPasswordField(), 'correct-horse-battery');
     await userEvent.click(submitButton());
 
     await expect.element(emailField()).toBeInvalid();

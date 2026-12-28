@@ -32,7 +32,6 @@
   "core.auth.register.haveAccount": "Already have an account?",
   "core.auth.register.signIn": "Sign in",
   "core.auth.register.error.usernameRequired": "Username is required",
-  "core.auth.register.error.usernameMinLength": "Username must be at least 3 characters",
   "core.auth.register.error.usernameFormat": "Use 3 to 15 characters: letters a-z, numbers and _",
   "core.auth.register.error.emailRequired": "Email is required",
   "core.auth.register.error.emailInvalid": "Please enter a valid email address",
