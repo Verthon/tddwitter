@@ -27,6 +27,29 @@ for (const path of list("{api,web,contract}/src/**/*.{ts,tsx}")) {
   });
 }
 
+const patterns = [
+  {
+    pattern: /new URL\([^)]*import\.meta\.url\s*\)\.pathname/,
+    message: "a path with a space breaks. Use fileURLToPath(new URL(..., import.meta.url))",
+  },
+  {
+    pattern: /\.\.\.process\.env\b/,
+    message: "the child process inherits every variable, for example DATABASE_URL. Pass only the ones it needs",
+  },
+  {
+    pattern: /\bdelay\(\s*["'`]infinite["'`]\s*\)/,
+    message: "worker.stop() waits for this request forever. Hold the reply with untilTestEnds() from src/test/heldResponses",
+  },
+];
+for (const path of list("{scripts,api,web,contract}/**/*.{ts,tsx,mjs,mts}")) {
+  const text = readFileSync(path, "utf-8");
+  for (const { pattern, message } of patterns) {
+    for (const match of text.matchAll(new RegExp(pattern, "g"))) {
+      errors.push(`${path}:${text.slice(0, match.index).split("\n").length}: ${message}`);
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(errors.join("\n"));
   process.exit(1);

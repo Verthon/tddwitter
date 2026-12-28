@@ -1,56 +1,24 @@
 # Testing routes with cookies and sessions
 
-Base pattern (setup, `createTestApp`, `rejectWith`): [SKILL.md](../SKILL.md#route-tests). Test rules: [route.md](../../../../docs/architecture/api/route.md).
+Base pattern (setup, `createTestApp`, `rejectWith`): [SKILL.md](../SKILL.md#route-tests). The examples are in `api/src/auth/__tests__/login.acceptance.spec.ts`, called "the login tests" below. It is locked: read it, don't edit it. Test rules: [route.md](../../../../docs/architecture/api/route.md).
 
 ## Read `Set-Cookie`
 
-`res.headers.getSetCookie()` returns one string per cookie (Node `Headers`). Don't use `res.headers.get("set-cookie")`: it joins several cookies with `, `.
-
-```ts
-const res = await postJson(app, "/login", { email: "a@example.com", password: "correct-horse-1" });
-
-expect(res.status).toBe(200);
-expect(res.headers.getSetCookie()).toStrictEqual([
-  expect.stringMatching(
-    /^__Host-session=[\w-]{43}; Max-Age=7776000; Path=\/; HttpOnly; Secure; SameSite=Strict$/,
-  ),
-]);
-```
+`res.headers.getSetCookie()` returns one string per cookie (Node `Headers`). Don't use `res.headers.get("set-cookie")`: it joins several cookies with `, `. See `parseSetCookies` and AC-LOGIN-01 in the login tests.
 
 Assert no cookie on failure: `expect(res.headers.getSetCookie()).toStrictEqual([])`.
 
-Logout: `toStrictEqual(["__Host-session=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict"])`.
+Logout: see `CLEARED_SESSION_COOKIE` and AC-LOGIN-15.
 
 A cleared cookie does not prove a logout. Also send the old cookie again and expect 401.
 
 ## Send a cookie
 
-`app.request` has no cookie jar. Carry the cookie from the login response into the next request yourself. The app needs the register and the session routes, see [Several sub-apps on one prefix](#several-sub-apps-on-one-prefix):
-
-```ts
-const logIn = async (app: Hono) => {
-  const credentials = { email: "a@example.com", password: "correct-horse-1" };
-  await postJson(app, "/register", credentials);
-  const res = await postJson(app, "/login", credentials);
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-};
-
-const cookie = await logIn(app);
-const res = await app.request("/me", { headers: { Cookie: cookie } });
-```
+`app.request` has no cookie jar. Carry the cookie from the login response into the next request yourself: `startSession` and `getMe` in the login tests. The app needs the register and the session routes, see [Several sub-apps on one prefix](#several-sub-apps-on-one-prefix).
 
 ## Expired sessions
 
-Move the clock with vitest fake timers. Fake only `Date`:
-
-```ts
-vi.useFakeTimers({ toFake: ["Date"] });
-vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
-const cookie = await logIn(app);
-vi.setSystemTime(Date.now() + (30 * 24 * 60 * 60 + 1) * 1000);
-const res = await app.request("/me", { headers: { Cookie: cookie } });
-expect(res.status).toBe(401);
-```
+Move the clock with vitest fake timers. Fake only `Date`: the `beforeEach`, `advanceClockBy` and AC-LOGIN-09 in the login tests.
 
 - A check records a use only when the last recorded one is at least 24 hours old, and the 30 days count from the last recorded use. Test "still valid" and "expired" with two sessions, or count from the last recorded use.
 - Put `vi.useRealTimers()` in `afterEach`, so a failing assertion doesn't leave the clock faked for the next test.
@@ -59,30 +27,11 @@ expect(res.status).toBe(401);
 
 ## Unauthenticated requests
 
-Test both a missing cookie and a made-up one, and assert the standard body:
-
-```ts
-const missing = await app.request("/me");
-const unknown = await app.request("/me", { headers: { Cookie: `__Host-session=${"A".repeat(43)}` } });
-
-expect(missing.status).toBe(401);
-expect(await missing.json()).toStrictEqual({ error: { code: "UNAUTHENTICATED", en: "Unauthorized" } });
-expect(unknown.status).toBe(401);
-```
+Test both a missing cookie and a made-up one, and assert the standard body: `expectSignedOut` and the two AC-LOGIN-08 tests in the login tests.
 
 ## Several sub-apps on one prefix
 
-When a feature has two route factories mounted under the same prefix in `app.ts` (`app.route("/api/auth", a)` and `app.route("/api/auth", b)`), test them together the same way:
-
-```ts
-const routes = new Hono()
-  .route("/", createAuthRoutes(registerService))
-  .route("/", createSessionRoutes({ sessionService }));
-const app = createTestApp(routes);
-
-await app.request("/register", { method: "POST", /* … */ });
-await app.request("/login", { method: "POST", /* … */ });
-```
+When a feature has two route factories mounted under the same prefix in `app.ts` (`app.route("/api/auth", a)` and `app.route("/api/auth", b)`), test them together the same way: `setup` in the login tests.
 
 Both sub-apps answer on their own paths, so a test can create an account through `/register` and log in through `/login` against the same in-memory repository. Verified: the same pair mounted twice under `/api/auth` serves both paths.
 

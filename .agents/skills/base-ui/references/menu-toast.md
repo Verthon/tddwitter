@@ -28,51 +28,20 @@ await userEvent.click(page.getByRole('button', { name: enCore['core.account.menu
 await userEvent.click(page.getByRole('menuitem', { name: enCore['core.auth.logout'] }));
 ```
 
-## Toast ("Post sent", "Couldn't like post")
+## Toast
 
-One provider near the app root, one viewport that renders `toasts`, and `useToastManager().add` wherever a toast is raised:
+What may be a toast: [errors.md](../../../../docs/architecture/web/errors.md). The one provider and its viewport: `FailureToasts` in `web/src/core/components/FailureToasts.tsx`. Raising a toast from outside React: `showFailureToast` in `web/src/api/failureToasts.ts`.
 
-```tsx
-import { Toast } from '@base-ui/react/toast';
+`FailureToasts` shows only a title, from `data.messageKey`. It ignores `title` and `description` passed to `add`.
 
-export const ToastList = () => {
-  const { toasts } = Toast.useToastManager();
-  return (
-    <Toast.Portal>
-      <Toast.Viewport className="fixed right-4 bottom-4 flex flex-col gap-2">
-        {toasts.map((toast) => (
-          <Toast.Root key={toast.id} toast={toast} className="rounded-lg bg-gray-900 p-3 text-white data-[type=error]:bg-red-700">
-            <Toast.Content>
-              <Toast.Title />
-              <Toast.Description />
-              <Toast.Close aria-label={t('core.close')}>
-                <XMarkIcon className="size-4" aria-hidden="true" />
-              </Toast.Close>
-            </Toast.Content>
-          </Toast.Root>
-        ))}
-      </Toast.Viewport>
-    </Toast.Portal>
-  );
-};
-
-<Toast.Provider>
-  <App />
-  <ToastList />
-</Toast.Provider>
-
-const toastManager = Toast.useToastManager();
-toastManager.add({ title: t('composer.toast.sent'), type: 'success' });
-```
-
-Verified: `add` renders the title and description; `type` becomes `data-type`; `Toast.Close` removes it.
+Verified with a viewport that has `Toast.Title` and `Toast.Description`: `add` renders both; `type` becomes `data-type`; `Toast.Close` removes it.
 
 Facts for 1.0.0:
 - `Provider` props: `timeout` (ms, default 5000, `0` = never), `limit` (default 3), `toastManager`.
 - `add(options)` returns the id. Options: `title`, `description`, `type`, `timeout`, `priority` (`'low'` | `'high'`), `actionProps`, `onClose`, `onRemove`.
 - `close(id)` **requires** the id in 1.0.0 (newer docs show it optional).
 - `promise(promise, { loading, success, error })` and `update(id, options)` exist (from `.d.ts`, not run).
-- To raise toasts outside React (e.g. a React Query `onError`), create one manager with `Toast.createToastManager()` and pass it to `<Toast.Provider toastManager={…}>` (from `.d.ts`, not run).
+- Outside React there is no `useToastManager()`: create one manager with `Toast.createToastManager()` and pass it to `<Toast.Provider toastManager={…}>`.
 
 Testing:
 - Each toast is `role="dialog"` named by its title: `page.getByRole('dialog', { name: … })`.

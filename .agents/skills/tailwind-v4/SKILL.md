@@ -7,7 +7,7 @@ description: Tailwind CSS 4.1 how-tos for this repo's web app. Use when writing 
 
 Rules live in [web/AGENTS.md](../../../web/AGENTS.md) (generic UI in `src/ui`, no `className` prop on components). This skill shows how, for `tailwindcss@4.1.13` with `@tailwindcss/postcss@4.1.13`. If the two disagree, `AGENTS.md` wins; report the conflict.
 
-Every recipe and table row below was checked with computed styles in temporary browser specs (chromium + webkit). Your v3 memory is wrong in several places; trust this file.
+Every example and table row below was checked with computed styles in temporary browser specs (chromium + webkit). Your v3 memory is wrong in several places; trust this file.
 
 ## Setup facts
 
@@ -19,22 +19,11 @@ Every recipe and table row below was checked with computed styles in temporary b
 
 The scanner can't run code. `` `p-${n}` `` generates nothing. Verified: `p-${9}` gives `padding: 0`, while `{ seven: 'p-7' }[k]` gives 28px.
 
-```tsx
-const paddingClasses = {
-  2: 'p-2',
-  4: 'p-4',
-  12: 'p-12',
-} as const;
-
-const variantClasses = {
-  primary: 'bg-blue-600 text-white hover:enabled:bg-blue-700',
-  ghost: 'bg-transparent text-gray-900 hover:enabled:bg-gray-100',
-} as const;
-```
+`variantClasses` in `web/src/ui/Button/Button.tsx` shows the pattern: a map of complete literals.
 
 Map every prop value to a full literal, responsive prefixes included (`'md:p-6'`, not `` `md:p-${x}` ``). An interpolated class can look fine only because some other file happens to contain the same literal; delete that file and it breaks. Verified: adding `'lg:p-12'` in an unrelated spec made the broken `Box` padding "work".
 
-`src/ui/box/Box.tsx` shows the pattern for responsive props: one literal map per breakpoint (`paddingMap`, `mdPaddingMap`, `lgPaddingMap`); `Box.browser.spec.tsx` checks computed padding per viewport.
+`web/src/ui/box/Box.tsx` shows the pattern for responsive props: one literal map per breakpoint (`paddingMap`, `mdPaddingMap`, `lgPaddingMap`); `web/src/ui/box/Box.browser.spec.tsx` checks computed padding per viewport.
 
 ## v4 differences that bite (verified)
 
@@ -57,13 +46,12 @@ Full rename/removal list: [references/v3-to-v4.md](references/v3-to-v4.md).
 ```tsx
 <Field.Label className="data-disabled:opacity-50" />
 <Field.Control className="data-invalid:border-red-500 data-[disabled]:cursor-not-allowed" />
-<div className="hidden md:block" />
 <button aria-pressed={isLiked} className="aria-pressed:text-red-600 not-focus:opacity-60" />
 <ul className="*:first:pt-1" />
 ```
 
 - `data-<name>:` matches presence of `data-<name>` (Base UI state attributes). `data-[name]:` still works; prefer the short form in new code. Value match: `data-[side=top]:`.
-- Breakpoints are min-width: `md` = 48 rem (768 px). Verified: `hidden md:block` is `none` at 767 px, `block` at 768 px.
+- Breakpoints are min-width: `md` = 48 rem (768 px). Verified: `hidden md:block` is `none` at 767 px, `block` at 768 px. See `web/src/core/shell/Shell.tsx`.
 - `hover:` is wrapped in `@media (hover: hover)` (read from the installed build): hover styles don't apply on touch screens. Don't hide anything that only appears on hover.
 - Stacked variants apply left to right: `*:first:pt-0`.
 

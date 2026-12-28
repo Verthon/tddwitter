@@ -32,6 +32,7 @@
       4
     ],
     "vitest/no-disabled-tests": "error",
+    "vitest/no-commented-out-tests": "error",
     "vitest/no-focused-tests": "error",
     "unicorn/no-abusive-eslint-disable": "error",
     "node/no-process-env": "error",

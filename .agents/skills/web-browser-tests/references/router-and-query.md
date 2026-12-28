@@ -2,14 +2,7 @@
 
 ## How `renderWithProviders` routes
 
-```tsx
-<MemoryRouter initialEntries={[route]}>
-  <Routes>
-    <Route path={path} element={ui} />
-    <Route path="*" element={<LocationProbe />} />
-  </Routes>
-</MemoryRouter>
-```
+It mounts the UI on one `<Route>` inside a `MemoryRouter`; every other path renders the location probe. See `web/src/test/renderWithProviders.tsx`.
 
 `window.location` never changes under `MemoryRouter`. Navigation is only observable inside the router, through the probe.
 
@@ -17,17 +10,12 @@
 
 ```tsx
 await renderWithProviders(<PostDetailPage />, { route: '/post/1', path: '/post/:id' });
-await expect.element(page.getByText('johndoe')).toBeVisible();
+await expect.element(page.getByText('test-user-1')).toBeVisible();
 ```
 
 ## Assert navigation
 
-After navigating away from `path`, the page unmounts and the probe shows the pathname. `toHaveTextContent` with a string is an exact match, so `'/'` does not pass on `/post/1`.
-
-```tsx
-await userEvent.click(page.getByRole('button', { name: 'Go back' }));
-await expect.element(page.getByTestId('location')).toHaveTextContent('/');
-```
+After navigating away from `path`, the page unmounts and the probe shows the pathname. `toHaveTextContent` with a string is an exact match, so `'/'` does not pass on `/post/1`. See "redirects to homepage after successful registration" in `web/src/core/auth/pages/RegisterPage.browser.spec.tsx`.
 
 Mount the UI on its real route (`{ route: '/create-post' }`, `{ route: '/signup' }`). With the default `route: '/'`, a redirect to `/` lands on the UI's own route and the probe never appears.
 
@@ -35,40 +23,20 @@ To assert that no navigation happened: `await expect.element(page.getByTestId('l
 
 ## Real route config (lazy pages, `Suspense`)
 
-Mount `AppRoutes` on a splat path so the app's own `<Routes>` resolves the URL:
-
-```tsx
-import { AppRoutes } from 'src/routing/Routes';
-
-await renderWithProviders(<AppRoutes />, { route: '/post/1', path: '/*' });
-await expect.element(page.getByText('johndoe')).toBeVisible();
-```
+Mount `AppRoutes` on a splat path so the app's own `<Routes>` resolves the URL: `openApp` in `web/src/routing/__tests__/web-errors.acceptance.browser.spec.tsx` (locked: read it, don't edit it).
 
 Use this for cross-page flows. For a single page, render the page itself; it's faster and fails closer to the cause.
 
 ## React Query
 
-- The helper creates a new `QueryClient` per render (`retry: false`, `staleTime: 0`, `gcTime: 0` as defaults). Never create a module-level client in a spec.
+- The helper creates a new `QueryClient` per render with the app's own query defaults and `retry: false` (`web/src/test/testProvider.tsx`). Never create a module-level client in a spec.
 - Defaults are only fallbacks. Options set in `queryOptions`/hooks (`retry`, `staleTime`) win. Override the network (MSW) rather than the client.
 
 ## Auth state from `/me`
 
-`SignedIn`/`SignedOut` read `useAuth` (`meQuery()`). While the query is pending, `SignedOut` shows its children and `SignedIn` hides them. A "signed-out" assertion made right after render therefore passes before `/me` has answered, even if the app calls a different URL. Gate on the request first:
+`SignedIn`/`SignedOut` read `useAuth` (`meQuery()`). While the query is pending, `SignedOut` shows its children and `SignedIn` hides them. A "signed-out" assertion made right after render therefore passes before `/me` has answered, even if the app calls a different URL. Gate on the request first: count the `/me` requests in the handler, as in "shows no small message to a signed-out visitor" in `web/src/timeline/Timeline.browser.spec.tsx`.
 
-```tsx
-let meRequests = 0;
-worker.use(
-  http.get(`${apiBase}/auth/me`, () => {
-    meRequests += 1;
-    return HttpResponse.json({ error: { en: 'Unauthorized' } }, { status: 401 });
-  }),
-);
-await renderWithProviders(<AppRoutes />, { route: '/login', path: '/*' });
-await expect.poll(() => meRequests).toBeGreaterThan(0);
-await expect.poll(() => page.getByRole('link', { name: enCore['core.auth.sidebar.login'] }).length).toBeGreaterThan(0);
-```
-
-Verified: with `/me` held by `delay('infinite')`, the sidebar's Log in link is visible.
+Verified: with the answer of `/me` held, the sidebar's Log in link is visible.
 
 ## Errored queries refetch on remount
 

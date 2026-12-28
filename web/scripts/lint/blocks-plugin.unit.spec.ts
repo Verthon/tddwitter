@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -7,13 +7,13 @@ import { afterAll, describe, expect, it } from 'vitest';
 const webRoot = fileURLToPath(new URL('../..', import.meta.url));
 const fixtureDir = join(webRoot, 'src', 'zzLintFixture');
 
-const lint = (path: string, code: string) => {
+const lint = (path: string, code: string, ...flags: string[]) => {
   const full = join(fixtureDir, path);
   mkdirSync(join(full, '..'), { recursive: true });
   writeFileSync(full, code);
   return spawnSync(
     join(webRoot, 'node_modules', '.bin', 'oxlint'),
-    ['-c', join(webRoot, '.oxlintrc.json'), full],
+    [...flags, '-c', join(webRoot, '.oxlintrc.json'), full],
     { encoding: 'utf8', cwd: webRoot },
   ).stdout;
 };
@@ -39,5 +39,14 @@ describe('building-block lint rules', () => {
     ],
   ])('%s fails on %s', (rule, path, code) => {
     expect(lint(path, code)).toContain(rule);
+  });
+});
+
+describe('no-restricted-types', () => {
+  it('reports Omit, and --fix does not write a name that is not imported', () => {
+    const code = "export type X = Omit<{ a: 1 }, 'a'>;\n";
+
+    expect(lint('types/x.ts', code, '--fix')).toContain('no-restricted-types');
+    expect(readFileSync(join(fixtureDir, 'types/x.ts'), 'utf8')).toBe(code);
   });
 });

@@ -39,7 +39,8 @@ const [open, setOpen] = useState(false);
       await createPost(values);
       setOpen(false);
     }}
-  >
+  />
+</Dialog.Root>
 ```
 
 Verified. `onOpenChange` is `(open, eventDetails) => void`; passing `setOpen` directly works.

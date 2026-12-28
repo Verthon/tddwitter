@@ -1,19 +1,8 @@
 # Forms and fields
 
-`Form` (`@base-ui/react/form`) + `Field` parts. Our styled parts are `Field` from `src/ui/field/Field.tsx`; reference implementation: `src/core/auth/components/LoginForm.tsx`.
+`Form` (`@base-ui/react/form`) + `Field` parts. Our styled parts are `Field` from `src/ui/field/Field.tsx`; reference implementation: `LoginForm` in `web/src/core/auth/components/LoginForm.tsx`.
 
 ## Anatomy
-
-```tsx
-<Form errors={errors} validationMode="onBlur" onFormSubmit={handleSubmit}>
-  <Field.Root name="email">
-    <Field.Label>{t('core.auth.login.emailLabel')}</Field.Label>
-    <Field.Control type="email" autoComplete="email" required />
-    <Field.Error />
-  </Field.Root>
-  <Button type="submit">…</Button>
-</Form>
-```
 
 - `Field.Root name` is the key in submitted values and in `errors`.
 - `onFormSubmit(values, eventDetails)` gets `{ [name]: value }`; `preventDefault()` is already called. Verified: a `textarea` control's value arrives under its `name`.
@@ -26,33 +15,15 @@ Return `z.flattenError(result.error).fieldErrors` as `errors`; keys match `Field
 
 ## Server errors (login: wrong password, register: email taken)
 
-Put the API's error into `errors` under the field it belongs to:
+They show at the form, not in a field: [errors.md](../../../../docs/architecture/web/errors.md), rule 6. See the `role="alert"` text in `LoginForm.tsx`.
 
-```tsx
-const [errors, setErrors] = useState<Record<string, string>>({});
-
-<Form
-  errors={errors}
-  onFormSubmit={async (values) => {
-    const result = await login(values);
-    if (!result.ok) setErrors({ password: t('core.auth.login.error.invalidCredentials') });
-  }}
->
-```
-
-Verified: the message renders in that field's `Field.Error`, the control becomes invalid (`toBeInvalid()`, `data-invalid`), and the error disappears as soon as the user edits that field. A form-level error that belongs to no field (network down) is not a field error; render it outside the fields (e.g. a `role="alert"` element or a toast).
+An error in `errors` belongs to a field. Verified: the message renders in that field's `Field.Error`, the control becomes invalid (`toBeInvalid()`, `data-invalid`), and the error disappears as soon as the user edits that field.
 
 ## Textarea (composer)
 
-```tsx
-<Field.Root name="content">
-  <Field.Label className="sr-only">{t('composer.form.label')}</Field.Label>
-  <Field.Control render={<textarea rows={4} />} />
-  <Field.Error />
-</Field.Root>
-```
+See `Field.Root name="content"` in `web/src/composer/components/CreatePostForm.tsx`. It uses the function form of `render`, needed only when you must merge handlers by hand; the element form is in [SKILL.md](../SKILL.md#render-prop).
 
-Verified: label association and submitted value both work. Use the function form of `render` only when you must merge handlers by hand.
+Verified for the element form: label association and submitted value both work.
 
 ## Field validation props (from 1.0.0 `.d.ts`)
 
