@@ -1,6 +1,6 @@
 # Testing
 
-Purpose: where tests live and what they run against. Acceptance tests and locks: [docs/specs/README.md](../specs/README.md). Why: D-020, D-021.
+Purpose: where tests live and what they run against. Acceptance tests and locks: [docs/specs/README.md](../specs/README.md). Why: D-020, D-021, D-025.
 
 | # | Rule | Checked by |
 |---|---|---|
@@ -11,5 +11,8 @@ Purpose: where tests live and what they run against. Acceptance tests and locks:
 | 5 | State in `mocks/` comes from `createMockStore`, which resets after each test | `pnpm --filter web check:mocks` |
 | 6 | A browser test never sends a real request, and a failure recorded in one test never reaches the next | `web/src/test/failures.browser.spec.ts` |
 | 7 | A test that holds a reply uses `untilTestEnds()`, never `delay('infinite')` | `scripts/check-escapes.mjs` |
+| 8 | The assembled app (web server, api, migrations, Postgres) passes a real register, login and logout with `pnpm smoke`. It covers wiring only: a behaviour belongs in an acceptance test | `smoke` in CI. `pnpm check` does not run it |
 
 After a change to a SQL repository or a migration, run `pnpm test:db` as well as `pnpm check`.
+
+After a change to a Dockerfile, a compose file, the nginx config or `api/src/index.ts`, run `pnpm smoke`. It uses its own database and port and does not touch the dev stack.

@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8) and 1 (PR #10) are merged, 0b is implemented. Next: a PR that makes CI break the changed code on purpose and run a real login against the running app, then slice 2. The maintainer chose this order on 2026-12-27.
+Status: slices 0 (PR #8), 1 (PR #10) and 0b (PR #13) are merged. CI runs a real login against the running app (`pnpm smoke`). Next: a PR that makes CI break the changed code on purpose, then slice 2. The maintainer chose this order on 2026-12-27.
 
 ## Goals
 

@@ -258,3 +258,12 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Rejected: Keep every example and only type-check it with `scripts/check-recipes.mjs`, because an example can compile and still show an old rule: the login error example in the `base-ui` skill did. Remove every example, because dialog, menu and CORS have no real code yet.
 - Overturn if: Agents open many files to find what one short example showed, or copy a wrong part of a linked file.
 - Learn: Before a skill gets an example, ask whether the generator or a real file already shows it. Two of the kept examples passed the type check and failed when run.
+
+## D-025. A smoke test over HTTP proves that the assembled app can log a user in
+- Date: 2026-12-28
+- Decided by: maintainer chose to run a real login before slice 2, agent chose the technique
+- What: `docs/architecture/testing.md`, rule 8. `pnpm smoke` builds the real images, starts them on an empty database and registers, logs in and logs out through the web server.
+- Why: `pnpm check` uses in-memory repositories and `pnpm test:db` only the SQL adapters. Nothing ran `api/src/index.ts`, the Dockerfiles, the migrations at startup or the nginx proxy together.
+- Rejected: The same login in a real browser, because it needs Playwright and adds only the web form, which browser tests already cover on mocks. It stays a gap: nothing proves the real page against the real api. Running it inside `pnpm check`, because the git hooks must not need Docker.
+- Overturn if: A bug reaches `main` that only a browser against the real api would show.
+- Learn: Tests of each part do not prove that the parts are connected. One short pass through everything does, and it should stay short.
