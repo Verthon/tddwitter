@@ -41,8 +41,8 @@ if (process.argv[2] === "--update") {
     process.exit(1);
   }
   locks[spec] = Object.fromEntries(paths.map((path) => [path, hash(path)]));
-  writeFileSync(LOCKS_PATH, `${JSON.stringify(locks, null, 2)}\n`);
   writeFileSync(spec, text.replace(/^Status:\s*draft\s*$/m, "Status: locked"));
+  writeFileSync(LOCKS_PATH, `${JSON.stringify(locks, null, 2)}\n`);
   console.log(`Locked ${spec}:\n${paths.map((path) => `  ${path}`).join("\n")}`);
   process.exit(0);
 }
