@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { chmodSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { createFixture } from "./fixture.mjs";
@@ -66,4 +66,35 @@ test("a changed locked test fails", () => {
   lock();
   repo.write(TEST, suite(NAMED, ""));
   refuses(repo.run("check-locks.mjs"), /changed but is locked/);
+});
+
+test("a lock that stops at the spec leaves locks.json as it was", () => {
+  chmodSync(join(repo.root, SPEC), 0o444);
+  refuses(lock(), /EACCES/);
+  assert.deepEqual(locks(), {});
+});
+
+test("a lock that stops at locks.json is reported, and locking again repairs it", () => {
+  const path = join(repo.root, "docs/specs/locks.json");
+  chmodSync(path, 0o444);
+  refuses(lock(), /EACCES/);
+  refuses(trace(), /Status locked but no locked test files/);
+  chmodSync(path, 0o644);
+  assert.equal(lock().status, 0);
+  assert.equal(trace().status, 0);
+});
+
+test("a second lock that stops at locks.json is reported when the tests changed", () => {
+  lock();
+  repo.write(SPEC, spec("draft"));
+  repo.write(TEST, suite(NAMED, ""));
+  chmodSync(join(repo.root, "docs/specs/locks.json"), 0o444);
+  refuses(lock(), /EACCES/);
+  refuses(repo.run("check-locks.mjs"), /changed but is locked/);
+});
+
+test("an entry lost to another lock run is reported", () => {
+  lock();
+  repo.write("docs/specs/locks.json", "{}");
+  refuses(trace(), /Status locked but no locked test files/);
 });
