@@ -67,7 +67,10 @@ const checkApp = async () => {
   await expectStatus("the right password logs in", login, 200);
   assert.match(cookie ?? "", /^__Host-session=.+/, "login set no session cookie");
 
-  const me = await expectStatus("the session is recognised", await request("/api/auth/me", { cookie }), 200);
+  compose("restart", "--timeout", "2", "api");
+  await waitUntilReady();
+
+  const me = await expectStatus("the session is recognised after the api restarts", await request("/api/auth/me", { cookie }), 200);
   assert.deepEqual(JSON.parse(me), { id: registered.id, email: account.email });
 
   await expectStatus("the timeline answers", await request("/api/timeline"), 200);
