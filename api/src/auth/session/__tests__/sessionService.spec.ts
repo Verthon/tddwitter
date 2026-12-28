@@ -10,6 +10,7 @@ import { DUMMY_PASSWORD_HASH, createSessionService } from "../sessionService.js"
 
 const ACCOUNT: Account = {
   id: 1,
+  username: "user",
   email: "user@example.com",
   passwordHash: "stored-hash",
   createdAt: new Date("2026-01-01T00:00:00.000Z"),

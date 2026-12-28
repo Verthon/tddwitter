@@ -13,6 +13,7 @@ import { createInMemoryTimelineRepository } from "@/timeline/list/repository.js"
 import { createTimelineService } from "@/timeline/list/timelineService.js";
 
 const CREDENTIALS = { email: "user@example.com", password: "correct-horse-battery" };
+const NEW_ACCOUNT = { username: "user", ...CREDENTIALS };
 
 const setup = () => {
   const accountRepository = createInMemoryAccountRepository();
@@ -50,7 +51,7 @@ const cookiesOf = (res: Response) =>
 
 const loggedIn = async () => {
   const app = setup();
-  await send(app, endpoints.register, { body: CREDENTIALS });
+  await send(app, endpoints.register, { body: NEW_ACCOUNT });
   const login = await send(app, endpoints.login, { body: CREDENTIALS });
   return { app, cookie: cookiesOf(login) };
 };
@@ -73,7 +74,7 @@ describe("Answer in the contract shape", () => {
   it("AC-CONTRACT-02: a new account matches the register schema", async () => {
     const app = setup();
 
-    const res = await send(app, endpoints.register, { body: CREDENTIALS });
+    const res = await send(app, endpoints.register, { body: NEW_ACCOUNT });
 
     expect(res.status).toBe(201);
     expect(contractIssues(endpoints.register.response, await res.json())).toEqual([]);
@@ -81,7 +82,7 @@ describe("Answer in the contract shape", () => {
 
   it("AC-CONTRACT-03: a successful login matches the login schema", async () => {
     const app = setup();
-    await send(app, endpoints.register, { body: CREDENTIALS });
+    await send(app, endpoints.register, { body: NEW_ACCOUNT });
 
     const res = await send(app, endpoints.login, { body: CREDENTIALS });
 
@@ -119,7 +120,7 @@ describe("Answer in the contract shape", () => {
 
   it("AC-CONTRACT-06: a refused login matches the error body schema", async () => {
     const app = setup();
-    await send(app, endpoints.register, { body: CREDENTIALS });
+    await send(app, endpoints.register, { body: NEW_ACCOUNT });
 
     const res = await send(app, endpoints.login, { body: { ...CREDENTIALS, password: "wrong-password-123" } });
 

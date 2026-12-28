@@ -28,7 +28,7 @@ Actor: the api · Preconditions: none
 
 Actor: any client · Preconditions: none
 
-- AC-CONTRACT-02: Given a valid email and password, When `POST /api/auth/register`, Then the body parses with the register response schema.
+- AC-CONTRACT-02: Given a valid username, email and password, When `POST /api/auth/register`, Then the body parses with the register response schema.
 - AC-CONTRACT-03: Given a registered account, When `POST /api/auth/login` with its credentials, Then the body parses with the login response schema.
 - AC-CONTRACT-04: Given a logged-in session, When `GET /api/auth/me`, Then the body parses with the `/me` response schema.
 - AC-CONTRACT-05: Given a logged-in session, When `POST /api/auth/logout`, Then 204 and no body (the list gives it no response schema). There is no endpoint to renew a login: the list has no `refresh`, and `POST /api/auth/refresh` gets 404 with the error body.
@@ -39,7 +39,7 @@ Actor: any client · Preconditions: none
 - Response schemas are plain objects, so the web reads them tolerantly: an unknown field is dropped, not an error (Tolerant Reader; Zalando: clients tolerate unknown fields). The api specs and the MSW mocks check exactness with `contractIssues` (`contract/src/exact.ts`): an extra field fails there, so the api cannot leak a field the contract does not list.
 - Request schemas in the contract hold the wire shape only (field names and types). Validation rules and messages stay in the api.
 - Endpoint paths are the full same-origin paths, including `/api`. Path parameters use `:name`, filled by `endpointPath(path, params)`.
-- Register: the api is the truth, `201 { id, email }`. The web sends `{ email, password }` only.
+- Register: the api is the truth, `201 { id, email }`. The web sends `{ username, email, password }`.
 
 ## Out of scope
 
@@ -49,4 +49,4 @@ Actor: any client · Preconditions: none
 
 ## Open questions
 
-- [non-blocking] Whether the web register form keeps its username field. The api has no username, so the web no longer sends it.
+None.

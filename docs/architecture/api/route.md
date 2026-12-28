@@ -16,13 +16,15 @@ Purpose: check the request shape, translate HTTP to a service call and the `Resu
 ## Pattern
 
 ```ts
-export const createAuthRoutes = (registerService: RegisterService) => {
+export const createAuthRoutes = ({ registerService, sessionService }: AuthRoutesDeps) => {
   const authRoutes = new Hono();
-  authRoutes.post("/register", async (c) => {
+  authRoutes.post("/register", requireJsonContentType, async (c) => {
     const body = await readValidBody(c, registerSchema);
     const result = body._tag === "Failure" ? body : await registerService.register(body.value);
     if (result._tag === "Failure") { /* switch (error.type) → status incl. MALFORMED_JSON and VALIDATION_ERROR → 400, default: assertNever */ }
-    return c.json({ id: result.value.id, email: result.value.email }, 201);
+    const { id, email } = result.value;
+    setSessionCookie(c, await sessionService.startSession(id, readSessionCookie(c)));
+    return c.json({ id, email }, 201);
   });
   return authRoutes;
 };

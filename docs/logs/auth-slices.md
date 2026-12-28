@@ -62,3 +62,22 @@ One entry per slice of `docs/tasks/auth.md`. Causes come from the table in its R
 - Breaks the locked tests missed: 2 of 16.
 - `pnpm gen` and the failure path: proposed no for now. The path is one line with `errorMessageKey`, and where it goes depends on the screen.
 - What the maintainer now understands, and does not yet: not recorded.
+
+## Slice 2: register (2026-12-28)
+
+- Models: Opus 5.6 for the spec, locked tests, review and documents (tokens unknown). Sonnet for the code, fresh context: one run of about 4 minutes, then a short round of 1 minute after the review.
+- Hand-offs to the maintainer: one, the "ok" to five plain lines.
+- Runs until green: Sonnet's first `pnpm check` was red only because of the format of a locked test. The second was green.
+
+| What happened | Evidence | Cause | Smallest fix |
+|---|---|---|---|
+| Sonnet had to stop, because a locked test was not formatted | `format:check` of the web, which no hook runs before the lock commit | The rule exists, but the agent did not find or follow it: the lead agent ran lint and types, not the format | Run `pnpm --filter web format:check` before `pnpm spec:lock`. Better: `spec:lock` refuses an unformatted test (not built) |
+| The first red run of the web tests took over two minutes and moved to the background | 12 failing tests of about 15 s each. A matcher that never matches waits for the whole test limit, not for the 5 s of `expect.poll` in `web/vitest.config.ts`, and every test runs in Chromium and then in WebKit | The rule exists, but the agent did not find or follow it: the `web-browser-tests` skill explains both, and the lead agent wrote the tests without loading it | Load the skill before writing locked browser tests (not checked). Done: the skill has a command for a red run. One failing test: 5.5 s instead of 34 s |
+| The locked tests needed two more lint rounds before the lock | `expect-expect` refused tests that assert only through a helper. The api accepts helpers named `expect*`, the web does not, so the same style passed in one package and failed in the other | The rule exists, but the agent did not find or follow it | Give the web the api's `assertFunctionNames` (not built) |
+| The first lock commands all failed, after the slow run | `pnpm -s` does not exist in this pnpm, and the command came last in one long chain | The tool or permission blocked it | Run lint, format and lock on their own, not behind a slow test run |
+| The seed renamed accounts that exist, although a username never changes | Sonnet asked, the spec line could be read both ways | The spec left it open or was wrong | Done: the spec says what happens to a row that exists |
+| "Returns 409 when the email exists" passed because of the username | review of `register.spec.ts` | The locked tests did not notice: it was the implementer's own test, and the locked one was right | Done: asserts the code, not only the status |
+| Nothing failed when the web stopped asking who is logged in after registering | the break stayed green: a signed-out visitor is asked about again anyway | The rule exists, but the agent did not find or follow it: the same skill warns that a page change hides a missing `invalidateQueries` | Done: own test that starts with another account logged in |
+
+- Breaks the locked tests missed: 1 of 15 in the api and the web. Four more breaks in the SQL and the migration are caught by `pnpm test:db`.
+- What the maintainer now understands, and does not yet: not recorded.

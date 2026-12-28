@@ -9,15 +9,20 @@ import { Text } from 'src/ui/text/Text';
 import * as z from 'zod/mini';
 import { useRegister } from '../hooks/useRegister';
 
+const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,15}$/;
+const PASSWORD_MIN_LENGTH = 15;
+const PASSWORD_MAX_LENGTH = 128;
+
 const createSchema = (t: ReturnType<typeof useTranslation>['t']) =>
   z
     .object({
       username: z.string().check(
         z.minLength(1, {
           error: t('core.auth.register.error.usernameRequired'),
+          abort: true,
         }),
-        z.minLength(3, {
-          error: t('core.auth.register.error.usernameMinLength'),
+        z.regex(USERNAME_PATTERN, {
+          error: t('core.auth.register.error.usernameFormat'),
         }),
       ),
       email: z
@@ -31,7 +36,14 @@ const createSchema = (t: ReturnType<typeof useTranslation>['t']) =>
         .string()
         .check(
           z.minLength(1, t('core.auth.register.error.passwordRequired')),
-          z.minLength(6, t('core.auth.register.error.passwordMinLength')),
+          z.minLength(
+            PASSWORD_MIN_LENGTH,
+            t('core.auth.register.error.passwordMinLength'),
+          ),
+          z.maxLength(
+            PASSWORD_MAX_LENGTH,
+            t('core.auth.register.error.passwordMaxLength'),
+          ),
         ),
       confirmPassword: z
         .string()
@@ -63,6 +75,7 @@ export const RegisterForm = () => {
     }
 
     register({
+      username: result.data.username,
       email: result.data.email,
       password: result.data.password,
     });

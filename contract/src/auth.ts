@@ -6,6 +6,7 @@ export const accountSchema = z.object({
 });
 
 export const registerRequestSchema = z.object({
+  username: z.string(),
   email: z.string(),
   password: z.string(),
 });
@@ -17,6 +18,7 @@ export const loginRequestSchema = z.object({
 
 export const errorCodeSchema = z.enum([
   "EMAIL_TAKEN",
+  "USERNAME_TAKEN",
   "INVALID_CREDENTIALS",
   "UNAUTHENTICATED",
   "VALIDATION_FAILED",

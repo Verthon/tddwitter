@@ -18,7 +18,7 @@ Endpoint shapes live in `@tddwitter/contract` (root `contract/`, D-005): one Zod
 ## Login
 
 - A login is a row in `sessions`. The browser holds its random ID in one HttpOnly cookie, the database only the hash of the ID. Checked by the locked tests of `docs/specs/login.md`.
-- Every route that needs a user goes through `createRequireAuth`, which reads the session and the account on each request. Besides it, only login (to replace the old session) and logout (to delete it) read the session cookie. Not checked.
+- Every route that needs a user goes through `createRequireAuth`, which reads the session and the account on each request. Besides it, only login and register (to replace the old session) and logout (to delete it) read the session cookie. Not checked.
 - The words of the old login appear only in history. Checked by `scripts/check-removed-words.mjs`.
 
 Hono how-tos (cookies, sessions, middleware, testing): use the `hono-api` skill.

@@ -25,7 +25,7 @@ export const createApp = ({ registerService, sessionService, timelineService }: 
 
   app.get("/api/health", (c) => c.json({ status: "ok" }));
 
-  app.route(AUTH_MOUNT_PATH, createAuthRoutes(registerService));
+  app.route(AUTH_MOUNT_PATH, createAuthRoutes({ registerService, sessionService }));
   app.route(AUTH_MOUNT_PATH, createSessionRoutes({ sessionService }));
   app.route("/api/timeline", createTimelineRoutes({ timelineService }));
 

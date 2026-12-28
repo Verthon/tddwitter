@@ -267,3 +267,13 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Rejected: The same login in a real browser, because it needs Playwright and adds only the web form, which browser tests already cover on mocks. It stays a gap: nothing proves the real page against the real api. Running it inside `pnpm check`, because the git hooks must not need Docker.
 - Overturn if: A bug reaches `main` that only a browser against the real api would show.
 - Learn: Tests of each part do not prove that the parts are connected. One short pass through everything does, and it should stay short.
+
+## D-026. Registration: 15 characters, "email taken" is shown, the database decides who gets a name
+- Date: 2026-12-28
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/requirements/register.md` (FR-03 to FR-06, FR-21 to FR-23) and `docs/architecture/api/service.md`. A new password has at least 15 characters and no rule about kinds of characters. The form says when an email is taken. Usernames and emails are kept as typed and compared in lower case by unique indexes.
+- Why: The password is the only login factor, and NIST asks for 15 characters then. Hiding a taken email only works when the address is verified first, and the app cannot send email yet. A lookup before the insert lets two visitors take one name at the same moment; a unique index cannot.
+- Rejected: 12 characters (rule until today) and 8 (the ASVS minimum). The same answer for a taken and a free email, because without email the visitor could not find out why nothing happened. Storing emails in lower case, because it loses what the user typed. The `citext` type, because an index on `lower()` needs no extension.
+- Overturn if: Strangers can register. Then the email is verified before the account is used, and the "email taken" message goes.
+- Learn: not recorded
+- Sources: Advisors: `security/single-factor-password-15-characters`, `security/no-password-composition-rules`, `security/email-verified-before-account-use`, `databases/serializable-unique-violation-after-check` (admitted).
