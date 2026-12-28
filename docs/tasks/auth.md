@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8), 1 (PR #10) and 0b (PR #13) are merged. Next: the real login test in CI (`pnpm smoke`, PR #15), then slice 2. The maintainer chose this order on 2026-12-28.
+Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13) and the login test in CI (PR #15) are merged. Slice 2 is built and waits for the merge. Next: slice 3.
 
 ## Goals
 
@@ -27,8 +27,8 @@ Ask each one when its slice starts, not all at once.
 |---|---|---|---|
 | 1 | slice 0 | Decided 2026-12-27: the error format goes first. | - |
 | 2 | slice 1 | Decided 2026-12-27: FR-34. | - |
-| 3 | slice 2 | May registration tell a visitor that an email is taken (FR-22)? It shows who has an account. Hiding it needs email verification | Keep FR-22 for the MVP. Look at it again before strangers can register |
-| 4 | slice 2 | Minimum password length: 12 today (FR-06), NIST asks for 15 when the password is the only factor | 15 |
+| 3 | slice 2 | Decided 2026-12-28: the form says when an email is taken (D-026). | - |
+| 4 | slice 2 | Decided 2026-12-28: at least 15 characters (D-026). | - |
 | 5 | reset | Can a logged-in user change their password? Not in the requirements; OWASP ASVS level 1 expects it | Yes, built with password reset |
 
 Most auth requirements are still "Assumed". The maintainer confirms those of a slice with their "ok" to its behaviour.
@@ -110,23 +110,11 @@ Done when: logout ends the session at once, other devices stay logged in, all se
 
 ## Slice 2: register
 
-Spec: `docs/specs/register.md` (new). Requirements: FR-01 to FR-06, FR-21 to FR-23, FR-28 for this form.
+Spec: `docs/specs/register.md`. Requirements: FR-01 to FR-06, FR-21 to FR-23, FR-28 for this form.
 
 Concept: why the database, not an "is it free?" check, must guarantee a unique username when two people take it at the same moment.
 
-Tasks:
-1. Spec and tests, plus a small `login.md` update: accounts now need a username.
-2. Migration: username; username and email unique regardless of case.
-3. Api: username rules, separate codes for "username taken" and "email taken", session started on success.
-4. Web form: send the username, the agreed minimum password length, show errors, keep what was typed.
-5. Login ignores upper and lower case in emails, like registration (FR-23).
-6. `POST /register` accepts only `application/json`, like login.
-7. Registering while logged in ends the old session.
-8. The migration and the seeds work on a database that already has accounts without a username.
-
-Breaks to try: check first and insert later without the database rule; report every conflict as "email taken"; compare usernames with case.
-
-Done when: registering logs the user in, and a taken username or email shows its own message.
+State, 2026-12-28: built by Sonnet and checked, waits for the merge. The locked tests missed one of 19 breaks, now covered by an own test (`docs/logs/auth-slices.md`).
 
 ## Slice 3: signed-in web
 
@@ -140,7 +128,7 @@ Concepts:
 Tasks:
 1. Spec and tests.
 2. Logout button that also clears cached user data.
-3. Show the username from `/me`. Remove the mock `currentUser` endpoint.
+3. Show the username from `/me`. The api stores it since slice 2, but no answer contains it yet. Remove the mock `currentUser` endpoint.
 4. Send signed-out visitors to login when they publish or like.
 5. Hide "Forgot password?".
 
@@ -153,6 +141,7 @@ Done when: after logout no user data is on screen or in the cache, and a signed-
 ## Later
 
 - Password reset (FR-30 to FR-33) and password change: needs an email service. A new password deletes all sessions of the account. Opening the link must not use it up: a button does.
+- Before strangers can register: verify the email before the account is used, and stop saying that an email is taken (D-026).
 - Before the app is public: login rate limiting (OWASP level 1), a check against common passwords, security headers (`docs/tasks/security-headers.md`), `pnpm audit` in CI.
 - The api check that only logged-in users publish: in the publish spec.
 - CI breaks the changed code on purpose. Until then the breaks are a manual step in each slice.
