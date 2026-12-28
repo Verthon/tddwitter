@@ -7,8 +7,12 @@ const scriptsOf = (dir) => new Set(Object.keys(JSON.parse(read(join(dir, "packag
 
 const PACKAGES = ["api", "web", "contract"];
 const scripts = { root: scriptsOf("."), ...Object.fromEntries(PACKAGES.map((name) => [name, scriptsOf(name)])) };
-const PNPM_COMMANDS = new Set(["add", "audit", "deploy", "dlx", "exec", "fetch", "install", "run", "why"]);
-const COMMAND = /\bpnpm((?:[ \t]+(?:--filter|-F)[ \t]+\S+)?)[ \t]+([a-z][\w:-]*)/g;
+const PNPM_COMMANDS = new Set(
+  "add approve-builds audit config create dedupe deploy dlx exec fetch i import init install link list ls outdated pack patch prune publish rebuild remove rm run store unlink up update view why".split(" "),
+);
+const COMMAND = /\bpnpm((?:[ \t]+(?:(?:--filter|-F)(?:[ \t]+|=)\S+|(?!--filter|-F)--?[a-z][\w-]*(?:=\S+)?))*)[ \t]+(run[ \t]+)?([a-z][\w:-]*)/g;
+const FILTER = /(?:--filter|-F)(?:[ \t]+|=)(\S+)/;
+const RECURSIVE = /(?:^|\s)(?:-r|--recursive)(?=\s|$)/;
 const CODE = /```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g;
 
 const SKILLS = ".agents/skills/";
@@ -18,18 +22,19 @@ const PLACEHOLDER = /[<>*{}…]/;
 const PLAIN_PATH = /^(?:@\/)?[\w.-]+(?:\/[\w.-]+)+\/?$/;
 const REPO_FOLDER = /^(?:\.agents|\.claude|\.github|api|contract|docs|references|scripts|src|web)\//;
 const API_ALIAS = /^@\//;
+const RELATIVE = /^\.\.?\//;
 const INSTALLED = /(?:^|\/)node_modules\//;
 const SOURCES = ["", ".ts", ".tsx"];
 
-const isRepoPath = (word) => PLAIN_PATH.test(word) && !INSTALLED.test(word) && (REPO_FOLDER.test(word) || API_ALIAS.test(word));
+const isRepoPath = (word) => PLAIN_PATH.test(word) && !INSTALLED.test(word) && (REPO_FOLDER.test(word) || API_ALIAS.test(word) || RELATIVE.test(word));
 
 const existsFrom = (folders, path) =>
   folders.some((folder) => SOURCES.some((extension) => existsSync(join(root, folder, path + extension))));
 
-const existsInRepo = (word, folder) =>
-  API_ALIAS.test(word)
-    ? existsFrom(["api/src"], word.replace(API_ALIAS, "").replace(/\.js$/, ".ts"))
-    : existsFrom([".", "web", "api", folder], word);
+const existsInRepo = (word, folder) => {
+  if (API_ALIAS.test(word)) return existsFrom(["api/src"], word.replace(API_ALIAS, "").replace(/\.js$/, ".ts"));
+  return existsFrom(RELATIVE.test(word) ? [folder] : [".", "web", "api", folder], word);
+};
 
 const missingPaths = (path, text) => {
   const folder = dirname(path);
@@ -62,11 +67,12 @@ for (const path of guides) {
   const home = PACKAGES.find((name) => path.startsWith(`${name}/`));
   for (const code of text.matchAll(CODE)) {
     for (const command of code[0].matchAll(COMMAND)) {
-      const [, filter, script] = command;
-      if (PNPM_COMMANDS.has(script)) continue;
-      const target = filter.trim().split(/\s+/)[1];
+      const [, options, run, script] = command;
+      if (!run && PNPM_COMMANDS.has(script)) continue;
+      const target = options.match(FILTER)?.[1];
       if (target && !(target in scripts)) continue;
-      const allowed = target ? [target] : ["root", ...(home ? [home] : [])];
+      const everywhere = RECURSIVE.test(options) ? PACKAGES : [];
+      const allowed = target ? [target] : ["root", ...(home ? [home] : []), ...everywhere];
       if (allowed.some((name) => scripts[name].has(script))) continue;
       const owner = PACKAGES.find((name) => scripts[name].has(script));
       const hint = !target && owner ? `. Write pnpm --filter ${owner} ${script}` : "";

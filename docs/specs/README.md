@@ -69,6 +69,6 @@ A feature whose api does not exist yet (the web talks only to MSW) still starts 
 
 When api work for the feature starts, set Status back to `draft`, add the api ACs and api acceptance tests to the same spec, and remove the `Mock-first:` line when the api is real.
 
-`scripts/check-mock-first.mjs` (in `pnpm check`) fails when an endpoint marked `mockFirst` in `contract/src/endpoints.ts` is not named in the `Mock-first:` line of a `locked` or `done` spec. Endpoints from before this rule are listed in `docs/specs/mock-first-known.json`; the list only shrinks: the check fails on an entry that `origin/main` does not have, and on one that is no longer needed.
+`scripts/check-mock-first.mjs` (in `pnpm check`) fails when an endpoint marked `mockFirst` in `contract/src/endpoints.ts` is not named in the `Mock-first:` line of a `locked` or `done` spec. Endpoints from before this rule are listed in `docs/specs/mock-first-known.json`; the list only shrinks: the check fails on an entry that `origin/main` does not have, and on one that is no longer needed. Without a readable `origin/main`, a local run only warns and CI fails.
 
 Why short and checked (ai-guru `sdd/research/R74-spec-first-for-mock-first-ui.md`): process rules written only in markdown are the rules agents follow least, and tests written from the AC sentences are what gives correct code.

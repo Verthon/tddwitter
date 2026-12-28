@@ -27,7 +27,7 @@ Earlier decisions are not copied here: `arch/adr/`, `docs/adr/`, `docs/tasks/doc
 - Supersedes:
 ```
 
-Leave out `Not verified` and `Supersedes` when empty. From D-023 on, `scripts/check-docs.mjs` fails on any other missing field.
+Leave out `Not verified` and `Supersedes` when empty. From D-024 on, `scripts/check-docs.mjs` fails on any other missing field.
 
 ## Entries
 

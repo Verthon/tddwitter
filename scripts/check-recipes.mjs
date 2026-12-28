@@ -4,10 +4,10 @@ import { dirname, join, relative, resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? ".");
 const API_SKILLS = /^\.agents\/skills\/hono-api\//;
-const FENCE = /^```(\w*)[ \t]*(.*)$/;
+const FENCE = /^(`{3,})(\w*)[ \t]*([^`]*)$/;
+const RELATIVE_SPECIFIER = /(["'])(\.\.?\/[^"']+)\1/;
 const IMPORT = /^import\s[^;]*?from\s+["'][^"']+["'];|^import\s+["'][^"']+["'];/gm;
 const UNKNOWN_NAME = /^(?:Cannot find name|No value exists in scope for the shorthand property|Cannot find namespace) '([^']+)'/;
-const MERGED_TYPE_IMPORT = "TS1361";
 const PLACEHOLDERS = new Set(["WEB_ORIGIN", "logout"]);
 
 const blocksOf = (text) => {
@@ -16,8 +16,8 @@ const blocksOf = (text) => {
   text.split("\n").forEach((line, i) => {
     const fence = line.match(FENCE);
     if (!open && fence) {
-      open = { lang: fence[1], folder: fence[2].match(/\bin=(\S+)/)?.[1], line: i + 2, lines: [] };
-    } else if (open && line.startsWith("```")) {
+      open = { ticks: fence[1].length, lang: fence[2], folder: fence[3].match(/\bin=(\S+)/)?.[1], line: i + 2, lines: [] };
+    } else if (open && fence && fence[1].length >= open.ticks && !fence[2] && !fence[3]) {
       if (/^tsx?$/.test(open.lang)) blocks.push(open);
       open = undefined;
     } else {
@@ -27,13 +27,20 @@ const blocksOf = (text) => {
   return blocks;
 };
 
-const toSource = (blocks) => {
+const fromFolder = (statement, from, to) =>
+  statement.replace(RELATIVE_SPECIFIER, (_, quote, path) => {
+    const moved = relative(to, join(from, path));
+    return `${quote}${moved.startsWith(".") ? moved : `./${moved}`}${quote}`;
+  });
+
+const toSource = (blocks, folder) => {
   const imports = new Map();
   const body = [];
   for (const block of blocks) {
     const code = block.lines.join("\n").replaceAll(IMPORT, (statement, offset, whole) => {
       const line = block.line + whole.slice(0, offset).split("\n").length - 1;
-      if (!imports.has(statement)) imports.set(statement, line);
+      const moved = fromFolder(statement, block.folder ?? folder, folder);
+      if (!imports.has(moved)) imports.set(moved, line);
       return statement.replaceAll(/[^\n]/g, "");
     });
     const isMarkup = code.trimStart().startsWith("<");
@@ -53,16 +60,25 @@ const wordsOf = (name) =>
     ),
   );
 
+const isInside = (name, folder) => !/^\.\.(?:\/|$)/.test(relative(name, folder)) && !folder.startsWith("/");
+
 const checkPackage = (name, files) => {
+  const outside = files.flatMap((path) =>
+    blocksOf(readFileSync(join(root, path), "utf-8"))
+      .filter(({ folder }) => folder && !isInside(name, folder))
+      .map(({ folder, line }) => `${path}:${line - 1}: in=${folder} is not a folder in ${name}/`),
+  );
+  if (outside.length > 0) return outside;
   const words = wordsOf(name);
   const dir = join(root, name, "node_modules", `.recipes-${process.pid}`);
   mkdirSync(dir, { recursive: true });
   try {
     const recipes = files.map((path, i) => {
       const blocks = blocksOf(readFileSync(join(root, path), "utf-8"));
-      const lines = toSource(blocks);
       const folder = blocks.find((block) => block.folder)?.folder ?? `${name}/src`;
-      const file = join(relative(name, folder), `recipe${i}.tsx`);
+      const lines = toSource(blocks, folder);
+      const extension = blocks.every(({ lang }) => lang === "ts") ? "ts" : "tsx";
+      const file = join(relative(name, folder), `recipe${i}.${extension}`);
       mkdirSync(dirname(join(dir, file)), { recursive: true });
       writeFileSync(join(dir, file), lines.map(({ text }) => text).join("\n"));
       return { path, file, lines };
@@ -92,14 +108,13 @@ const checkPackage = (name, files) => {
     let known = 0;
     const errors = [];
     for (const line of stdout.split("\n")) {
-      const match = line.match(/recipe(\d+)\.tsx\((\d+),\d+\): error (TS\d+): (.*)$/);
+      const match = line.match(/recipe(\d+)\.tsx?\((\d+),\d+\): error (TS\d+): (.*)$/);
       if (!match) {
         if (/error TS/.test(line)) errors.push(line);
         continue;
       }
       known++;
       const [, index, at, code, message] = match;
-      if (code === MERGED_TYPE_IMPORT) continue;
       const recipe = recipes[index];
       const where = `${recipe.path}:${recipe.lines[at - 1]?.line ?? "?"}`;
       const unknown = message.match(UNKNOWN_NAME)?.[1];

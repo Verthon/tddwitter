@@ -55,6 +55,8 @@ if (baseline.status === 0) {
   }
 } else if (process.env.CI) {
   errors.push(`docs/specs/mock-first-known.json: cannot read the version on main to compare with. ${baseline.stderr.trim()}`);
+} else {
+  console.warn("docs/specs/mock-first-known.json: not compared with main, because origin/main cannot be read here. CI compares it");
 }
 for (const endpoint of mockFirst) {
   if (covered.has(endpoint) || known.includes(endpoint)) continue;

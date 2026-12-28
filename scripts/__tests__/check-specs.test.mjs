@@ -20,6 +20,10 @@ afterEach(() => repo.remove());
 
 const lock = () => repo.run("check-locks.mjs", "--update", "post");
 const locks = () => JSON.parse(readFileSync(join(repo.root, "docs/specs/locks.json"), "utf-8"));
+const refuses = ({ status, output }, expected) => {
+  assert.equal(status, 1);
+  assert.match(output, expected);
+};
 const trace = () => repo.run("check-traceability.mjs", ".");
 
 test("a locked spec with a test per criterion passes", () => {
@@ -40,16 +44,16 @@ for (const [name, line] of [
 ]) {
   test(`${name} is not coverage`, () => {
     repo.write(TEST, suite(line));
-    assert.match(lock().output, /No acceptance test names an AC/);
+    refuses(lock(), /No acceptance test names an AC/);
     repo.write(SPEC, spec("locked"));
     repo.write("docs/specs/locks.json", JSON.stringify({ [SPEC]: { [TEST]: "x" } }));
-    assert.match(trace().output, /AC-POST-01 has no test/);
+    refuses(trace(), /AC-POST-01 has no test/);
   });
 }
 
 test("an acceptance test without an AC ID fails", () => {
   repo.write(TEST, suite(NAMED, '  it("a visitor can post", () => {});'));
-  assert.match(trace().output, /must start with its AC ID/);
+  refuses(trace(), /must start with its AC ID/);
 });
 
 test("a file that only mentions the ID is not locked with the spec", () => {
@@ -61,5 +65,5 @@ test("a file that only mentions the ID is not locked with the spec", () => {
 test("a changed locked test fails", () => {
   lock();
   repo.write(TEST, suite(NAMED, ""));
-  assert.match(repo.run("check-locks.mjs").output, /changed but is locked/);
+  refuses(repo.run("check-locks.mjs"), /changed but is locked/);
 });

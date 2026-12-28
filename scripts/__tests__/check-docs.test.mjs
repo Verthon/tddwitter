@@ -22,10 +22,15 @@ beforeEach(() => {
 afterEach(() => repo.remove());
 
 const check = () => repo.run("check-docs.mjs");
+const refuses = (expected) => {
+  const { status, output } = check();
+  assert.equal(status, 1);
+  assert.match(output, expected);
+};
 
 test("a web script named without its package fails outside web/", () => {
   repo.write("docs/architecture/testing.md", "Run `pnpm check:mocks`.\n");
-  assert.match(check().output, /testing\.md:1: "pnpm check:mocks" is not a script\. Write pnpm --filter web check:mocks/);
+  refuses(/testing\.md:1: "pnpm check:mocks" is not a script\. Write pnpm --filter web check:mocks/);
 });
 
 test("scripts that exist and pnpm's own commands pass", () => {
@@ -34,16 +39,31 @@ test("scripts that exist and pnpm's own commands pass", () => {
   assert.equal(check().status, 0);
 });
 
+for (const command of ["pnpm run gone", "pnpm -r gone", "pnpm -r --workspace-concurrency=1 gone", "pnpm --filter=web gone"]) {
+  test(`${command} fails`, () => {
+    repo.write("docs/architecture/testing.md", `\`${command}\`\n`);
+    refuses(/testing\.md:1: .* is not a script/);
+  });
+}
+
+test("run, recursive options and other pnpm commands pass", () => {
+  repo.write(
+    "docs/architecture/testing.md",
+    "`pnpm run check`, `pnpm -r check:mocks`, `pnpm --filter=web check:mocks`, `pnpm --filter web <script>`, `pnpm list`, `pnpm update`\n",
+  );
+  assert.equal(check().status, 0, check().output);
+});
+
 test("a new decision needs every field", () => {
   repo.write(LOG, old + entry(24, ...FULL.filter((field) => field !== "Learn")));
-  assert.match(check().output, /D-024 has no "Learn"/);
+  refuses(/D-024 has no "Learn"/);
   repo.write(LOG, old + entry(24, ...FULL));
   assert.equal(check().status, 0);
 });
 
 test("a decision number that is used twice fails", () => {
   repo.write(LOG, old + entry(23, ...FULL));
-  assert.match(check().output, /D-023 is out of order/);
+  refuses(/D-023 is out of order/);
 });
 
 const SKILL = ".agents/skills/some-skill/SKILL.md";
@@ -80,6 +100,15 @@ test("a relative link in a skill must point at a file", () => {
   repo.write(SKILL, "[forms](references/forms.md#anatomy) [here](#here) [docs](https://example.test/a.md)\n\n[gone](references/gone.md)\n");
   const { output } = check();
   assert.match(output, /SKILL\.md:3: "references\/gone\.md" does not exist/);
+  assert.equal(output.match(/does not exist/g).length, 1, output);
+});
+
+test("an explicit relative path in inline code starts at the folder of the file", () => {
+  repo.write(".agents/skills/some-skill/references/forms.md", "`../SKILL.md`\n");
+  repo.write(SKILL, "`./references/forms.md`\n`./references/gone.md`\n");
+  const { status, output } = check();
+  assert.equal(status, 1);
+  assert.match(output, /SKILL\.md:2: "\.\/references\/gone\.md" does not exist/);
   assert.equal(output.match(/does not exist/g).length, 1, output);
 });
 

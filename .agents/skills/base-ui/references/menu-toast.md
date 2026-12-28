@@ -32,7 +32,9 @@ await userEvent.click(page.getByRole('menuitem', { name: enCore['core.auth.logou
 
 What may be a toast: [errors.md](../../../../docs/architecture/web/errors.md). The one provider and its viewport: `FailureToasts` in `web/src/core/components/FailureToasts.tsx`. Raising a toast from outside React: `showFailureToast` in `web/src/api/failureToasts.ts`.
 
-Verified: `add` renders the title and description; `type` becomes `data-type`; `Toast.Close` removes it.
+`FailureToasts` shows only a title, from `data.messageKey`. It ignores `title` and `description` passed to `add`.
+
+Verified with a viewport that has `Toast.Title` and `Toast.Description`: `add` renders both; `type` becomes `data-type`; `Toast.Close` removes it.
 
 Facts for 1.0.0:
 - `Provider` props: `timeout` (ms, default 5000, `0` = never), `limit` (default 3), `toastManager`.

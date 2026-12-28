@@ -36,7 +36,16 @@ test("the list from main passes", () => assert.equal(check().status, 0));
 test("a new entry in the list fails", () => {
   repo.write("contract/src/endpoints.ts", contract("timeline", "like", "follow"));
   repo.write(KNOWN, known("timeline", "like", "follow"));
-  assert.match(check().output, /"follow" is new\. The list only shrinks/);
+  const { status, output } = check();
+  assert.equal(status, 1);
+  assert.match(output, /"follow" is new\. The list only shrinks/);
+});
+
+test("without origin/main a local run says that it did not compare", () => {
+  git("update-ref", "-d", "refs/remotes/origin/main");
+  const { status, output } = check();
+  assert.equal(status, 0);
+  assert.match(output, /not compared with main/);
 });
 
 test("removing an entry together with its flag passes", () => {

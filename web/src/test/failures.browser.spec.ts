@@ -4,6 +4,7 @@ import { worker } from 'src/integrations/mockServer';
 import { describe, expect, it } from 'vitest';
 
 let unhandledStatus: number | undefined;
+let contractStatus: number | undefined;
 
 const send = async (path: string) => {
   const response = await fetch(path);
@@ -18,6 +19,18 @@ describe('browser test setup', () => {
 
   it('answers that request itself, so it never reaches a server', () => {
     expect(unhandledStatus).toBe(500);
+  });
+
+  it.fails('fails a test whose mock breaks the contract', async () => {
+    worker.use(
+      mockEndpoint(endpoints.me, ({ ok }) => ok(JSON.parse('{"id":"text"}'))),
+    );
+    contractStatus = await send('/api/auth/me');
+    expect(contractStatus).toBeDefined();
+  });
+
+  it('answers that request, so only the setup can have failed that test', () => {
+    expect(contractStatus).toBeDefined();
   });
 
   it.fails('fails a test with two kinds of failures', async () => {
