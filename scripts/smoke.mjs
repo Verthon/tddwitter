@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
+const PROJECT = "tddwitter-smoke";
 const BASE = "http://127.0.0.1:8081";
 const READY_ATTEMPTS = 30;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -13,11 +14,20 @@ process.env.SMOKE_DB_USER = "smoke";
 process.env.SMOKE_DB_PASSWORD = randomBytes(16).toString("hex");
 
 const compose = (...args) =>
-  execFileSync("docker", ["compose", "-f", "docker-compose.yml", "-f", "docker-compose.smoke.yml", ...args], {
-    cwd: fileURLToPath(new URL("..", import.meta.url)),
-    stdio: "inherit",
-    timeout: COMPOSE_TIMEOUT_MS,
-  });
+  execFileSync(
+    "docker",
+    ["compose", "--project-name", PROJECT, "-f", "docker-compose.yml", "-f", "docker-compose.smoke.yml", ...args],
+    {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      stdio: "inherit",
+      timeout: COMPOSE_TIMEOUT_MS,
+    },
+  );
+
+const interrupted = new AbortController();
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => interrupted.abort(new Error(`stopped by ${signal}`)));
+}
 
 const request = (path, { method = "GET", body, cookie } = {}) =>
   fetch(BASE + path, {
@@ -27,7 +37,7 @@ const request = (path, { method = "GET", body, cookie } = {}) =>
       ...(cookie && { Cookie: cookie }),
     },
     body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.any([interrupted.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
   });
 
 const expectStatus = async (step, response, status) => {
@@ -41,7 +51,7 @@ const waitUntilReady = async () => {
   for (let attempt = 1; attempt <= READY_ATTEMPTS; attempt++) {
     const response = await request("/api/health").catch(() => null);
     if (response?.ok) return;
-    await sleep(1000);
+    await sleep(1000, undefined, { signal: interrupted.signal });
   }
   throw new Error("the app did not answer on /api/health through the web server");
 };
@@ -80,7 +90,7 @@ const checkApp = async () => {
 };
 
 try {
-  compose("up", "--build", "--detach", "--wait");
+  compose("up", "--build", "--detach", "--wait", "web");
   await waitUntilReady();
   await checkApp();
   console.log("Smoke OK");
