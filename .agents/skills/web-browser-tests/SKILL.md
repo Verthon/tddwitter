@@ -11,6 +11,7 @@ Everything here was run green on chromium and webkit with vitest 5.0.5, vitest-b
 
 - File name `**/*.browser.spec.tsx`; anything else is not picked up. Each spec runs in **chromium and webkit**.
 - Run one file: `cd web && CI=true pnpm exec vitest run --project browser <path>`.
+- Tests written before the code: check that they are red with `cd web && CI=true pnpm exec vitest run --project '*chromium*' --testTimeout=4000 <path>`. Otherwise each missing element costs 15 s per browser. Only for this first red run: green runs and deliberate breaks use the normal limit and both browsers.
 - After adding a dependency, every browser spec can fail with "Vitest failed to find the runner". The Vite dep cache is stale: `rm -rf web/node_modules/.vite` and rerun.
 - `src/test/setup.browser.ts`: starts the MSW worker in `beforeAll`, calls `worker.resetHandlers()` in `afterEach`. Default handlers live in `src/integrations/mockServer.ts` (feature `mocks/*Handlers.ts`).
 - Mock state (likes toggled in a handler) lives only in `createMockStore()` from `src/integrations/mockStore.ts`; `afterEach` empties every store with `resetMockStores()`. `resetHandlers()` does not reset state. `pnpm --filter web check:mocks` fails on `new Map`/`new Set` or a module-level `let`/`var` in `mocks/`.
