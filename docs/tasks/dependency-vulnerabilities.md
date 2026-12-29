@@ -4,7 +4,7 @@ Created: 2026-12-29
 
 ## Goal
 
-Known vulnerabilities in our packages are fixed or have a written reason, and new ones are noticed without a person looking for them.
+Known high and critical vulnerabilities in our packages are fixed or have a written reason, and new ones are noticed without a person looking for them.
 
 **Done when:** `pnpm audit` reports nothing high or critical without a recorded reason, the api image holds only what it runs, and step 6 is in place. Then delete this task file.
 
