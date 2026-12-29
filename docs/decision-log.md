@@ -277,3 +277,12 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Overturn if: Strangers can register. Then the email is verified before the account is used, and the "email taken" message goes.
 - Learn: not recorded
 - Sources: Advisors: `security/single-factor-password-15-characters`, `security/no-password-composition-rules`, `security/email-verified-before-account-use`, `databases/serializable-unique-violation-after-check` (admitted).
+
+## D-027. The build fails when a devDependency is in the web bundle
+- Date: 2026-12-29
+- Decided by: maintainer asked for the check, agent chose the technique
+- What: `web/scripts/check-bundle-deps.mjs` runs inside `pnpm build`. It reads package names from hidden source maps, fails on a name from `devDependencies` and deletes the maps. A package that is not in `web/package.json` is printed only.
+- Why: Imports decide what ships, not the label. `check:dist` finds only known MSW strings. The first run found 21 packages and no devDependency, so the check can fail from day one without a list of exceptions.
+- Rejected: Rspack stats, because by default they leave out the module list and a check would pass without seeing anything. A dependency-cruiser rule on imports, because it reads the source and not the result. Failing on indirect packages too, because compiler helpers may ship on purpose.
+- Overturn if: The build adds a devDependency on purpose, such as a runtime helper. Then the check needs a short list of allowed names.
+- Learn: A clean list does not prove that a build tool did no harm: it can change the output without being in it. Packages behind generated CSS are not listed either.
