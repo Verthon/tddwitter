@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "rsbuild build && pnpm check:dist",
+    "build": "rsbuild build && pnpm check:bundle-deps && pnpm check:dist",
+    "check:bundle-deps": "node scripts/check-bundle-deps.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "check:mocks": "node scripts/check-mocks.mjs",
     "check:deps": "depcruise src --config .dependency-cruiser.cjs --ignore-known --output-type err",

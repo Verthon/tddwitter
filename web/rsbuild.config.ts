@@ -12,6 +12,9 @@ export default defineConfig(({ command }) => ({
         ? { 'import.meta.env.PUBLIC_MOCK': JSON.stringify('false') }
         : {},
   },
+  output: {
+    sourceMap: command === 'build' ? { js: 'hidden-source-map' } : undefined,
+  },
   dev: {
     lazyCompilation: false,
   },
