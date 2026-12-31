@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { httpStatus } from 'src/api/apiFetch';
+import { isSignedOut } from './isSignedOut';
 import { meQuery } from './queries/meQuery';
 import type { AuthorizationStatus } from './types';
 
@@ -9,8 +9,7 @@ const deriveAuthorizationStatus = (
   id?: number,
 ): AuthorizationStatus => {
   if (isPending) return 'pending';
-  const status = httpStatus(error);
-  if (status === 401 || status === 403) return 'unauthenticated';
+  if (isSignedOut(error)) return 'unauthenticated';
   if (id !== undefined) return 'authenticated';
   return error ? 'error' : 'unauthenticated';
 };
@@ -21,5 +20,6 @@ export const useAuth = () => {
   return {
     authorizationStatus: deriveAuthorizationStatus(isPending, error, data?.id),
     id: data?.id,
+    username: data?.username,
   };
 };

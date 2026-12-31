@@ -2,6 +2,7 @@ import * as z from "zod/mini";
 
 export const accountSchema = z.object({
   id: z.int(),
+  username: z.string(),
   email: z.string(),
 });
 

@@ -120,6 +120,8 @@ State, 2026-12-28: built by Sonnet and checked, waits for the merge. The locked 
 
 Spec: `docs/specs/signed-in.md` (new). Requirements: FR-26, FR-27, web part of FR-25, hiding the reset button from FR-30.
 
+State, 2026-12-31: built by Sonnet and checked, waits for the merge. The maintainer agreed to the behaviour in the spec. The locked tests missed two of 17 breaks, now covered by own tests (`docs/logs/auth-slices.md`).
+
 Concepts:
 - The server decides who is logged in; the web only shows it.
 - Why logout must also clear cached user data.
@@ -144,6 +146,7 @@ Done when: after logout no user data is on screen or in the cache, and a signed-
 - Before strangers can register: verify the email before the account is used, and stop saying that an email is taken (D-026).
 - Before the app is public: login rate limiting (OWASP level 1), a check against common passwords, security headers (`docs/tasks/security-headers.md`), `pnpm audit` in CI.
 - The api check that only logged-in users publish: in the publish spec.
+- In the like and publish specs, when their api is real: refuse a request without a login, and decide what the web does with a 401 while the page is open (text typed in the publish form must not get lost without a decision). Also: a like that is still running during a logout or an account switch can write the old account's like into the emptied cache (`useLike`, `useUnlike`).
 - CI breaks the changed code on purpose. Until then the breaks are a manual step in each slice.
 - Accepted gaps for a learning app: no email verification, no two-factor login.
 

@@ -42,7 +42,7 @@ describe("POST /register", () => {
     expect(res.status).toBe(201);
     const json = await res.json();
     expect(contractIssues(endpoints.register.response, json)).toEqual([]);
-    expect(json).toStrictEqual({ id: 1, email: "user@example.com" });
+    expect(json).toStrictEqual({ id: 1, username: "user", email: "user@example.com" });
   });
 
   it("returns 409 when email already exists", async () => {
