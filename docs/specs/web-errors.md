@@ -68,12 +68,12 @@ In every case the api's own `en` text is not on the page.
 - Some queries only add detail to a page: the like counts, and who is logged in. They never throw. A 5xx or network failure shows one small message. A 4xx, such as 401 on `/me`, shows nothing.
 - `QueryCache.onError` of the app's `queryClient` shows the small message. The test provider copies its config. Older posts are the exception: they show their failure in the list.
 - The small message is a Base UI toast (`base-ui` skill). Its list is rendered inside `AppRoutes`. The same text is never shown twice at the same time.
-- `core/auth` moves to the shape of `docs/architecture/web/data-layer.md`: `apiFetch`, one file per endpoint, no own `retry`. Its lint exemptions go, and also those of `useRegister.ts` and `RegisterForm.tsx`. Unused code for `currentUser` goes; the endpoint and its mock stay until slice 3.
+- `core/auth` moves to the shape of `docs/architecture/web/data-layer.md`: `apiFetch`, one file per endpoint, no own `retry`. Its lint exemptions go, and also those of `useRegister.ts` and `RegisterForm.tsx`. Unused code for `currentUser` goes; the endpoint and its mock went with `docs/specs/signed-in.md`.
 - Who is logged in and wrong credentials are decided by status or code, never by text.
 
 ## Out of scope
 
-- Sending signed-out users to login when they like or publish (slice 3).
+- Sending signed-out users to login when they like or publish: `docs/specs/signed-in.md`.
 - The limits of the register form, and the message for a taken username: `docs/specs/register.md`.
 - `pnpm gen` creating the failure path.
 

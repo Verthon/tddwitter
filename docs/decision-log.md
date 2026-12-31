@@ -286,3 +286,13 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Rejected: Rspack stats, because by default they leave out the module list and a check would pass without seeing anything. A dependency-cruiser rule on imports, because it reads the source and not the result. Failing on indirect packages too, because compiler helpers may ship on purpose.
 - Overturn if: The build adds a devDependency on purpose, such as a runtime helper. Then the check needs a short list of allowed names.
 - Learn: A clean list does not prove that a build tool did no harm: it can change the output without being in it. Packages behind generated CSS are not listed either.
+
+## D-028. Login, register and logout empty the web's cache, and the login answer says who is logged in
+- Date: 2026-12-31
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/data-layer.md`, rule 8, and `docs/specs/signed-in.md`. The answers of register, login and `/me` carry the username.
+- Why: After a login over another account the web asked `/me` again and kept the old account on screen when that request failed. The login answer already names the account, so there is nothing to ask. Likes are cached per post, not per account, so they have to go too.
+- Rejected: Put the account id into every query key, because each new query would have to remember it. Reload the page after logout, because it hides the problem and is slow. Send a visitor back to the page they came from, because the maintainer chose the home page.
+- Overturn if: Dropping the public timeline at each login is visibly slow.
+- Learn: Hiding a button or redirecting is a help for the visitor. Only the api can refuse, and it does not yet: likes and posts are still mocks.
+- Sources: No advisor card covers logout or client caches (searched every INDEX.md on 2026-12-31).

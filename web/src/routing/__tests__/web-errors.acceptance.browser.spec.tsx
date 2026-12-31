@@ -55,6 +55,7 @@ beforeEach(async () => {
 describe('Register with a failure', () => {
   const EMAIL = 'new-user@example.test';
   const PASSWORD = 'correct-horse-battery';
+  const ACCOUNT = { id: 1, username: 'new_user', email: EMAIL };
 
   const field = (name: 'username' | 'email' | 'password' | 'confirmPassword') =>
     page.getByLabelText(enCore[`core.auth.register.${name}Label`]);
@@ -129,7 +130,7 @@ describe('Register with a failure', () => {
         bodies.push(await request.json());
         return bodies.length === 1
           ? error(500, 'INTERNAL_ERROR', API_TEXT)
-          : ok({ id: 1, email: EMAIL }, 201);
+          : ok(ACCOUNT, 201);
       }),
     );
     await fillAndSubmit();

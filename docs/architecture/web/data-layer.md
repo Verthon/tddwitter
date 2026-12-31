@@ -13,5 +13,6 @@ Purpose: one way to call the api, cache the answer and refresh it. `pnpm gen` wr
 | 5 | `staleTime` has a default in the `QueryClient`. A query sets its own only when its data needs it | not checked |
 | 6 | A mutation refreshes the data it changes: its `useX` hook invalidates the affected queries in `onSuccess`. Use `setQueryData` only when the response is the complete new state, as for a like | not checked |
 | 7 | No optimistic updates by default: the screen changes after the api answers | not checked |
+| 8 | Cached data belongs to one account. Login, register and logout stop running queries and drop everything cached, also likes and posts. Login and register then store the account from their answer as the `/me` data | AC-SIGNEDIN-02, 03, 10 to 13 |
 
 Reference: `web/src/engagement/`.

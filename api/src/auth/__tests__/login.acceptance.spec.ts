@@ -164,7 +164,7 @@ describe("Log in", () => {
     const res = await login(app);
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toStrictEqual({ id: account.id, email: EMAIL });
+    expect(await res.json()).toStrictEqual({ id: account.id, username: "user", email: EMAIL });
     expect(parseSetCookies(res)).toStrictEqual({
       [SESSION_COOKIE]: {
         value: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
@@ -364,7 +364,7 @@ describe("Log in", () => {
     const res = await login(app, "uSER@example.COM");
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toStrictEqual({ id: account.id, email: "User@Example.com" });
+    expect(await res.json()).toStrictEqual({ id: account.id, username: "User", email: "User@Example.com" });
   });
 });
 
@@ -377,7 +377,7 @@ describe("Read the current account", () => {
     const res = await getMe(app, session);
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toStrictEqual({ id: account.id, email: EMAIL });
+    expect(await res.json()).toStrictEqual({ id: account.id, username: "user", email: EMAIL });
   });
 
   it("AC-LOGIN-08: a visitor without a session is not signed in", async () => {

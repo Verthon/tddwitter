@@ -8,6 +8,8 @@
   "core.nav.createPost": "Create Post",
   "core.auth.sidebar.login": "Log in",
   "core.auth.sidebar.createAccount": "Create account",
+  "core.auth.sidebar.logout": "Log out",
+  "core.auth.sidebar.avatarAlt": "Avatar of {username}",
   "core.auth.login.title": "Sign in to TDDwitter",
   "core.auth.login.subtitle": "Welcome back! Please enter your details",
   "core.auth.login.emailLabel": "Email",

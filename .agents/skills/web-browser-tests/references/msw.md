@@ -2,9 +2,9 @@
 
 Every handler goes through `mockEndpoint(endpoint, resolver)` from `src/integrations/mockEndpoint.ts`. Lint bans `http` and `HttpResponse` from `msw` and `msw/http` everywhere else. Method and path come from the endpoint in `@tddwitter/contract/endpoints`, so a handler cannot drift from the service. The resolver gets `request`, typed `params`, and the helpers `ok(body, status?)`, `error(status, code, message)`, `noContent()`, `networkError()`.
 
-`ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. An endpoint without a `response` schema, such as `currentUser`, accepts any JSON: annotate the fixture with the slice's web type.
+`ok` bodies are typed from the endpoint's `response` schema and parsed through it at runtime. A body that breaks the contract (also an `as any` one) makes the test fail in `afterEach`. An endpoint without a `response` schema, such as `logout`, answers with `noContent()`.
 
-Fixtures come from Test Data Builders. Builders for api types (`buildPost`, `buildTimelinePage`, `buildLikeMetadata`) are in `src/integrations/mocks/build<Type>.ts`; `pnpm gen` creates a missing one. Auth builders (`buildAccount`, `buildUser`) are in `src/core/auth/mocks/builders.ts`. Override only the fields the test is about. No JSON files in `mocks/` (`pnpm --filter web check:mocks` fails).
+Fixtures come from Test Data Builders. Builders for api types (`buildPost`, `buildTimelinePage`, `buildLikeMetadata`) are in `src/integrations/mocks/build<Type>.ts`; `pnpm gen` creates a missing one. The auth builder (`buildAccount`) is in `src/core/auth/mocks/builders.ts`. Override only the fields the test is about. No JSON files in `mocks/` (`pnpm --filter web check:mocks` fails).
 
 The worker comes from `src/integrations/mockServer.ts`. `setup.browser.ts` resets runtime handlers after each test, so put `worker.use` at the top of a test, before you render.
 
