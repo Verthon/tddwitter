@@ -28,6 +28,11 @@ describe('building-block lint rules', () => {
       'export const x = { retry: 3 };\n',
     ],
     [
+      'blocks(no-local-network-mode)',
+      'queries/x.ts',
+      "import { mutationOptions } from '@tanstack/react-query';\nimport { x } from '../services/x';\n\nexport const xMutation = () =>\n  mutationOptions({ mutationFn: () => x(), networkMode: 'online' });\n",
+    ],
+    [
       'blocks(no-hook-on-error)',
       'hooks/x.ts',
       'export const x = { onError: () => undefined };\n',

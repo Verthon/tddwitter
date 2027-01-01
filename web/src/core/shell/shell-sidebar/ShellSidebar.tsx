@@ -1,5 +1,7 @@
+import { LogoutButton } from 'src/core/auth/components/LogoutButton';
 import { SignedIn } from 'src/core/auth/components/SignedIn';
 import { SignedOut } from 'src/core/auth/components/SignedOut';
+import { useAuth } from 'src/core/auth/useAuth';
 import { useTranslation } from 'src/i18n/useTranslation';
 import { Avatar } from 'src/ui/avatar/Avatar';
 import { Text } from 'src/ui/text/Text';
@@ -8,6 +10,7 @@ import { SidebarLink } from './SidebarLink';
 
 export const ShellSidebar = () => {
   const { t } = useTranslation();
+  const { username = '' } = useAuth();
 
   return (
     <aside
@@ -16,8 +19,11 @@ export const ShellSidebar = () => {
     >
       <header className="flex items-center gap-3 mb-6">
         <SignedIn>
-          <Avatar alt="John Doe avatar" />
-          <Text weight="bold">John Doe</Text>
+          <Avatar
+            alt={t('core.auth.sidebar.avatarAlt', { username })}
+            fallback={username}
+          />
+          <Text weight="bold">{username}</Text>
         </SignedIn>
         <SignedOut>
           <Text weight="bold" size="xl">
@@ -33,6 +39,10 @@ export const ShellSidebar = () => {
           </SidebarLink>
         </SignedIn>
       </nav>
+
+      <SignedIn>
+        <LogoutButton />
+      </SignedIn>
 
       <SignedOut>
         <div className="mt-auto flex flex-col gap-3">

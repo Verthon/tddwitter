@@ -277,3 +277,72 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Overturn if: Strangers can register. Then the email is verified before the account is used, and the "email taken" message goes.
 - Learn: not recorded
 - Sources: Advisors: `security/single-factor-password-15-characters`, `security/no-password-composition-rules`, `security/email-verified-before-account-use`, `databases/serializable-unique-violation-after-check` (admitted).
+
+## D-027. The build fails when a devDependency is in the web bundle
+- Date: 2026-12-29
+- Decided by: maintainer asked for the check, agent chose the technique
+- What: `web/scripts/check-bundle-deps.mjs` runs inside `pnpm build`. It reads package names from hidden source maps, fails on a name from `devDependencies` and deletes the maps. A package that is not in `web/package.json` is printed only.
+- Why: Imports decide what ships, not the label. `check:dist` finds only known MSW strings. The first run found 21 packages and no devDependency, so the check can fail from day one without a list of exceptions.
+- Rejected: Rspack stats, because by default they leave out the module list and a check would pass without seeing anything. A dependency-cruiser rule on imports, because it reads the source and not the result. Failing on indirect packages too, because compiler helpers may ship on purpose.
+- Overturn if: The build adds a devDependency on purpose, such as a runtime helper. Then the check needs a short list of allowed names.
+- Learn: A clean list does not prove that a build tool did no harm: it can change the output without being in it. Packages behind generated CSS are not listed either.
+
+## D-028. Login, register and logout empty the web's cache, and the login answer says who is logged in
+- Date: 2026-12-31
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/data-layer.md`, rule 8, and `docs/specs/signed-in.md`. The answers of register, login and `/me` carry the username.
+- Why: After a login over another account the web asked `/me` again and kept the old account on screen when that request failed. The login answer already names the account, so there is nothing to ask. Likes are cached per post, not per account, so they have to go too.
+- Rejected: Put the account id into every query key, because each new query would have to remember it. Reload the page after logout, because it hides the problem and is slow. Send a visitor back to the page they came from, because the maintainer chose the home page.
+- Overturn if: Dropping the public timeline at each login is visibly slow.
+- Learn: Hiding a button or redirecting is a help for the visitor. Only the api can refuse, and it does not yet: likes and posts are still mocks.
+- Sources: No advisor card covers logout or client caches (searched every INDEX.md on 2026-12-31).
+
+## D-029. An action without a connection fails at once and is not sent later
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/data-layer.md`, rule 9. Mutations get `networkMode: 'always'` as one default, and a like no longer waits for `/me` while the browser is offline.
+- Why: React Query pauses a mutation while the browser is offline. The user saw nothing, and the login or like ran by itself after reconnecting. CodeRabbit found it for logout on PR #21, and every other mutation had the same problem.
+- Rejected: Keep the action and send it after reconnecting, which web.dev prefers, because the app is not offline-first and the api may still refuse it. Set the option in each mutation, as logout did, because the next one would forget it. `always` for queries too, because it turns `refetchOnReconnect` off.
+- Overturn if: The app becomes offline-first.
+- Learn: The TanStack docs describe `always` mainly for work that needs no network. Here it is used so that the failed request itself reports the lost connection.
+- Not verified: A real lost connection. The tests simulate it with `onlineManager` and a failing mock.
+- Sources: Nielsen, [ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), number 1. [web.dev, offline UX](https://web.dev/articles/offline-ux-design-guidelines). Advisors: `state-management/offline-work-is-a-fact-accept-it` (accepted).
+
+## D-030. A script opens the PR and requests the review
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan, agent chose the technique
+- What: `AGENTS.md`. `pnpm pr:open` runs `gh pr create` and comments `@coderabbitai review`. A hook blocks a bare `gh pr create` for agents and names the script.
+- Why: The repo gets no automatic CodeRabbit reviews. The request was a written step, and PR #21 waited until someone noticed that nobody had made it.
+- Rejected: A GitHub Action that comments, because other projects report that CodeRabbit ignores `github-actions[bot]`; its docs do not say. Blocking the merge on a missing review, because the review is advisory, and CodeRabbit's check said `skipped` on the reviewed PR #21.
+- Overturn if: CodeRabbit reviews every PR of this repo by itself.
+- Learn: A passing CodeRabbit check does not prove that a review happened: a rate-limited review passes too.
+
+## D-031. Every browser test checks that keyboard focus stays visible
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan, agent chose the technique
+- What: `docs/architecture/testing.md`, rule 9. After each browser test the setup focuses every focusable element and fails the test when one of them cannot be seen.
+- Why: The closed mobile menu on PR #21 was off the screen but still took keyboard focus. Lint, types and 259 web tests missed it. A check in the setup covers each page a test renders, without anyone remembering it.
+- Rejected: axe-core, because it gave the same result with and without `inert` on that menu. A lint rule for off-screen classes, because it guesses from class names. Focusing and then checking only the viewport, because it gave 17 false failures: WebKit scrolls later, and Base UI has its own focus guards.
+- Overturn if: The guard gives false failures that need a list of exceptions, or axe-core finds this mistake.
+- Learn: Moving an element off the screen hides it from the eye only. `inert` also takes it away from the keyboard and from screen readers.
+- Sources: [MDN, inert](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert). [WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html).
+
+## D-032. A late answer does not move a person who opened another page
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/data-layer.md`, rules 8 and 10. Login, register and logout redirect in the `mutate` call. Cached queries that a page still shows are reset instead of removed.
+- Why: The redirect was in the `useMutation` options, which run also after the person has left. So a slow login or logout pulled them away from the page they had opened. TanStack Query skips the `mutate` callbacks once the component is gone. Without the redirect, a page that stays open also kept the likes of the old account, because removing a query does not refresh it.
+- Rejected: An own helper that compares the page before and after, because it is more code than the library's own pattern. Waiting for the reset queries before the redirect, because the "Log out" button disappears first and the redirect is lost. Sending a person to login who opened the publish page before the logout answer, although FR-26 asks for it, because the maintainer finds the case too unlikely to handle.
+- Overturn if: The shell with "Log out" stays mounted between pages. Then the callback runs after a page change too.
+- Learn: A redirect can hide stale data. Taking it away showed which pages relied on it.
+- Sources: [TkDodo, Mastering Mutations](https://tkdodo.eu/blog/mastering-mutations-in-react-query). [TanStack docs, mutations](https://tanstack.com/query/v5/docs/framework/react/guides/mutations).
+
+## D-033. A web test is formatted before it is locked, and test builders get no type of their own
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan and to leaving out the type, agent chose the technique
+- What: `docs/specs/README.md`, the table under "Workflow". `pnpm spec:lock` runs `oxfmt --check` with the config of the package and writes nothing when a test fails. Packages without an oxfmt config, today api, are skipped.
+- Why: `pnpm check` checks the format of the web, but it runs after the lock. An unformatted test was locked first, and the format fix then broke its lock.
+- Rejected: Check api with the oxfmt defaults, because its four locked tests fail them and would have to be formatted and locked again. A type that only the test builders can produce, because `mockEndpoint` already checks every reply against the contract, so a hand-written account costs duplication, not a wrong test. It needs changes in 18 places, 12 of them in locked tests.
+- Overturn if: Api gets an oxfmt config, which switches the check on by itself. For the type: a hand-written fixture hides a real bug.
+- Learn: A check that runs after a file is frozen can only report a mistake. It has to run before.
+- Sources: [Learning TypeScript, branded types](https://www.learningtypescript.com/articles/branded-types). Advisors: `type-safety/brands-need-an-actual-issue`, `type-safety/names-are-not-type-safety` (admitted).

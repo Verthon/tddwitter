@@ -16,6 +16,10 @@ One way to show a failure, as in `docs/architecture/web/errors.md`. The api send
 5. A refresh or older posts fail: the posts on screen stay, with a small message. Older posts also get "Try again".
 6. Anything else: "Something went wrong. Please try again". Technical text never appears.
 
+Added on 2027-01-01, with the maintainer's "ok" of that day:
+
+7. A person who is offline and logs in, registers, publishes, likes or unlikes sees an error at once. The action does not run by itself after reconnecting.
+
 ## Seam
 
 The whole web app, `AppRoutes`, in browser tests on MSW.
@@ -57,6 +61,14 @@ Actor: anyone
 - AC-WEBERRORS-14: Given older posts cannot load (500), When the reader reaches the end, Then the posts stay, an alert says so with "Try again", nothing is asked again on its own, and pressing it loads the older posts.
 - AC-WEBERRORS-15: Given the like counts of all posts answer 500, When the timeline opens, Then the posts are shown with exactly one small message with the general text.
 
+### Act while offline
+
+Actor: anyone · Preconditions: the browser reports that it is offline, and the api cannot be reached
+
+- AC-WEBERRORS-16: Given the login form is filled in, When the visitor submits, Then an alert shows the general text, the fields keep their values, and after reconnecting the login is not sent again.
+- AC-WEBERRORS-17: Given the timeline is open and `/me` has answered, When the user likes a post, Then an alert with the general text is in that post, the heart still offers "Like", and after reconnecting the like is not sent again.
+- AC-WEBERRORS-18: Given the timeline is open and `/me` has not answered, When the user likes a post, Then the same happens as in AC-WEBERRORS-17.
+
 In every case the api's own `en` text is not on the page.
 
 ## Implementation decisions
@@ -68,14 +80,17 @@ In every case the api's own `en` text is not on the page.
 - Some queries only add detail to a page: the like counts, and who is logged in. They never throw. A 5xx or network failure shows one small message. A 4xx, such as 401 on `/me`, shows nothing.
 - `QueryCache.onError` of the app's `queryClient` shows the small message. The test provider copies its config. Older posts are the exception: they show their failure in the list.
 - The small message is a Base UI toast (`base-ui` skill). Its list is rendered inside `AppRoutes`. The same text is never shown twice at the same time.
-- `core/auth` moves to the shape of `docs/architecture/web/data-layer.md`: `apiFetch`, one file per endpoint, no own `retry`. Its lint exemptions go, and also those of `useRegister.ts` and `RegisterForm.tsx`. Unused code for `currentUser` goes; the endpoint and its mock stay until slice 3.
+- `core/auth` moves to the shape of `docs/architecture/web/data-layer.md`: `apiFetch`, one file per endpoint, no own `retry`. Its lint exemptions go, and also those of `useRegister.ts` and `RegisterForm.tsx`. Unused code for `currentUser` goes; the endpoint and its mock went with `docs/specs/signed-in.md`.
+- Mutations run without asking whether the browser is online, as one default in the app's `queryClient`. The test provider copies all its defaults except the retry of queries. Register, publish and unlike get the same default, so they have no offline test of their own. Queries keep the library's default, because they should still wait and refetch after reconnecting.
+- A like pressed while the browser is offline does not wait for `/me`: it goes on and fails like any other. This is checked once, at the press. A like pressed online that is already waiting keeps waiting if the connection drops.
 - Who is logged in and wrong credentials are decided by status or code, never by text.
 
 ## Out of scope
 
-- Sending signed-out users to login when they like or publish (slice 3).
+- Sending signed-out users to login when they like or publish: `docs/specs/signed-in.md`.
 - The limits of the register form, and the message for a taken username: `docs/specs/register.md`.
 - `pnpm gen` creating the failure path.
+- Keeping an offline action and sending it later: the app is not offline-first.
 
 ## Open questions
 

@@ -15,7 +15,9 @@
     "smoke": "node scripts/smoke.mjs",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "spec:lock": "node scripts/check-locks.mjs --update",
-    "gen": "node web/scripts/gen/gen.ts"
+    "gen": "node web/scripts/gen/gen.ts",
+    "pr:open": "sh scripts/pr-open.sh",
+    "pr:review": "gh pr comment --body '@coderabbitai review'"
   },
   "keywords": [],
   "author": "",

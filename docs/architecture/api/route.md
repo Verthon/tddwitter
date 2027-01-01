@@ -22,9 +22,9 @@ export const createAuthRoutes = ({ registerService, sessionService }: AuthRoutes
     const body = await readValidBody(c, registerSchema);
     const result = body._tag === "Failure" ? body : await registerService.register(body.value);
     if (result._tag === "Failure") { /* switch (error.type) → status incl. MALFORMED_JSON and VALIDATION_ERROR → 400, default: assertNever */ }
-    const { id, email } = result.value;
+    const { id, username, email } = result.value;
     setSessionCookie(c, await sessionService.startSession(id, readSessionCookie(c)));
-    return c.json({ id, email }, 201);
+    return c.json({ id, username, email }, 201);
   });
   return authRoutes;
 };

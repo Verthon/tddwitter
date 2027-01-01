@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { chmodSync, readFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { createFixture } from "./fixture.mjs";
+import { createFixture, REPO } from "./fixture.mjs";
 
 const SPEC = "docs/specs/post.md";
 const TEST = "api/src/post/__tests__/post.acceptance.spec.ts";
+const WEB_TEST = "web/src/post/__tests__/post.acceptance.browser.spec.tsx";
 const OTHER = "api/src/like/__tests__/like.acceptance.spec.ts";
 
 const spec = (status) => `# Post\n\nStatus: ${status}\n\n## Commands\n\n### Publish\n- AC-POST-01: Given a text When sent Then it is shown\n`;
@@ -97,4 +98,35 @@ test("an entry lost to another lock run is reported", () => {
   lock();
   repo.write("docs/specs/locks.json", "{}");
   refuses(trace(), /Status locked but no locked test files/);
+});
+
+const FORMATTED = "describe('Publish', () => {\n  it('AC-POST-01: a post is shown', () => {});\n});\n";
+const withWebFormatter = () => {
+  repo.write("web/.oxfmtrc.json", readFileSync(join(REPO, "web/.oxfmtrc.json"), "utf-8"));
+  symlinkSync(join(REPO, "web/node_modules"), join(repo.root, "web/node_modules"));
+};
+const specText = () => readFileSync(join(repo.root, SPEC), "utf-8");
+
+test("a test formatted with the config of its package is locked", () => {
+  withWebFormatter();
+  repo.write(WEB_TEST, FORMATTED);
+  assert.equal(lock().status, 0);
+  assert.deepEqual(Object.keys(locks()[SPEC]), [TEST, WEB_TEST]);
+});
+
+test("an unformatted test is refused and nothing is written", () => {
+  withWebFormatter();
+  repo.write(WEB_TEST, FORMATTED.replaceAll("'", '"'));
+  refuses(lock(), /Not locked[\s\S]*post\.acceptance\.browser\.spec\.tsx/);
+  assert.deepEqual(locks(), {});
+  assert.equal(specText(), spec("draft"));
+});
+
+test("a test is refused when the formatter cannot run", () => {
+  repo.write("web/.oxfmtrc.json", "{}");
+  mkdirSync(join(repo.root, "web/node_modules"));
+  repo.write(WEB_TEST, FORMATTED);
+  refuses(lock(), /Not locked[\s\S]*ENOENT/);
+  assert.deepEqual(locks(), {});
+  assert.equal(specText(), spec("draft"));
 });

@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13) and the login test in CI (PR #15) are merged. Slice 2 is built and waits for the merge. Next: slice 3.
+Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13), the login test in CI (PR #15), slice 2 (PR #17) and slice 3 (PR #21, PR #19) are merged. Next: "Later".
 
 ## Goals
 
@@ -114,11 +114,13 @@ Spec: `docs/specs/register.md`. Requirements: FR-01 to FR-06, FR-21 to FR-23, FR
 
 Concept: why the database, not an "is it free?" check, must guarantee a unique username when two people take it at the same moment.
 
-State, 2026-12-28: built by Sonnet and checked, waits for the merge. The locked tests missed one of 19 breaks, now covered by an own test (`docs/logs/auth-slices.md`).
+State, 2026-12-28: merged, PR #17. Built by Sonnet and checked. The locked tests missed one of 19 breaks, now covered by an own test (`docs/logs/auth-slices.md`).
 
 ## Slice 3: signed-in web
 
 Spec: `docs/specs/signed-in.md` (new). Requirements: FR-26, FR-27, web part of FR-25, hiding the reset button from FR-30.
+
+State, 2026-12-31: merged, PR #21. Built by Sonnet and checked. The maintainer agreed to the behaviour in the spec. The locked tests missed two of 17 breaks, now covered by own tests (`docs/logs/auth-slices.md`).
 
 Concepts:
 - The server decides who is logged in; the web only shows it.
@@ -130,15 +132,7 @@ Tasks:
 2. Logout button that also clears cached user data.
 3. Show the username from `/me`. The api stores it since slice 2, but no answer contains it yet. Remove the mock `currentUser` endpoint.
 4. Send signed-out visitors to login when they publish or like.
-5. Done 2026-12-28: hide "Forgot password?". Password reset (FR-30) brings it back.
-
-Behaviour proposed 2026-12-28, waiting for the maintainer's "ok". Ask for it before writing the spec:
-
-1. A logged-in user sees their own username in the sidebar instead of "John Doe".
-2. A "Log out" button in the sidebar ends the session on this device only, removes their data from the screen and the cache, and opens the login page.
-3. If logging out fails, the app says so and still shows them as logged in.
-4. A signed-out visitor who tries to publish or like goes to login, then lands on the home page. What they tried to do is not repeated.
-5. After switching accounts, the old account never shows, even if loading the new one fails.
+5. Hide "Forgot password?", PR #19. Password reset (FR-30) brings it back.
 
 From the review of PR #13: a login that replaces another account can show the old account's signed-in state when the `/me` request after it fails. Store the account from the login answer, or drop the old one.
 
@@ -152,6 +146,7 @@ Done when: after logout no user data is on screen or in the cache, and a signed-
 - Before strangers can register: verify the email before the account is used, and stop saying that an email is taken (D-026).
 - Before the app is public: login rate limiting (OWASP level 1), a check against common passwords, security headers (`docs/tasks/security-headers.md`), `pnpm audit` in CI.
 - The api check that only logged-in users publish: in the publish spec.
+- In the like and publish specs, when their api is real: refuse a request without a login, and decide what the web does with a 401 while the page is open (text typed in the publish form must not get lost without a decision). Also: a like that is still running during a logout or an account switch can write the old account's like into the emptied cache (`useLike`, `useUnlike`).
 - CI breaks the changed code on purpose. Until then the breaks are a manual step in each slice.
 - Accepted gaps for a learning app: no email verification, no two-factor login.
 

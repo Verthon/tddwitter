@@ -11,7 +11,7 @@ import LoginPage from '../pages/LoginPage';
 
 const EMAIL = 'user@example.com';
 const PASSWORD = 'correct-horse-battery';
-const ACCOUNT = { id: 1, email: EMAIL };
+const ACCOUNT = { id: 1, username: 'test_user', email: EMAIL };
 
 const emailField = () =>
   page.getByLabelText(enCore['core.auth.login.emailLabel']);

@@ -49,7 +49,7 @@ Known violations sit in `web/.dependency-cruiser-known-violations.json`. Do not 
 
 ## Known exceptions
 
-`UserResponse` in `web/src/core/auth/types.ts` is hand-written, because `currentUser` has no contract schema yet. So is `TimelineItem` in `web/src/timeline/types.ts`, from before `postSchema` existed. Do not copy this pattern into new code.
+`TimelineItem` in `web/src/timeline/types.ts` is hand-written, from before `postSchema` existed. Do not copy this pattern into new code.
 
 ## Log
 

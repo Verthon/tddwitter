@@ -28,7 +28,7 @@ Requests send `Content-Type: application/json` unless an AC says otherwise. "The
 
 Actor: visitor · Preconditions: none
 
-- AC-REGISTER-01: Given a free username and email, When `POST /api/auth/register` with `{ username, email, password }`, Then 201 `{ id, email }` and one cookie, the session cookie, and `GET /api/auth/me` with it answers that account.
+- AC-REGISTER-01: Given a free username and email, When `POST /api/auth/register` with `{ username, email, password }`, Then 201 `{ id, username, email }` and one cookie, the session cookie, and `GET /api/auth/me` with it answers that account.
 - AC-REGISTER-02: Given an account with the username, also when it differs only in case, When another visitor registers with it, Then refused with 409 `USERNAME_TAKEN`, and the refused email is still free.
 - AC-REGISTER-03: Given an account with the email, also when it differs only in case, When another visitor registers with it, Then refused with 409 `EMAIL_TAKEN`, and the refused username is still free.
 - AC-REGISTER-04: Given two visitors who register with the same username at the same moment, Then exactly one gets 201 and the other is refused with 409 `USERNAME_TAKEN`.
@@ -60,7 +60,7 @@ Actor: visitor in the browser · Preconditions: on `/signup`, signed out
 
 ## Implementation decisions
 
-- Contract: `registerRequestSchema` gets `username: z.string()`. The code `USERNAME_TAKEN` is already on the list. Responses stay `{ id, email }`: showing the username from `/me` is slice 3.
+- Contract: `registerRequestSchema` gets `username: z.string()`. The code `USERNAME_TAKEN` is already on the list. The response is `{ id, username, email }`.
 - Username rule: `^[A-Za-z0-9_]{3,15}$`, never trimmed. Only a-z, so two usernames cannot look the same through letters of another alphabet.
 - Password: minimum 15, for register only. No rule about kinds of characters. Never trimmed.
 - Uniqueness is decided by the database when the account is saved. There is no "is it free?" lookup before it, because two visitors can both get "yes". `AccountRepository.save` fails with `DUPLICATE_USERNAME` or `DUPLICATE_EMAIL`; the route answers 409 `USERNAME_TAKEN` "Username already exists" or `EMAIL_TAKEN` "Email already exists". When both are taken, either one may be named.
@@ -74,12 +74,12 @@ Actor: visitor in the browser · Preconditions: on `/signup`, signed out
 - Seeds: `001_accounts.sql` gives a new `user<N>@example.com` the username `user<N>`. It never changes an account that exists, because a username never changes, and it skips a row whose username or email is taken. So it succeeds on an empty database, a second time, and on one that had the accounts before the migration.
 - Session: the register route saves the account, then starts a session the way login does: save the new one, then delete the one that was sent. `sessionService` offers this as a method that login uses too. `POST /register` uses `requireJsonContentType`.
 - Account and session are two writes, not one transaction. If the second fails, the account stays and the visitor logs in (AC-REGISTER-10).
-- web: the form checks the same limits as the api. After success it refreshes `me` before it opens `/`, like `useLogin`. `USERNAME_TAKEN` gets its text in the one map of `errorMessageKey`. The texts are already in `core/i18n/en.json`; remove `core.auth.register.error.usernameMinLength`, which nothing uses then.
+- web: the form checks the same limits as the api. After success the answer becomes the `me` data before `/` opens, like `useLogin` (`docs/specs/signed-in.md`). `USERNAME_TAKEN` gets its text in the one map of `errorMessageKey`. The texts are already in `core/i18n/en.json`; remove `core.auth.register.error.usernameMinLength`, which nothing uses then.
 - `test:db` specs, because the acceptance tests run on the in-memory adapter: username and email each refused in another case, with the right failure; two saves of one username at the same moment, one wins; the account is found by email in another case and keeps the case as typed; a username that breaks the rule is refused by the database; the migration on a database with old accounts gives each a username, and its down migration works.
 
 ## Out of scope
 
-- Showing the username, and `/me` returning it (slice 3).
+- Showing the username: `docs/specs/signed-in.md`.
 - Hiding that an email has an account: it needs email verification. Look at it again before strangers can register.
 - Verifying the email, a check against common passwords, rate limiting: before the app is public (`docs/tasks/auth.md`, "Later").
 - Reserved usernames such as `admin`.

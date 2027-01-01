@@ -81,3 +81,21 @@ One entry per slice of `docs/tasks/auth.md`. Causes come from the table in its R
 
 - Breaks the locked tests missed: 1 of 15 in the api and the web. Four more breaks in the SQL and the migration are caught by `pnpm test:db`.
 - What the maintainer now understands, and does not yet: not recorded.
+
+## Slice 3: signed-in web (2026-12-31)
+
+- Models: Opus 5.6 for the spec, locked tests, review and documents (tokens unknown). Sonnet for the code, fresh context: one run of about 4 minutes and 127,000 tokens, then a short round after the review.
+- Hand-offs to the maintainer: one, the "ok" to five plain lines.
+- Runs until green: not recorded. `pnpm check` was green when Sonnet reported, and again when the strong model ran it.
+
+| What happened | Evidence | Cause | Smallest fix |
+|---|---|---|---|
+| The first lock attempt had a lint error: a test that asserts only through a helper | `expect-expect` in the web, the same as in slice 2 | The rule exists, but the agent did not find or follow it | Give the web the api's `assertFunctionNames` (still not built, second time) |
+| Sonnet rewrote an own test so that its name promised more than it checked | "shows the new account" asserted only the location | The model failed with a clear spec and rule | Done: deleted, AC-SIGNEDIN-13 covers it |
+| Sonnet put own tests into `__tests__/` | `docs/architecture/testing.md`, rule 3 | The rule exists, but the agent did not find or follow it | Moved by hand. A check for the place of own tests is not built |
+| A like still running at logout can write into the emptied cache | Sonnet's report, no test | The spec left it open or was wrong: it stops queries, and a like is a mutation | Moved to the like spec (`docs/tasks/auth.md`, "Later") |
+| `pnpm smoke` did not run locally | Docker was not running | The tool or permission blocked it | None, CI runs it |
+
+- Breaks the locked tests missed: 2 of 17. The redirect without `replace` (Back leads into the redirect again) and a logout button that stays enabled. Both have an own test now.
+- Most common causes over the slices: "The spec left it open or was wrong" and "The rule exists, but the agent did not find or follow it". The second one repeats with the same lint rule, so that check is the first to fix.
+- What the maintainer now understands, and does not yet: not recorded.

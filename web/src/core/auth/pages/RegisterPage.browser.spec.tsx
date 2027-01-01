@@ -1,7 +1,4 @@
-import { endpoints } from '@tddwitter/contract/endpoints';
 import enCore from 'src/core/i18n/en.json';
-import { mockEndpoint } from 'src/integrations/mockEndpoint';
-import { worker } from 'src/integrations/mockServer';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -30,32 +27,6 @@ describe('RegisterPage', () => {
     await userEvent.click(submitButton());
 
     await expect.element(page.getByTestId('location')).toHaveTextContent('/');
-  });
-
-  it('asks again who is logged in when another account was logged in before', async () => {
-    let email = 'old@example.com';
-    const answered: string[] = [];
-    worker.use(
-      mockEndpoint(endpoints.me, ({ ok }) => {
-        answered.push(email);
-        return ok({ id: 1, email });
-      }),
-      mockEndpoint(endpoints.register, async ({ request, ok }) => {
-        ({ email } = await request.json());
-        return ok({ id: 2, email }, 201);
-      }),
-    );
-    await renderWithProviders(<RegisterPage />, { route: '/signup' });
-    await expect.poll(() => answered).toEqual(['old@example.com']);
-
-    await userEvent.fill(usernameField(), 'johndoe');
-    await userEvent.fill(emailField(), 'john@example.com');
-    await userEvent.fill(passwordField(), 'correct-horse-battery');
-    await userEvent.fill(confirmPasswordField(), 'correct-horse-battery');
-    await userEvent.click(submitButton());
-
-    await expect.element(page.getByTestId('location')).toHaveTextContent('/');
-    expect(answered).toEqual(['old@example.com', 'john@example.com']);
   });
 
   it('displays validation error for invalid email', async () => {

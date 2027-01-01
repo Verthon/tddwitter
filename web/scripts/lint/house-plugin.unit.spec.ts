@@ -92,3 +92,33 @@ describe('no-error-message', () => {
     expect(lint(jsx)).not.toContain(rule);
   });
 });
+
+describe('no-late-navigate', () => {
+  const rule = 'house(no-late-navigate)';
+  const component = (body: string) =>
+    `{ const navigate = useNavigate(); ${body} }`;
+
+  it.each([
+    'return <button onClick={async () => { await save(); void navigate(size); }} />;',
+    'useMutation({ onSuccess: () => void navigate(size) }); return null;',
+    'useMutation({ onSuccess: async () => { await save(); void navigate(size); } }); return null;',
+    'return <button onClick={() => void save().then(() => navigate(size))} />;',
+    'return <button onClick={() => setTimeout(() => void navigate(size), 1)} />;',
+    'return <button onClick={() => setInterval(() => void navigate(size), 1)} />;',
+    'return <button onClick={async () => { await save(); if (look) { void navigate(size); } }} />;',
+  ])('fails on %s', (body) => {
+    expect(lint(component(body))).toContain(rule);
+  });
+
+  it.each([
+    "return <button onClick={() => void navigate('/signup')} />;",
+    'return <button onClick={async () => { await navigate(size); }} />;',
+    'return <button onClick={async () => { void navigate(size); await save(); }} />;',
+    'return <button onClick={() => mutate(size, { onSuccess: () => void navigate(look) })} />;',
+    'return <button onClick={async () => { await save(); post.mutate(size, { onSuccess: () => void navigate(look) }); }} />;',
+  ])('accepts %s', (body) => {
+    const output = lint(component(body));
+    expect(output).toContain('X.tsx');
+    expect(output).not.toContain(rule);
+  });
+});

@@ -10,6 +10,7 @@ interface MobileDrawerProps {
 
 const MobileDrawer = ({ open, onClose }: MobileDrawerProps) => (
   <div
+    inert={!open}
     className={`fixed inset-0 z-50 flex transition-none ${
       open ? 'pointer-events-auto' : 'pointer-events-none'
     }`}

@@ -10,7 +10,7 @@ import { page, userEvent } from 'vitest/browser';
 const USERNAME = 'New_user1';
 const EMAIL = 'new-user@example.test';
 const PASSWORD = 'correct-horse-b';
-const ACCOUNT = { id: 7, email: EMAIL };
+const ACCOUNT = { id: 7, username: USERNAME, email: EMAIL };
 
 const field = (name: 'username' | 'email' | 'password' | 'confirmPassword') =>
   page.getByLabelText(enCore[`core.auth.register.${name}Label`]);

@@ -14,6 +14,7 @@ export const TestQueryProvider = ({ children }: PropsWithChildren) => {
       new QueryClient({
         queryCache: new QueryCache(queryClient.getQueryCache().config),
         defaultOptions: {
+          ...queryClient.getDefaultOptions(),
           queries: {
             ...queryClient.getDefaultOptions().queries,
             retry: false,
