@@ -43,7 +43,7 @@ One branch and PR per step. `pnpm check` is green after each.
    - Keep the `gh` login of the maintainer. Other projects report that CodeRabbit ignores the comment from `github-actions[bot]`; its docs do not say.
    - Do not block a merge on a missing review: it is advisory, CodeRabbit's check said `skipped` on the reviewed PR #21, and a rate-limited review gives a passing check.
    - Done when: a hook test blocks `gh pr create --fill` and allows `pnpm pr:open --fill`, and the PR of this step was opened with the script and got a review.
-3. [ ] **Focus guard for every browser test.**
+3. [x] **Focus guard for every browser test.**
    - Add the code under "Focus guard" as `web/src/test/focusGuard.ts`. Call it first in `afterEach` of `web/src/test/setup.browser.ts`, and throw when the list is not empty. The cleanup that follows must still run when it throws.
    - Done when: removing `inert` from `web/src/core/shell/shell-nav/ShellNav.tsx` fails tests, the current code passes in Chromium and WebKit, and `web/src/test/failures.browser.spec.ts` has an `it.fails` case for it.
 4. [ ] **Late redirects.**

@@ -316,3 +316,13 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Rejected: A GitHub Action that comments, because other projects report that CodeRabbit ignores `github-actions[bot]`; its docs do not say. Blocking the merge on a missing review, because the review is advisory, and CodeRabbit's check said `skipped` on the reviewed PR #21.
 - Overturn if: CodeRabbit reviews every PR of this repo by itself.
 - Learn: A passing CodeRabbit check does not prove that a review happened: a rate-limited review passes too.
+
+## D-031. Every browser test checks that keyboard focus stays visible
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan, agent chose the technique
+- What: `docs/architecture/testing.md`, rule 9. After each browser test the setup focuses every focusable element and fails the test when one of them cannot be seen.
+- Why: The closed mobile menu on PR #21 was off the screen but still took keyboard focus. Lint, types and 259 web tests missed it. A check in the setup covers each page a test renders, without anyone remembering it.
+- Rejected: axe-core, because it gave the same result with and without `inert` on that menu. A lint rule for off-screen classes, because it guesses from class names. Focusing and then checking only the viewport, because it gave 17 false failures: WebKit scrolls later, and Base UI has its own focus guards.
+- Overturn if: The guard gives false failures that need a list of exceptions, or axe-core finds this mistake.
+- Learn: Moving an element off the screen hides it from the eye only. `inert` also takes it away from the keyboard and from screen readers.
+- Sources: [MDN, inert](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert). [WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html).

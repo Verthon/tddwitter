@@ -1,6 +1,6 @@
 # Testing
 
-Purpose: where tests live and what they run against. Acceptance tests and locks: [docs/specs/README.md](../specs/README.md). Why: D-020, D-021, D-025.
+Purpose: where tests live and what they run against. Acceptance tests and locks: [docs/specs/README.md](../specs/README.md). Why: D-020, D-021, D-025, D-031.
 
 | # | Rule | Checked by |
 |---|---|---|
@@ -12,6 +12,7 @@ Purpose: where tests live and what they run against. Acceptance tests and locks:
 | 6 | A browser test never sends a real request, and a failure recorded in one test never reaches the next | `web/src/test/failures.browser.spec.ts` |
 | 7 | A test that holds a reply uses `untilTestEnds()`, never `delay('infinite')` | `scripts/check-escapes.mjs` |
 | 8 | The assembled app (web server, api, migrations, Postgres) passes a real register, login and logout with `pnpm smoke`. The api restarts after the login, so data kept only in memory fails. It covers wiring only: a behaviour belongs in an acceptance test | `smoke` in CI. `pnpm check` does not run it |
+| 9 | When a browser test ends, keyboard focus reaches no element that is hidden or off the screen. Put `inert` on closed UI that stays in the page. Not covered: UI that no test renders, content inside scroll containers, and elements covered by others | `web/src/test/focusGuard.ts`, run after each browser test |
 
 After a change to a SQL repository or a migration, run `pnpm test:db` as well as `pnpm check`.
 
