@@ -36,6 +36,7 @@ Status: draft | locked | done
 ## Seam
 The single entry point the acceptance tests go through (an HTTP route via `app.request`, or a page in a browser test).
 ## Commands
+For each command: the user is offline, the answer arrives late, the user has left. What do they see?
 ### <Command>
 Actor · Preconditions
 - AC-<X>-01: Given … When … Then …
