@@ -326,3 +326,23 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Overturn if: The guard gives false failures that need a list of exceptions, or axe-core finds this mistake.
 - Learn: Moving an element off the screen hides it from the eye only. `inert` also takes it away from the keyboard and from screen readers.
 - Sources: [MDN, inert](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert). [WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html).
+
+## D-032. A late answer does not move a person who opened another page
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/data-layer.md`, rules 8 and 10. Login, register and logout redirect in the `mutate` call. Cached queries that a page still shows are reset instead of removed.
+- Why: The redirect was in the `useMutation` options, which run also after the person has left. So a slow login or logout pulled them away from the page they had opened. TanStack Query skips the `mutate` callbacks once the component is gone. Without the redirect, a page that stays open also kept the likes of the old account, because removing a query does not refresh it.
+- Rejected: An own helper that compares the page before and after, because it is more code than the library's own pattern. Waiting for the reset queries before the redirect, because the "Log out" button disappears first and the redirect is lost. Sending a person to login who opened the publish page before the logout answer, although FR-26 asks for it, because the maintainer finds the case too unlikely to handle.
+- Overturn if: The shell with "Log out" stays mounted between pages. Then the callback runs after a page change too.
+- Learn: A redirect can hide stale data. Taking it away showed which pages relied on it.
+- Sources: [TkDodo, Mastering Mutations](https://tkdodo.eu/blog/mastering-mutations-in-react-query). [TanStack docs, mutations](https://tanstack.com/query/v5/docs/framework/react/guides/mutations).
+
+## D-033. A web test is formatted before it is locked, and test builders get no type of their own
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan and to leaving out the type, agent chose the technique
+- What: `docs/specs/README.md`, the table under "Workflow". `pnpm spec:lock` runs `oxfmt --check` with the config of the package and writes nothing when a test fails. Packages without an oxfmt config, today api, are skipped.
+- Why: `pnpm check` checks the format of the web, but it runs after the lock. An unformatted test was locked first, and the format fix then broke its lock.
+- Rejected: Check api with the oxfmt defaults, because its four locked tests fail them and would have to be formatted and locked again. A type that only the test builders can produce, because `mockEndpoint` already checks every reply against the contract, so a hand-written account costs duplication, not a wrong test. It needs changes in 18 places, 12 of them in locked tests.
+- Overturn if: Api gets an oxfmt config, which switches the check on by itself. For the type: a hand-written fixture hides a real bug.
+- Learn: A check that runs after a file is frozen can only report a mistake. It has to run before.
+- Sources: [Learning TypeScript, branded types](https://www.learningtypescript.com/articles/branded-types). Advisors: `type-safety/brands-need-an-actual-issue`, `type-safety/names-are-not-type-safety` (admitted).

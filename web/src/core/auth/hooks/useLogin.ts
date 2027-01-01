@@ -13,12 +13,14 @@ export const useLogin = () => {
     onSuccess: async (account) => {
       await dropCachedData(queryClient);
       queryClient.setQueryData(meQuery().queryKey, account);
-      void navigate('/');
     },
   });
 
+  const login = (values: Parameters<typeof mutate>[0]) =>
+    mutate(values, { onSuccess: () => void navigate('/') });
+
   return {
-    login: mutate,
+    login,
     isPending,
     error,
   };
