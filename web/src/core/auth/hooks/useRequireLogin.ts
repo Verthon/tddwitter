@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { routesConfig } from 'src/routing/routesConfig';
 import { isSignedOut } from '../isSignedOut';
@@ -8,6 +9,14 @@ export const useRequireLogin = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { queryKey } = meQuery();
+  const isMounted = useRef(false);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   return async (action: () => void) => {
     const state = queryClient.getQueryState(queryKey);
@@ -15,7 +24,9 @@ export const useRequireLogin = () => {
       await queryClient.prefetchQuery(meQuery());
     }
     if (isSignedOut(queryClient.getQueryState(queryKey)?.error)) {
-      void navigate(routesConfig.login);
+      if (isMounted.current) {
+        void navigate(routesConfig.login);
+      }
       return;
     }
     action();
