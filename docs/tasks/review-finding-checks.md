@@ -37,7 +37,7 @@ One branch and PR per step. `pnpm check` is green after each.
    - `web/src/core/auth/hooks/useRequireLogin.ts`: wait for `/me` only when `onlineManager.isOnline()`. Without this, a like pressed offline while `/me` is unknown still does nothing: the default covers mutations, and this waits for a paused query.
    - Do not change `networkMode` for queries: `always` also turns `refetchOnReconnect` off.
    - Done when: lint fails on `mutationOptions({ mutationFn, networkMode: 'online' })`, and tests with `onlineManager.setOnline(false)` show an error for login, for a like, and for a like while `/me` is unknown. No offline test per mutation.
-2. [ ] **Review request.**
+2. [x] **Review request.**
    - Root scripts `pr:open` (`gh pr create "$@"`, then `gh pr comment --body '@coderabbitai review'`) and `pr:review` (the comment only, for later pushes).
    - `.claude/hooks/block-hook-bypass.sh`: block a bare `gh pr create` and name the script. Update `AGENTS.md`, which tells agents to use `gh pr create`, and step 7 of [coderabbit-leftovers.md](coderabbit-leftovers.md).
    - Keep the `gh` login of the maintainer. Other projects report that CodeRabbit ignores the comment from `github-actions[bot]`; its docs do not say.
