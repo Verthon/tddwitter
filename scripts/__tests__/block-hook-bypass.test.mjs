@@ -40,6 +40,7 @@ for (const command of [
   "rg -n 'gh pr create' AGENTS.md",
   "rg -n '(gh pr create|gh pr new)' AGENTS.md",
   'git commit -m "docs: replace commands; gh pr create is discouraged"',
+  'git commit -m "docs: $USER; gh pr create is discouraged"',
 ]) {
   test(`allows ${command}`, () => assert.equal(status(command), 0));
 }
