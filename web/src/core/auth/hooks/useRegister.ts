@@ -13,12 +13,14 @@ export const useRegister = () => {
     onSuccess: async (account) => {
       await dropCachedData(queryClient);
       queryClient.setQueryData(meQuery().queryKey, account);
-      void navigate('/');
     },
   });
 
+  const register = (values: Parameters<typeof mutate>[0]) =>
+    mutate(values, { onSuccess: () => void navigate('/') });
+
   return {
-    register: mutate,
+    register,
     isPending,
     error,
   };

@@ -39,6 +39,29 @@ const textAttributes = [
 const hasLetters = (value) =>
   typeof value === 'string' && /[A-Za-z]{2,}/.test(value);
 
+const functionTypes = [
+  'ArrowFunctionExpression',
+  'FunctionDeclaration',
+  'FunctionExpression',
+];
+
+const lateCalls = [
+  'useMutation',
+  'mutationOptions',
+  'then',
+  'catch',
+  'finally',
+  'setTimeout',
+];
+
+const parentsOf = (node) =>
+  node.parent ? [node.parent, ...parentsOf(node.parent)] : [];
+
+const calleeName = (node) =>
+  node.type === 'CallExpression'
+    ? nameOf(node.callee?.property ?? node.callee)
+    : undefined;
+
 const literalText =
   'UI text goes through i18n: add a key to the feature i18n/en.json.';
 
@@ -198,5 +221,47 @@ export default {
         }
       },
     })),
+    'no-late-navigate': rule((context) => {
+      const navigators = new Set();
+      const awaited = new Set();
+
+      return {
+        VariableDeclarator(node) {
+          if (
+            node.id.type === 'Identifier' &&
+            node.init?.type === 'CallExpression' &&
+            calleeName(node.init) === 'useNavigate'
+          ) {
+            navigators.add(node.id.name);
+          }
+        },
+        'AwaitExpression:exit'(node) {
+          awaited.add(
+            parentsOf(node).find(({ type }) => functionTypes.includes(type)),
+          );
+        },
+        CallExpression(node) {
+          if (!navigators.has(nameOf(node.callee))) return;
+          const parents = parentsOf(node);
+          const mutateCall = parents.findIndex(
+            (parent) => calleeName(parent) === 'mutate',
+          );
+          const scope =
+            mutateCall === -1 ? parents : parents.slice(0, mutateCall);
+          if (
+            scope.some(
+              (parent) =>
+                awaited.has(parent) || lateCalls.includes(calleeName(parent)),
+            )
+          ) {
+            context.report({
+              node,
+              message:
+                'The person may have opened another page by now. Redirect in the mutate call (docs/architecture/web/data-layer.md).',
+            });
+          }
+        },
+      };
+    }),
   },
 };

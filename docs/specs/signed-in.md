@@ -97,7 +97,7 @@ The guard of the like and of `/create-post` is written by hand.
 - Other open tabs noticing a logout before their next `/me`.
 - Mocks that know who is logged in: with `pnpm dev:mock`, `/me` still answers an account after a logout.
 - Returning to the page the visitor came from.
-- What a user sees who presses "Log out" and opens `/create-post` before the answer. The maintainer has not decided it: `docs/tasks/review-finding-checks.md`, step 4.
+- What a user sees who presses "Log out" and opens `/create-post` before the answer. The maintainer has not decided it: `docs/tasks/review-finding-checks.md`, step 4a.
 
 ## Open questions
 

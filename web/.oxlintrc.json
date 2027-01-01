@@ -275,6 +275,7 @@
     "house/no-fetch-in-effect": "error",
     "house/no-inline-on-error": "error",
     "house/no-error-message": "error",
+    "house/no-late-navigate": "error",
     "@tanstack/query/exhaustive-deps": "error",
     "@tanstack/query/infinite-query-property-order": "error",
     "@tanstack/query/mutation-property-order": "error",
@@ -425,6 +426,12 @@
       "files": ["src/api/**"],
       "rules": {
         "blocks/no-local-network-mode": "off"
+      }
+    },
+    {
+      "files": ["src/core/auth/hooks/useRequireLogin.ts"],
+      "rules": {
+        "house/no-late-navigate": "off"
       }
     },
     {
