@@ -64,7 +64,7 @@ Actor: user · Preconditions: logged in to one account, on `/login` or `/signup`
 - `ofetch` sends no `Content-Type` for a request without a body, and the api refuses such a logout with 400 (AC-LOGIN-25). The logout service sets the header itself.
 - Cached data belongs to one account: `docs/architecture/web/data-layer.md`, rule 8. Login and register store the account from their answer as the `/me` data and do not ask `/me` again. This replaces the refetch in `useLogin` and `useRegister`, so the own test that counts `/me` requests in `RegisterPage.browser.spec.tsx` changes: assert that the new account is shown.
 - `queryClient.clear()` alone is not enough: a mounted component keeps the last result it got, and a request that is still running can write its answer later. Stop running requests first, and make mounted users of `/me` notice the change.
-- Whether a visitor is signed out is decided by the answer of `/me`: a 401 or 403. A like pressed before the answer waits for it. When `/me` fails otherwise, the action goes on and the api decides.
+- Whether a visitor is signed out is decided by the answer of `/me`: a 401 or 403. A like pressed before the answer waits for it, unless the browser is offline (AC-WEBERRORS-18). When `/me` fails otherwise, the action goes on and the api decides.
 - `/create-post` shows its page inside the shell only after `/me` answered. Until then the shell is shown with a loader. A signed-out visitor is redirected with `replace`, so the Back button does not lead into the redirect again.
 - "Log out" is disabled while its request runs. Its failure follows `docs/architecture/web/errors.md`, rule 7.
 - Texts are already in `core/i18n/en.json`: `core.auth.sidebar.logout` and `core.auth.sidebar.avatarAlt`.

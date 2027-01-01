@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { endpoints } from '@tddwitter/contract/endpoints';
 import type { Post } from '@tddwitter/contract/timeline';
 import enComposer from 'src/composer/i18n/en.json';
@@ -9,10 +10,11 @@ import { buildPost } from 'src/integrations/mocks/buildPost';
 import { buildTimelinePage } from 'src/integrations/mocks/buildTimelinePage';
 import { worker } from 'src/integrations/mockServer';
 import { AppRoutes } from 'src/routing/Routes';
+import { untilTestEnds } from 'src/test/heldResponses';
 import { renderWithProviders } from 'src/test/renderWithProviders';
 import { replyWithUnknownCode } from 'src/test/replyWithUnknownCode';
 import enTimeline from 'src/timeline/i18n/en.json';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 const API_TEXT = 'technical text of the api';
@@ -472,5 +474,106 @@ describe('Read with a failure', () => {
     expect(posts().length).toBe(10);
     await expect.element(alert()).not.toBeInTheDocument();
     await expectNoApiText();
+  });
+});
+
+describe('Act while offline', () => {
+  const EMAIL = 'user@example.test';
+  const PASSWORD = 'correct-horse-battery';
+  const LIKE = enEngagement['engagement.like.ariaLabel'];
+
+  const emailField = () =>
+    page.getByLabelText(enCore['core.auth.login.emailLabel']);
+  const passwordField = () =>
+    page.getByLabelText(enCore['core.auth.login.passwordLabel']);
+  const firstPost = () => posts().first();
+  const heart = () => firstPost().getByRole('button', { name: LIKE });
+
+  const goOffline = () => {
+    onTestFinished(() => onlineManager.setOnline(true));
+    onlineManager.setOnline(false);
+  };
+
+  const loseConnectionOf = (
+    endpoint: typeof endpoints.login | typeof endpoints.like,
+  ) => {
+    const attempts: string[] = [];
+    worker.use(
+      mockEndpoint(endpoint, ({ request, networkError }) => {
+        attempts.push(request.url);
+        return networkError();
+      }),
+    );
+    return attempts;
+  };
+
+  const expectNotSentAfterReconnecting = async (attempts: string[]) => {
+    const before = attempts.length;
+    onlineManager.setOnline(true);
+    await wait(300);
+    expect(attempts.length).toBe(before);
+  };
+
+  const expectFailedLike = async (attempts: string[]) => {
+    await expect
+      .element(firstPost().getByRole('alert'))
+      .toHaveTextContent(GENERIC);
+    await expect.element(heart()).toBeVisible();
+    await expectNotSentAfterReconnecting(attempts);
+    await expect.element(heart()).toBeVisible();
+  };
+
+  it('AC-WEBERRORS-16: a login without a connection fails at once and is not sent later', async () => {
+    const attempts = loseConnectionOf(endpoints.login);
+    await openApp('/login');
+    await userEvent.fill(emailField(), EMAIL);
+    await userEvent.fill(passwordField(), PASSWORD);
+    goOffline();
+
+    await userEvent.click(
+      page.getByRole('button', {
+        name: enCore['core.auth.login.submitButton'],
+      }),
+    );
+
+    await expect.element(alert()).toHaveTextContent(GENERIC);
+    await expect.element(emailField()).toHaveValue(EMAIL);
+    await expect.element(passwordField()).toHaveValue(PASSWORD);
+    await expectNotSentAfterReconnecting(attempts);
+  });
+
+  it('AC-WEBERRORS-17: a like without a connection fails at once and is not sent later', async () => {
+    const attempts = loseConnectionOf(endpoints.like);
+    await openApp('/');
+    await expect
+      .element(
+        page
+          .getByRole('button', { name: enCore['core.auth.sidebar.logout'] })
+          .first(),
+      )
+      .toBeVisible();
+    await expect.element(heart()).toBeVisible();
+    goOffline();
+
+    await userEvent.click(heart());
+
+    await expectFailedLike(attempts);
+  });
+
+  it('AC-WEBERRORS-18: a like without a connection fails at once when the app does not know yet who is there', async () => {
+    worker.use(
+      mockEndpoint(endpoints.me, async ({ networkError }) => {
+        await untilTestEnds();
+        return networkError();
+      }),
+    );
+    const attempts = loseConnectionOf(endpoints.like);
+    await openApp('/');
+    await expect.element(heart()).toBeVisible();
+    goOffline();
+
+    await userEvent.click(heart());
+
+    await expectFailedLike(attempts);
   });
 });
