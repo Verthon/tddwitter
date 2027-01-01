@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13) and the login test in CI (PR #15) are merged. Slice 2 is built and waits for the merge. Next: slice 3.
+Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13), the login test in CI (PR #15) and slice 2 (PR #17) are merged. Next: slice 3.
 
 ## Goals
 
@@ -114,7 +114,7 @@ Spec: `docs/specs/register.md`. Requirements: FR-01 to FR-06, FR-21 to FR-23, FR
 
 Concept: why the database, not an "is it free?" check, must guarantee a unique username when two people take it at the same moment.
 
-State, 2026-12-28: built by Sonnet and checked, waits for the merge. The locked tests missed one of 19 breaks, now covered by an own test (`docs/logs/auth-slices.md`).
+State, 2026-12-28: merged, PR #17. Built by Sonnet and checked. The locked tests missed one of 19 breaks, now covered by an own test (`docs/logs/auth-slices.md`).
 
 ## Slice 3: signed-in web
 
