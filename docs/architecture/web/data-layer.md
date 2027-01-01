@@ -7,7 +7,7 @@ Purpose: one way to call the api, cache the answer and refresh it. `pnpm gen` wr
 | # | Rule | Checked by |
 |---|---|---|
 | 1 | Every request goes through `apiFetch` (`web/src/api/apiFetch.ts`), never plain `fetch`. It throws a `FetchError` with the status on any non-2xx answer | oxlint `no-restricted-globals` |
-| 2 | Each endpoint has its own `<endpoint>Query.ts` or `<endpoint>Mutation.ts` in `<slice>/queries/`. The key stays next to its `queryFn` | not checked |
+| 2 | Each endpoint has its own `<endpoint>Query.ts` or `<endpoint>Mutation.ts` in `<slice>/queries/`. The key stays next to its `queryFn` | oxlint `@tanstack/query/prefer-query-options` for inline queries. Mutations and file names: not checked |
 | 3 | A slice shares one root key, `queries/<slice>Keys.ts`. Another slice imports it through `public/<slice>Keys.ts` | import path: dependency-cruiser `slice-through-public`. Key shape: not checked |
 | 4 | Retry is one rule in `web/src/api/queryClient.ts`: never for a 4xx or a broken contract, up to 3 times for a 5xx or a network error. No `retry` in a query or hook | oxlint `blocks/no-local-retry` |
 | 5 | `staleTime` has a default in the `QueryClient`. A query sets its own only when its data needs it | not checked |
