@@ -57,7 +57,7 @@ One branch and PR per step. `pnpm check` is green after each.
    - `scripts/check-locks.mjs --update` refuses a file that fails `oxfmt --check`. Pre-commit already runs lint and types.
    - Proposal: reject the type that only builders can produce. `mockEndpoint` already checks every reply against the contract, so a hand-written account costs duplication, not a wrong test. The type needs changes in 18 places, 12 of them in locked tests. Reconsider if a hand-written fixture hides a real bug.
    - Done when: `pnpm spec:lock` fails on an unformatted test.
-6. [ ] **Spec template.** Add to `docs/specs/README.md`: "For each command: the user is offline, the answer arrives late, the user has left. What do they see?" No tool can choose that answer.
+6. [x] **Spec template.** Add to `docs/specs/README.md`: "For each command: the user is offline, the answer arrives late, the user has left. What do they see?" No tool can choose that answer.
 
 ## Tried on 2027-01-01
 
