@@ -10,3 +10,4 @@
 - **FR-31** After asking for a reset, the visitor sees the same message whether or not the account exists. (Assumed)
 - **FR-32** A reset link works once and expires after 30 minutes. (Assumed)
 - **FR-33** Setting a new password logs the user out on all devices. (Assumed)
+- **FR-36** A person who logs in, registers or logs out and opens another page before the answer arrives stays on that page. (Decided)

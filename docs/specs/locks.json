@@ -17,6 +17,6 @@
     "web/src/core/auth/__tests__/register.acceptance.browser.spec.tsx": "608716373bb7185867443123405c779b38bf8de13fbf828fc7dc5feb7aaa9808"
   },
   "docs/specs/signed-in.md": {
-    "web/src/routing/__tests__/signed-in.acceptance.browser.spec.tsx": "3fcffea2a27f47eb50b93bfd0013760ad724b13ea9d8882260ef9e6c0e291ef4"
+    "web/src/routing/__tests__/signed-in.acceptance.browser.spec.tsx": "16600dd14c4140a5580f7faba302f033d898642bcd77a79825dfef75e2db50ee"
   }
 }

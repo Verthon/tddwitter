@@ -26,4 +26,4 @@ messages, avatars, profile editing, email verification.
 - [Like a post](like.md)
 - [When something fails](errors.md)
 
-Numbers are never reused or changed. The next free number is FR-36.
+Numbers are never reused or changed. The next free number is FR-37.

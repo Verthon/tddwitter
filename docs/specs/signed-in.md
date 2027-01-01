@@ -3,7 +3,7 @@
 Status: locked
 ## Problem
 
-The web greets every logged-in user as "John Doe", offers no way to log out, lets a signed-out visitor like and open the publish form, and can keep showing the old account after a login that replaces it. Requirements: FR-25 (web part), FR-26, FR-27 (`docs/requirements/session.md`).
+The web greets every logged-in user as "John Doe", offers no way to log out, lets a signed-out visitor like and open the publish form, and can keep showing the old account after a login that replaces it. Requirements: FR-25 (web part), FR-26, FR-27, FR-36 (`docs/requirements/session.md`).
 
 ## Solution
 
@@ -14,6 +14,10 @@ The maintainer agreed to this behaviour on 2026-12-31:
 3. If logout fails, the app says so and still shows them as logged in.
 4. A signed-out visitor who tries to like or publish, including by opening the create-post URL directly, goes to login and then lands on the home page. The attempted action is not repeated.
 5. After switching accounts, the old account never shows, even if loading the new one fails.
+
+Added on 2027-01-01, with the maintainer's "ok" of that day:
+
+6. A person who logs in, registers or logs out and opens another page before the answer arrives stays on that page.
 
 ## Seam
 
@@ -57,6 +61,14 @@ Actor: user · Preconditions: logged in to one account, on `/login` or `/signup`
 - AC-SIGNEDIN-12: Given likes of the old account were loaded, When the user logs in to another account, Then the hearts show the likes of the new account.
 - AC-SIGNEDIN-13: Given `/me` fails from now on, When the user registers another account, Then the home page shows the new username and the old one is gone.
 
+### Leave before the answer
+
+Actor: anyone · Preconditions: the login, registration or logout was sent and its answer has not arrived
+
+- AC-SIGNEDIN-14: Given a visitor sent the login form, When they open the sign-up page and the api then accepts the login, Then the sign-up page stays and the sidebar shows their username.
+- AC-SIGNEDIN-15: Given a visitor sent the sign-up form, When they open the login page and the api then accepts the registration, Then the login page stays and the sidebar shows their username.
+- AC-SIGNEDIN-16: Given a user pressed "Log out", When they open the home page and the api then accepts the logout, Then the home page stays with the signed-out navigation, the username is gone, and the hearts show what the api answers now.
+
 ## Implementation decisions
 
 - Contract: `accountSchema` gets `username: z.string()`. Register, login and `/me` all answer `{ id, username, email }`, with the username as it was typed at registration. `currentUser` leaves the endpoint list, with its mock, its builder and its hand-written type.
@@ -67,6 +79,8 @@ Actor: user · Preconditions: logged in to one account, on `/login` or `/signup`
 - Whether a visitor is signed out is decided by the answer of `/me`: a 401 or 403. A like pressed before the answer waits for it, unless the browser is offline (AC-WEBERRORS-18). When `/me` fails otherwise, the action goes on and the api decides.
 - `/create-post` shows its page inside the shell only after `/me` answered. Until then the shell is shown with a loader. A signed-out visitor is redirected with `replace`, so the Back button does not lead into the redirect again.
 - "Log out" is disabled while its request runs. Its failure follows `docs/architecture/web/errors.md`, rule 7.
+- The redirect after login, registration and logout belongs to the `mutate` call, which the library skips when the component that made it is gone. Cache work belongs to the options, which always run. Rule: `docs/architecture/web/data-layer.md`, rule 10.
+- A person who stays keeps a page with mounted queries. Removing a query does not refresh a mounted page, so the queries in use are reset and ask the api again. Only queries nobody uses are removed. Do not wait for these requests before the redirect: waiting lets the "Log out" button disappear first, and the redirect is lost.
 - Texts are already in `core/i18n/en.json`: `core.auth.sidebar.logout` and `core.auth.sidebar.avatarAlt`.
 - The default MSW handler of logout answers 204.
 
@@ -83,6 +97,7 @@ The guard of the like and of `/create-post` is written by hand.
 - Other open tabs noticing a logout before their next `/me`.
 - Mocks that know who is logged in: with `pnpm dev:mock`, `/me` still answers an account after a logout.
 - Returning to the page the visitor came from.
+- What a user sees who presses "Log out" and opens `/create-post` before the answer. The maintainer has not decided it: `docs/tasks/review-finding-checks.md`, step 4.
 
 ## Open questions
 

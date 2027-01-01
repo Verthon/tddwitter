@@ -16,6 +16,11 @@ import { page, userEvent } from 'vitest/browser';
 
 const ADA = { id: 1, username: 'ada_test', email: 'ada@example.test' };
 const BEN = { id: 2, username: 'Ben_test', email: 'ben@example.test' };
+const POST = buildPost({
+  id: 'p1',
+  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=test-user',
+  timestamp: '2024-01-20T10:30:00.000Z',
+});
 const PASSWORD = 'correct-horse-battery';
 const API_TEXT = 'technical text of the api';
 const LIKE = enEngagement['engagement.like.ariaLabel'];
@@ -30,6 +35,9 @@ const heart = (name: string) =>
   page.getByRole('feed').getByRole('button', { name });
 const loginTitle = () =>
   page.getByRole('heading', { name: enCore['core.auth.login.title'] });
+const signupTitle = () =>
+  page.getByRole('heading', { name: enCore['core.auth.register.title'] });
+const sidebarLink = (name: string) => sidebar().getByRole('link', { name });
 const loginLink = () =>
   sidebar().getByRole('link', { name: enCore['core.auth.sidebar.login'] });
 const createPostLink = () =>
@@ -61,6 +69,41 @@ const submitLogin = async () => {
   await userEvent.click(
     page.getByRole('button', { name: enCore['core.auth.login.submitButton'] }),
   );
+};
+
+const submitRegistration = async () => {
+  await userEvent.fill(
+    page.getByLabelText(enCore['core.auth.register.usernameLabel']),
+    BEN.username,
+  );
+  await userEvent.fill(
+    page.getByLabelText(enCore['core.auth.register.emailLabel']),
+    BEN.email,
+  );
+  await userEvent.fill(
+    page.getByLabelText(enCore['core.auth.register.passwordLabel']),
+    PASSWORD,
+  );
+  await userEvent.fill(
+    page.getByLabelText(enCore['core.auth.register.confirmPasswordLabel']),
+    PASSWORD,
+  );
+  await userEvent.click(
+    page.getByRole('button', {
+      name: enCore['core.auth.register.submitButton'],
+    }),
+  );
+};
+
+const holdAnswer = () => {
+  let release: () => void = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    held: () => Promise.race([released, untilTestEnds()]),
+    release: () => release(),
+  };
 };
 
 const answerMeWith = (account: typeof ADA) =>
@@ -115,14 +158,7 @@ beforeEach(async () => {
     mockEndpoint(endpoints.timeline, ({ ok }) =>
       ok(
         buildTimelinePage({
-          items: [
-            buildPost({
-              id: 'p1',
-              avatar:
-                'https://api.dicebear.com/7.x/avataaars/svg?seed=test-user',
-              timestamp: '2024-01-20T10:30:00.000Z',
-            }),
-          ],
+          items: [POST],
         }),
       ),
     ),
@@ -398,30 +434,87 @@ describe('Switch accounts', () => {
     await openApp('/signup');
     await expectUsername(ADA.username);
 
-    await userEvent.fill(
-      page.getByLabelText(enCore['core.auth.register.usernameLabel']),
-      BEN.username,
-    );
-    await userEvent.fill(
-      page.getByLabelText(enCore['core.auth.register.emailLabel']),
-      BEN.email,
-    );
-    await userEvent.fill(
-      page.getByLabelText(enCore['core.auth.register.passwordLabel']),
-      PASSWORD,
-    );
-    await userEvent.fill(
-      page.getByLabelText(enCore['core.auth.register.confirmPasswordLabel']),
-      PASSWORD,
-    );
-    await userEvent.click(
-      page.getByRole('button', {
-        name: enCore['core.auth.register.submitButton'],
-      }),
-    );
+    await submitRegistration();
 
     await expect.element(heart(LIKE)).toBeVisible();
     await expectUsername(BEN.username);
+    await expectNoTraceOf(ADA.username);
+  });
+});
+
+describe('Leave before the answer', () => {
+  it('AC-SIGNEDIN-14: a visitor who opens another page while the login runs stays there, logged in', async () => {
+    const answer = holdAnswer();
+    answerMeSignedOut();
+    worker.use(
+      mockEndpoint(endpoints.login, async ({ ok }) => {
+        await answer.held();
+        answerMeWith(BEN);
+        return ok(BEN);
+      }),
+    );
+    await openApp('/login');
+    await submitLogin();
+    await userEvent.click(
+      sidebarLink(enCore['core.auth.sidebar.createAccount']),
+    );
+    await expect.element(signupTitle()).toBeVisible();
+
+    answer.release();
+
+    await expectUsername(BEN.username);
+    await wait(300);
+    await expect.element(signupTitle()).toBeVisible();
+  });
+
+  it('AC-SIGNEDIN-15: a visitor who opens another page while the registration runs stays there, logged in', async () => {
+    const answer = holdAnswer();
+    answerMeSignedOut();
+    worker.use(
+      mockEndpoint(endpoints.register, async ({ ok }) => {
+        await answer.held();
+        answerMeWith(BEN);
+        return ok(BEN, 201);
+      }),
+    );
+    await openApp('/signup');
+    await submitRegistration();
+    await userEvent.click(loginLink());
+    await expect.element(loginTitle()).toBeVisible();
+
+    answer.release();
+
+    await expectUsername(BEN.username);
+    await wait(300);
+    await expect.element(loginTitle()).toBeVisible();
+  });
+
+  it('AC-SIGNEDIN-16: a user who opens another page while the logout runs stays there, without their likes', async () => {
+    const answer = holdAnswer();
+    answerMeWith(ADA);
+    answerLikesWith(true);
+    worker.use(
+      mockEndpoint(endpoints.logout, async ({ noContent }) => {
+        await answer.held();
+        answerMeSignedOut();
+        answerLikesWith(false);
+        return noContent();
+      }),
+    );
+    await openApp('/signup');
+    await expectUsername(ADA.username);
+    await pressLogout();
+    await userEvent.click(sidebarLink(enCore['core.nav.home']));
+    await expect.element(heart(UNLIKE)).toBeVisible();
+
+    answer.release();
+
+    await expectSignedOutNavigation();
+    await expect.element(heart(LIKE)).toBeVisible();
+    await wait(300);
+    await expect.element(heart(LIKE)).toBeVisible();
+    await expect.element(heart(UNLIKE)).not.toBeInTheDocument();
+    await expect.element(loginTitle()).not.toBeInTheDocument();
     await expectNoTraceOf(ADA.username);
   });
 });
