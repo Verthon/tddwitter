@@ -1,7 +1,7 @@
 # Checks for the review findings of PR #21
 
 Created: 2027-01-01
-Status: not started
+Status: in progress, resume with "Next"
 
 ## Goal
 
@@ -30,7 +30,7 @@ The "ok" came with a condition: backed by our knowledge or by the state of the a
 
 One branch and PR per step. `pnpm check` is green after each.
 
-1. [ ] **Offline mutations.**
+1. [x] **Offline mutations.**
    - `web/src/api/queryClient.ts`: add `mutations: { networkMode: 'always' }` to `defaultOptions`. Remove the line from `web/src/core/auth/queries/logoutMutation.ts`.
    - `web/src/test/testProvider.tsx`: copy all default options, then override `queries.retry`. Today it copies only `queries`.
    - `web/scripts/lint/blocks-plugin.mjs`: add `no-local-network-mode` with `propertyRule(['networkMode'], ...)`. Enable it like `blocks/no-local-retry`, off in `src/api/**`.

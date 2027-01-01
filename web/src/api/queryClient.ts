@@ -52,5 +52,6 @@ export const queryClient = new QueryClient({
       staleTime: 60_000,
       throwOnError: throwsToBoundary,
     },
+    mutations: { networkMode: 'always' },
   },
 });

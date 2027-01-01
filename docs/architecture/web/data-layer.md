@@ -14,5 +14,6 @@ Purpose: one way to call the api, cache the answer and refresh it. `pnpm gen` wr
 | 6 | A mutation refreshes the data it changes: its `useX` hook invalidates the affected queries in `onSuccess`. Use `setQueryData` only when the response is the complete new state, as for a like | not checked |
 | 7 | No optimistic updates by default: the screen changes after the api answers | not checked |
 | 8 | Cached data belongs to one account. Login, register and logout stop running queries and drop everything cached, also likes and posts. Login and register then store the account from their answer as the `/me` data | AC-SIGNEDIN-02, 03, 10 to 13 |
+| 9 | Mutations run without asking whether the browser is online, so an offline action fails at once and is not sent later. This is one default, `networkMode: 'always'`, in `web/src/api/queryClient.ts`. No `networkMode` elsewhere, and none for queries: `always` would stop their refetch after reconnecting | oxlint `blocks/no-local-network-mode`, AC-WEBERRORS-16 to 18. That queries keep the library's default: not checked |
 
 Reference: `web/src/engagement/`.

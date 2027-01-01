@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { routesConfig } from 'src/routing/routesConfig';
@@ -20,7 +20,8 @@ export const useRequireLogin = () => {
 
   return async (action: () => void) => {
     const state = queryClient.getQueryState(queryKey);
-    if (!state || state.status === 'pending') {
+    const isUnanswered = !state || state.status === 'pending';
+    if (isUnanswered && onlineManager.isOnline()) {
       await queryClient.prefetchQuery(meQuery());
     }
     if (isSignedOut(queryClient.getQueryState(queryKey)?.error)) {

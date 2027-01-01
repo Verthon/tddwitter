@@ -296,3 +296,14 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Overturn if: Dropping the public timeline at each login is visibly slow.
 - Learn: Hiding a button or redirecting is a help for the visitor. Only the api can refuse, and it does not yet: likes and posts are still mocks.
 - Sources: No advisor card covers logout or client caches (searched every INDEX.md on 2026-12-31).
+
+## D-029. An action without a connection fails at once and is not sent later
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the behaviour, agent chose the technique
+- What: `docs/architecture/web/data-layer.md`, rule 9. Mutations get `networkMode: 'always'` as one default, and a like no longer waits for `/me` while the browser is offline.
+- Why: React Query pauses a mutation while the browser is offline. The user saw nothing, and the login or like ran by itself after reconnecting. CodeRabbit found it for logout on PR #21, and every other mutation had the same problem.
+- Rejected: Keep the action and send it after reconnecting, which web.dev prefers, because the app is not offline-first and the api may still refuse it. Set the option in each mutation, as logout did, because the next one would forget it. `always` for queries too, because it turns `refetchOnReconnect` off.
+- Overturn if: The app becomes offline-first.
+- Learn: The TanStack docs describe `always` mainly for work that needs no network. Here it is used so that the failed request itself reports the lost connection.
+- Not verified: A real lost connection. The tests simulate it with `onlineManager` and a failing mock.
+- Sources: Nielsen, [ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), number 1. [web.dev, offline UX](https://web.dev/articles/offline-ux-design-guidelines). Advisors: `state-management/offline-work-is-a-fact-accept-it` (accepted).
