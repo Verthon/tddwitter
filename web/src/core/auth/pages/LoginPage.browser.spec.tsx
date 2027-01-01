@@ -25,4 +25,20 @@ describe('LoginPage', () => {
 
     await expect.element(page.getByTestId('location')).toHaveTextContent('/');
   });
+
+  it('does not offer a password reset, because it does not exist yet', async () => {
+    await renderWithProviders(<LoginPage />, { route: '/login' });
+
+    await expect
+      .element(
+        page.getByRole('button', {
+          name: enCore['core.auth.login.submitButton'],
+        }),
+      )
+      .toBeVisible();
+
+    await expect
+      .element(page.getByRole('button', { name: 'Forgot password?' }))
+      .not.toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 # Auth for the MVP
 
-Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13), the login test in CI (PR #15) and slice 2 (PR #17) are merged. Next: slice 3.
+Status: slices 0 (PR #8), 1 (PR #10), 0b (PR #13), the login test in CI (PR #15), slice 2 (PR #17) and slice 3 (PR #21, PR #19) are merged. Next: "Later".
 
 ## Goals
 
@@ -120,7 +120,7 @@ State, 2026-12-28: merged, PR #17. Built by Sonnet and checked. The locked tests
 
 Spec: `docs/specs/signed-in.md` (new). Requirements: FR-26, FR-27, web part of FR-25, hiding the reset button from FR-30.
 
-State, 2026-12-31: built by Sonnet and checked, waits for the merge. The maintainer agreed to the behaviour in the spec. The locked tests missed two of 17 breaks, now covered by own tests (`docs/logs/auth-slices.md`).
+State, 2026-12-31: merged, PR #21. Built by Sonnet and checked. The maintainer agreed to the behaviour in the spec. The locked tests missed two of 17 breaks, now covered by own tests (`docs/logs/auth-slices.md`).
 
 Concepts:
 - The server decides who is logged in; the web only shows it.
@@ -132,7 +132,7 @@ Tasks:
 2. Logout button that also clears cached user data.
 3. Show the username from `/me`. The api stores it since slice 2, but no answer contains it yet. Remove the mock `currentUser` endpoint.
 4. Send signed-out visitors to login when they publish or like.
-5. Hide "Forgot password?".
+5. Hide "Forgot password?", PR #19. Password reset (FR-30) brings it back.
 
 From the review of PR #13: a login that replaces another account can show the old account's signed-in state when the `/me` request after it fails. Store the account from the login answer, or drop the old one.
 
