@@ -44,5 +44,18 @@ test("names the next command when the review request fails", (t) => {
   const { status, stdout, stderr } = open(t, { comment: "exit 1" }, "--fill");
   assert.equal(status, 1);
   assert.match(stdout, new RegExp(URL));
-  assert.match(stderr, /pnpm pr:review/);
+  assert.match(stderr, new RegExp(`pnpm pr:review ${URL}`));
+});
+
+test("requests a review and keeps the error when the PR was opened with a failure", (t) => {
+  const { status, stdout, calls } = open(t, { create: `echo ${URL}; exit 3` }, "--fill");
+  assert.equal(status, 3);
+  assert.match(stdout, new RegExp(URL));
+  assert.deepEqual(calls, ["pr create --fill", `pr comment ${URL} --body @coderabbitai review`]);
+});
+
+test("refuses to open the PR in the browser", (t) => {
+  const { status, calls } = open(t, {}, "--web");
+  assert.equal(status, 1);
+  assert.deepEqual(calls, []);
 });

@@ -21,6 +21,9 @@ for (const command of [
   "GH_PAGER= gh pr create --fill",
   "git push -u origin x && gh pr create --fill",
   "url=$(gh pr create --fill)",
+  'url="$(gh pr create --fill)"',
+  "gh -R owner/repo pr create --fill",
+  "gh pr --repo=owner/repo create --fill",
 ]) {
   test(`blocks ${command}`, () => assert.equal(status(command), 2));
 }
@@ -35,6 +38,8 @@ for (const command of [
   "pnpm pr:review",
   "gh pr checks 7 --watch",
   "rg -n 'gh pr create' AGENTS.md",
+  "rg -n '(gh pr create|gh pr new)' AGENTS.md",
+  'git commit -m "docs: replace commands; gh pr create is discouraged"',
 ]) {
   test(`allows ${command}`, () => assert.equal(status(command), 0));
 }
