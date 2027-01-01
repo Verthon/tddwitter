@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 let unhandledStatus: number | undefined;
 let contractStatus: number | undefined;
+const offScreen = document.createElement('button');
 
 const send = async (path: string) => {
   const response = await fetch(path);
@@ -42,6 +43,19 @@ describe('browser test setup', () => {
       await send('/api/auth/me'),
     ];
     expect(statuses).toHaveLength(2);
+  });
+
+  it.fails('fails a test that leaves focus on an element off the screen', () => {
+    offScreen.textContent = 'Off screen';
+    offScreen.style.cssText = 'position: fixed; left: -500px; width: 100px';
+    document.body.append(offScreen);
+    expect(offScreen.isConnected).toBe(true);
+  });
+
+  it('kept that element focusable, so only the setup can have failed that test', () => {
+    offScreen.focus();
+    expect(document.activeElement).toBe(offScreen);
+    offScreen.remove();
   });
 
   it('starts the next test without the failures of the last one', () => {

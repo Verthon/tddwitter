@@ -13,6 +13,7 @@ import {
   worker,
 } from 'src/integrations/mockServer';
 import { resetMockStores } from 'src/integrations/mockStore';
+import { unreachableFocusables } from './focusGuard';
 import { releaseHeldResponses } from './heldResponses';
 
 const unhandledRequests: string[] = [];
@@ -40,16 +41,25 @@ beforeAll(async () => {
   });
   worker.use(avatarImageHandler);
 });
-afterEach(() => {
-  releaseHeldResponses();
-  resetHandlers();
-  resetMockStores();
-  worker.use(avatarImageHandler);
+afterEach(async () => {
+  const unreachable: string[] = [];
+  try {
+    unreachable.push(...(await unreachableFocusables()));
+  } finally {
+    releaseHeldResponses();
+    resetHandlers();
+    resetMockStores();
+    worker.use(avatarImageHandler);
+  }
   const errors = [
     ...unhandledRequests
       .splice(0)
       .map((label) => new Error(`Request with no MSW handler: ${label}`)),
     ...contractViolations.splice(0),
+    ...unreachable.map(
+      (label) =>
+        new Error(`Keyboard focus reaches an element nobody can see: ${label}`),
+    ),
   ];
   if (errors.length > 0) {
     throw new AggregateError(
