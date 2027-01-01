@@ -53,7 +53,7 @@ One branch and PR per step. `pnpm check` is green after each.
    - Add the lint rule under "Late navigate rule" to `web/scripts/lint/house-plugin.mjs`, with tests. Switch it off for `useRequireLogin.ts` in `web/.oxlintrc.json`, because disable comments are not allowed.
    - Check one case, from reading the code only: a user who presses log out and opens the publish page before the answer. `RequireLogin` stays open once opened, so they may see the form while signed out. If so, ask the maintainer what they should see.
    - Done when: a test per hook holds the answer, leaves the page, releases it and stays on the new page; the normal redirects still work; lint fails on `navigate` after an `await` and passes on `onClick={() => void navigate('/signup')}`.
-5. [ ] **Locked tests are formatted, builders stay a written rule.**
+5. [x] **Locked tests are formatted, builders stay a written rule.**
    - `scripts/check-locks.mjs --update` refuses a file that fails `oxfmt --check`. Pre-commit already runs lint and types.
    - Proposal: reject the type that only builders can produce. `mockEndpoint` already checks every reply against the contract, so a hand-written account costs duplication, not a wrong test. The type needs changes in 18 places, 12 of them in locked tests. Reconsider if a hand-written fixture hides a real bug.
    - Done when: `pnpm spec:lock` fails on an unformatted test.
