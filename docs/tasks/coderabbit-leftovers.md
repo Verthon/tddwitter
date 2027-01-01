@@ -25,4 +25,4 @@ A CodeRabbit finding that a lint rule or a test can catch gets one, so the same 
    - A request that settles after the client stops mocking gets no final message.
    - Closing one window can delete the saved activation of a window that opened meanwhile.
    - An iframe navigation without a client id may get another window's handlers. CodeRabbit marked this one unverified.
-7. [ ] CodeRabbit never reviewed PRs #7 and #8, because the repo gets no automatic reviews. Decide whether to review that code now. From now on, comment `@coderabbitai review` after opening a PR.
+7. [ ] CodeRabbit never reviewed PRs #7 and #8, because the repo gets no automatic reviews. Decide whether to review that code now. New PRs get their review from `pnpm pr:open`.

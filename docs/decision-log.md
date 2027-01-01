@@ -307,3 +307,12 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Learn: The TanStack docs describe `always` mainly for work that needs no network. Here it is used so that the failed request itself reports the lost connection.
 - Not verified: A real lost connection. The tests simulate it with `onlineManager` and a failing mock.
 - Sources: Nielsen, [ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), number 1. [web.dev, offline UX](https://web.dev/articles/offline-ux-design-guidelines). Advisors: `state-management/offline-work-is-a-fact-accept-it` (accepted).
+
+## D-030. A script opens the PR and requests the review
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan, agent chose the technique
+- What: `AGENTS.md`. `pnpm pr:open` runs `gh pr create` and comments `@coderabbitai review`. A hook blocks a bare `gh pr create` for agents and names the script.
+- Why: The repo gets no automatic CodeRabbit reviews. The request was a written step, and PR #21 waited until someone noticed that nobody had made it.
+- Rejected: A GitHub Action that comments, because other projects report that CodeRabbit ignores `github-actions[bot]`; its docs do not say. Blocking the merge on a missing review, because the review is advisory, and CodeRabbit's check said `skipped` on the reviewed PR #21.
+- Overturn if: CodeRabbit reviews every PR of this repo by itself.
+- Learn: A passing CodeRabbit check does not prove that a review happened: a rate-limited review passes too.
