@@ -82,7 +82,7 @@ In every case the api's own `en` text is not on the page.
 - The small message is a Base UI toast (`base-ui` skill). Its list is rendered inside `AppRoutes`. The same text is never shown twice at the same time.
 - `core/auth` moves to the shape of `docs/architecture/web/data-layer.md`: `apiFetch`, one file per endpoint, no own `retry`. Its lint exemptions go, and also those of `useRegister.ts` and `RegisterForm.tsx`. Unused code for `currentUser` goes; the endpoint and its mock went with `docs/specs/signed-in.md`.
 - Mutations run without asking whether the browser is online, as one default in the app's `queryClient`. The test provider copies all its defaults except the retry of queries. Register, publish and unlike get the same default, so they have no offline test of their own. Queries keep the library's default, because they should still wait and refetch after reconnecting.
-- A like waits for `/me` only while the browser is online. Offline, the action goes on and fails like any other.
+- A like pressed while the browser is offline does not wait for `/me`: it goes on and fails like any other. This is checked once, at the press. A like pressed online that is already waiting keeps waiting if the connection drops.
 - Who is logged in and wrong credentials are decided by status or code, never by text.
 
 ## Out of scope
