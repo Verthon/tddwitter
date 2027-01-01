@@ -336,3 +336,13 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Overturn if: The shell with "Log out" stays mounted between pages. Then the callback runs after a page change too.
 - Learn: A redirect can hide stale data. Taking it away showed which pages relied on it.
 - Sources: [TkDodo, Mastering Mutations](https://tkdodo.eu/blog/mastering-mutations-in-react-query). [TanStack docs, mutations](https://tanstack.com/query/v5/docs/framework/react/guides/mutations).
+
+## D-033. A web test is formatted before it is locked, and test builders get no type of their own
+- Date: 2027-01-01
+- Decided by: maintainer agreed to the plan and to leaving out the type, agent chose the technique
+- What: `docs/specs/README.md`, the table under "Workflow". `pnpm spec:lock` runs `oxfmt --check` with the config of the package and writes nothing when a test fails. Packages without an oxfmt config, today api, are skipped.
+- Why: `pnpm check` checks the format of the web, but it runs after the lock. An unformatted test was locked first, and the format fix then broke its lock.
+- Rejected: Check api with the oxfmt defaults, because its four locked tests fail them and would have to be formatted and locked again. A type that only the test builders can produce, because `mockEndpoint` already checks every reply against the contract, so a hand-written account costs duplication, not a wrong test. It needs changes in 18 places, 12 of them in locked tests.
+- Overturn if: Api gets an oxfmt config, which switches the check on by itself. For the type: a hand-written fixture hides a real bug.
+- Learn: A check that runs after a file is frozen can only report a mistake. It has to run before.
+- Sources: [Learning TypeScript, branded types](https://www.learningtypescript.com/articles/branded-types). Advisors: `type-safety/brands-need-an-actual-issue`, `type-safety/names-are-not-type-safety` (admitted).

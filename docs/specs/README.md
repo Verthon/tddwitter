@@ -22,6 +22,7 @@ A locked test that turns out wrong after the code started does not change on tha
 | The `implementer` does not change locked tests, locks, specs or checks, and does not use git | `.claude/hooks/guard-implementer.sh`: refuses the edit, and puts locked tests and `locks.json` back when a script changed them. The changed versions are kept in `.git/implementer-rejected/` |
 | Locked tests and `locks.json` change only before the first code commit of a branch, never in the same commit | `scripts/check-lock-order.mjs` in the CI job `check`. Code is `api/src`, `web/src` and migrations, without tests, mocks and i18n texts. It cannot see a rewritten history, and it runs the version in the PR: a PR that changes a check needs a look by the maintainer |
 | A locked test matches its lock | `scripts/check-locks.mjs` in `pnpm check` |
+| A test is formatted before it is locked, because afterwards a format fix breaks the lock. Web only: api has no oxfmt config | `pnpm spec:lock` refuses the test and writes nothing |
 | The "ok" came before the lock, and a separate agent wrote the code | not checked |
 
 ## Template
