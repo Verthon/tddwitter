@@ -104,6 +104,7 @@ describe('no-late-navigate', () => {
     'useMutation({ onSuccess: async () => { await save(); void navigate(size); } }); return null;',
     'return <button onClick={() => void save().then(() => navigate(size))} />;',
     'return <button onClick={() => setTimeout(() => void navigate(size), 1)} />;',
+    'return <button onClick={() => setInterval(() => void navigate(size), 1)} />;',
     'return <button onClick={async () => { await save(); if (look) { void navigate(size); } }} />;',
   ])('fails on %s', (body) => {
     expect(lint(component(body))).toContain(rule);

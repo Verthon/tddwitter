@@ -52,6 +52,7 @@ const lateCalls = [
   'catch',
   'finally',
   'setTimeout',
+  'setInterval',
 ];
 
 const parentsOf = (node) =>
