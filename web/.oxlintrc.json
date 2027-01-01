@@ -250,6 +250,7 @@
       }
     ],
     "blocks/no-local-retry": "error",
+    "blocks/no-local-network-mode": "error",
     "no-restricted-globals": [
       "error",
       {
@@ -418,6 +419,12 @@
       "rules": {
         "blocks/no-local-retry": "off",
         "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["src/api/**"],
+      "rules": {
+        "blocks/no-local-network-mode": "off"
       }
     },
     {

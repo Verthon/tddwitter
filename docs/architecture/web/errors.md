@@ -17,4 +17,6 @@ Purpose: one way to show a failure, so no feature invents its own and none fails
 | 9 | Any | No `error.message` on screen or in a condition. Decide on the code or the status | oxlint `house/no-error-message`. A `.catch((err) => …)` callback: not checked |
 | 10 | Any | No `onError` in a hook or in `useQuery` and `useMutation` | oxlint `blocks/no-hook-on-error`, `house/no-inline-on-error` |
 
+Being offline is a failure like any other for rules 6 to 8: [data-layer.md](data-layer.md), rule 9.
+
 The same small message is never on screen twice. Reference: `web/src/timeline/`.

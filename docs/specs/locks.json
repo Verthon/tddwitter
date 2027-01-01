@@ -10,7 +10,7 @@
     "api/src/contract/__tests__/contract.acceptance.spec.ts": "f6a1581992d989d43084c02f0f03866712151efe22cbab7e423d7b1c1633d58d"
   },
   "docs/specs/web-errors.md": {
-    "web/src/routing/__tests__/web-errors.acceptance.browser.spec.tsx": "10679ec3e67fe36f45fa22df3b138ba77706e7253a448cf5deed08d1de1740ca"
+    "web/src/routing/__tests__/web-errors.acceptance.browser.spec.tsx": "7727d323748ea5183133b647de1af34bc5036eb0174e2ae1e03f560b378bead6"
   },
   "docs/specs/register.md": {
     "api/src/auth/__tests__/register.acceptance.spec.ts": "23e25d88da1065f4f5a22284634502bfdc363a5993f6d2277fbee73efbfd9fd8",
