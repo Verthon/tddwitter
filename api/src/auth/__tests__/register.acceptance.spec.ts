@@ -74,7 +74,7 @@ describe("Register", () => {
 
     expect(res.status).toBe(201);
     const account: unknown = await res.json();
-    expect(account).toStrictEqual({ id: expect.any(Number), email: ANNA.email });
+    expect(account).toStrictEqual({ id: expect.any(Number), username: ANNA.username, email: ANNA.email });
     expect(res.headers.getSetCookie()).toHaveLength(1);
     const [pair, ...attributes] = (res.headers.getSetCookie()[0] ?? "").split("; ");
     expect(pair).toMatch(/^__Host-session=[A-Za-z0-9_-]{43}$/);

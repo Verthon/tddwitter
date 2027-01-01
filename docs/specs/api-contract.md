@@ -39,7 +39,7 @@ Actor: any client · Preconditions: none
 - Response schemas are plain objects, so the web reads them tolerantly: an unknown field is dropped, not an error (Tolerant Reader; Zalando: clients tolerate unknown fields). The api specs and the MSW mocks check exactness with `contractIssues` (`contract/src/exact.ts`): an extra field fails there, so the api cannot leak a field the contract does not list.
 - Request schemas in the contract hold the wire shape only (field names and types). Validation rules and messages stay in the api.
 - Endpoint paths are the full same-origin paths, including `/api`. Path parameters use `:name`, filled by `endpointPath(path, params)`.
-- Register: the api is the truth, `201 { id, email }`. The web sends `{ username, email, password }`.
+- Register: the api is the truth, `201 { id, username, email }`. The web sends `{ username, email, password }`.
 
 ## Out of scope
 

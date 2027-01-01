@@ -202,3 +202,10 @@ Rule numbers 1 to 7 are the skill's rules. `slices` means "slices import each ot
 - Caught by: agent self-check, while building docs/specs/web-errors.md
 - Tool could catch it: no
 - Reason: the spec requires a tolerant read where any string is a valid code, and the strict schema stays for the api (AC-ERRORS-08)
+
+### 2026-12-31, web/src/core/auth/types.ts:7, rule 1
+- Kind: fix
+- Before: `export interface UserResponse { id: string; userName: string; ... }` with `buildUser` for the `currentUser` mock
+- After: removed with the endpoint; the account is `Account` from the contract
+- Caught by: code review, `docs/specs/signed-in.md`
+- Tool could catch it: no

@@ -29,7 +29,7 @@ Requests to `POST /login` and `POST /logout` send `Content-Type: application/jso
 
 Actor: visitor · Preconditions: an account registered with `user@example.com` / a valid password
 
-- AC-LOGIN-01: Given a registered account, When `POST /login` with its email and password, Then 200 `{ id, email }` and one cookie, the session cookie, with a value of 43 base64url characters.
+- AC-LOGIN-01: Given a registered account, When `POST /login` with its email and password, Then 200 `{ id, username, email }` and one cookie, the session cookie, with a value of 43 base64url characters.
 - AC-LOGIN-02: Given a registered account, When `POST /login` with a wrong password, Then 401 `{ error: { code: "INVALID_CREDENTIALS", en: "Invalid email or password" } }` and no `Set-Cookie`.
 - AC-LOGIN-03: Given no account for the email, When `POST /login`, Then the same 401 body as AC-LOGIN-02 and no `Set-Cookie`.
 - AC-LOGIN-04: Given a body from this table, When `POST /login`, Then 400 `{ error: { code: "VALIDATION_FAILED", en: <message> } }` with the message from the table, and no `Set-Cookie`.
@@ -43,13 +43,13 @@ Actor: visitor · Preconditions: an account registered with `user@example.com` /
 - AC-LOGIN-06: Given the account lookup throws, When `POST /login`, Then 500 `{ error: { code: "INTERNAL_ERROR", en: "Something went wrong" } }`, no `Set-Cookie`, and the error is logged once.
 - AC-LOGIN-13: Given a session in the cookie, When `POST /login` succeeds, Then the response sets a new session ID, the old one is refused as signed out, and other sessions of the account keep working. When the login is refused, Then no `Set-Cookie` and the old session keeps working.
 - AC-LOGIN-24: Given correct credentials as JSON text with `Content-Type: text/plain`, When `POST /login`, Then 400 `{ error: { code: "MALFORMED_JSON", en: "Malformed JSON body" } }` and no `Set-Cookie`.
-- AC-LOGIN-26: Given an account registered as `User@Example.com`, When `POST /login` with the email in another case, Then 200 and the email as it was registered.
+- AC-LOGIN-26: Given an account registered as `User@Example.com`, When `POST /login` with the email in another case, Then 200, with the username and the email as they were registered.
 
 ### Read the current account
 
 Actor: any client · Preconditions: none
 
-- AC-LOGIN-07: Given a logged-in session, When `GET /me` with its cookie, Then 200 `{ id, email }` of that account.
+- AC-LOGIN-07: Given a logged-in session, When `GET /me` with its cookie, Then 200 `{ id, username, email }` of that account.
 - AC-LOGIN-08: Given no session cookie, or one with a made-up ID, When `GET /me`, Then refused as signed out.
 - AC-LOGIN-14: Given a session whose account no longer exists, When `GET /me`, Then refused as signed out.
 
@@ -90,7 +90,7 @@ Actor: visitor in the browser · Preconditions: on `/login`
 - AC-LOGIN-19: Given the login page, When the user submits email and password, Then the app sends `POST /api/auth/login` (same origin, relative path) with JSON `{ email, password }` and navigates to `/`.
 - AC-LOGIN-20: Given the API answers 401 with code `INVALID_CREDENTIALS`, When the user submits, Then an `alert` shows `core.auth.login.error.invalidCredentials`, the submit button is enabled again and the user stays on `/login`.
 - AC-LOGIN-21: Given the API answers 500 or the request fails, When the user submits, Then an `alert` shows `core.error.generic`, the submit button is enabled again and the user stays on `/login`.
-- AC-LOGIN-22: Given `GET /api/auth/me` answers 401 (signed out: the sidebar shows the Log in link, no Create Post link), When the user logs in and `GET /api/auth/me` now answers `{ id, email }`, Then the signed-in navigation shows (Create Post link) and the Log in link is gone.
+- AC-LOGIN-22: Given `GET /api/auth/me` answers 401 (signed out: the sidebar shows the Log in link, no Create Post link), When the user logs in and `GET /api/auth/me` now answers `{ id, username, email }`, Then the signed-in navigation shows (Create Post link) and the Log in link is gone.
 
 ## ASVS 5.0 coverage
 
@@ -108,7 +108,7 @@ Actor: visitor in the browser · Preconditions: on `/login`
 
 ### To build
 
-- Response bodies: login 200 and `/me` 200 `{ id: number, email: string }`; logout 204 with no body. Error bodies follow `docs/specs/errors.md`. Login failures never say which of email or password was wrong.
+- Response bodies: login 200 and `/me` 200 `{ id: number, username: string, email: string }`; logout 204 with no body. Error bodies follow `docs/specs/errors.md`. Login failures never say which of email or password was wrong.
 - Failure types: login `MALFORMED_JSON | VALIDATION_ERROR | INVALID_CREDENTIALS` (400, 400, 401); session lookup `INVALID_SESSION` (401 `UNAUTHENTICATED`). Exhaustive `switch` with `assertNever` (`docs/architecture/api/route.md`).
 - Session ID: 32 random bytes from `node:crypto`, base64url. Only its SHA-256 hex digest reaches the repository. No salt and no slow hash: the ID is already 256 random bits.
 - Session lookup, on every request that needs a user: hash the cookie value, find the session, check both limits, then load the account with `accountRepository.findById`. A miss at any step is `INVALID_SESSION`. A middleware built by `createRequireAuth(sessionService)` does this, so later protected routes get the same check; `/me` uses it and answers with the account it found.
@@ -130,11 +130,11 @@ Actor: visitor in the browser · Preconditions: on `/login`
 - Unknown email: still run one `verify` against a fixed dummy Argon2id hash, so the response time doesn't reveal whether the email exists. Unit-tested below the seam, not an AC.
 - Password hashing (decision 9): `passwordHasher = { hash, verify }`, two standalone functions (safe to pass detached), on `node:crypto` `argon2("argon2id", …)`: `memory: 19456` (KiB), `passes: 2`, `parallelism: 1`, 16-byte random salt, 32-byte tag. Stored as the PHC string in AC-LOGIN-17 (unpadded standard base64). `verify` parses the PHC string, recomputes with its parameters and compares with `timingSafeEqual`. Register takes `hashPassword: passwordHasher.hash`; the session service takes `verifyPassword: passwordHasher.verify`. `index.ts` wires both.
 - Password maximum: 128 characters (JS string length) for register and login, replacing bcrypt's 72. Why 128: NIST SP 800-63B and the OWASP Authentication Cheat Sheet ask verifiers to allow at least 64 characters, so 128 leaves room for passphrases. Argon2id's cost is set by `m` and `t`, not by input length (the password is hashed once into the initial block H0, RFC 9106 §3.2), so the cap bounds request size rather than hashing time. 128 UTF-16 units are at most 384 bytes of UTF-8.
-- web: the auth services and the MSW handlers already use `${apiBase}/auth` (relative `/api/auth`). `MeResponse` is `{ id: number; email: string }` and `useAuth` reads `id`. On login success the `me` query is invalidated and the app navigates to `/`. The code `INVALID_CREDENTIALS` shows `core.auth.login.error.invalidCredentials`; anything else shows `core.error.generic` (both keys already in `core/i18n/en.json`), in an element with `role="alert"`.
+- web: the auth services and the MSW handlers already use `${apiBase}/auth` (relative `/api/auth`). `MeResponse` is `{ id: number; username: string; email: string }`. On login success the answer becomes the `me` data (`docs/specs/signed-in.md`) and the app navigates to `/`. The code `INVALID_CREDENTIALS` shows `core.auth.login.error.invalidCredentials`; anything else shows `core.error.generic` (both keys already in `core/i18n/en.json`), in an element with `role="alert"`.
 
 ## Out of scope
 
-- Web logout UI and redirecting signed-out users away from protected pages (`docs/tasks/auth.md`, slice 3).
+- Web logout UI and redirecting signed-out users away from protected pages: `docs/specs/signed-in.md`.
 - Deleting ended sessions from the table: they no longer work, but their rows stay.
 - A list of active sessions, and "log out everywhere".
 - Rate limiting and lockout after failed logins.

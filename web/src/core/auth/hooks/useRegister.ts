@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
+import { dropCachedData } from '../queries/dropCachedData';
 import { meQuery } from '../queries/meQuery';
 import { registerMutation } from '../queries/registerMutation';
 
@@ -9,8 +10,9 @@ export const useRegister = () => {
 
   const { mutate, isPending, error } = useMutation({
     ...registerMutation(),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: meQuery().queryKey });
+    onSuccess: async (account) => {
+      await dropCachedData(queryClient);
+      queryClient.setQueryData(meQuery().queryKey, account);
       void navigate('/');
     },
   });

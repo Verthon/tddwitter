@@ -23,7 +23,6 @@ export const endpoints = {
   },
   logout: { method: "POST", path: "/api/auth/logout" },
   me: { method: "GET", path: "/api/auth/me", response: accountSchema },
-  currentUser: { method: "GET", path: "/api/auth/user", mockFirst: true },
   timeline: {
     method: "GET",
     path: "/api/timeline",

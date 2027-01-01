@@ -38,9 +38,9 @@ export const createAuthRoutes = ({ registerService, sessionService }: AuthRoutes
       }
     }
 
-    const { id, email } = result.value;
+    const { id, username, email } = result.value;
     setSessionCookie(c, await sessionService.startSession(id, readSessionCookie(c)));
-    return c.json({ id, email }, 201);
+    return c.json({ id, username, email }, 201);
   });
 
   return authRoutes;

@@ -11,7 +11,7 @@ type SessionDeps = {
   verifyPassword: (password: string, passwordHash: string) => Promise<boolean>;
 };
 
-export type SignedInAccount = { readonly id: number; readonly email: string };
+export type SignedInAccount = { readonly id: number; readonly username: string; readonly email: string };
 
 export const DUMMY_PASSWORD_HASH =
   "$argon2id$v=19$m=19456,t=2,p=1$+C8+z0BEQRyr6WEmfBbwug$omn3KovoysOMEVwl10sTfqqkws4AtAsgs8drqHxjX/0";
@@ -46,7 +46,7 @@ export const createSessionService = ({ accountRepository, sessionRepository, ver
       }
 
       const sessionId = await startSession(account.id, presentedSessionId);
-      return success({ account: { id: account.id, email: account.email }, sessionId });
+      return success({ account: { id: account.id, username: account.username, email: account.email }, sessionId });
     },
 
     async authenticate(
@@ -67,7 +67,7 @@ export const createSessionService = ({ accountRepository, sessionRepository, ver
       if (isUseDueForRecording(session, now)) {
         await sessionRepository.recordUse(session.idHash, new Date(now));
       }
-      return success({ id: account.id, email: account.email });
+      return success({ id: account.id, username: account.username, email: account.email });
     },
 
     async logout(sessionId: string | undefined): Promise<void> {

@@ -1,7 +1,7 @@
 {
   "docs/specs/login.md": {
-    "api/src/auth/__tests__/login.acceptance.spec.ts": "49d1acdc97bbe1104bdb5a55da61a2ce1c01b2f6f35f3ea99240f47fa8949fca",
-    "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx": "f7ff12ac564cc54ad98e30a6ffb1486eebe657b84e36575d4e18fecde7d88d00"
+    "api/src/auth/__tests__/login.acceptance.spec.ts": "45fd3120e4f731eceab285d677855e46a92abe6e3384fd27749d60d2a270a717",
+    "web/src/core/auth/__tests__/login.acceptance.browser.spec.tsx": "36f5466d8c66228fe79f80dfb6947a412cb1fa0cee8e63612777dd97598c46f4"
   },
   "docs/specs/errors.md": {
     "api/src/errors/__tests__/errors.acceptance.spec.ts": "a7dbbd154b9b8924ca9cac8c900a7a4108d6487fd94d3855bce2344a0699de19"
@@ -10,10 +10,13 @@
     "api/src/contract/__tests__/contract.acceptance.spec.ts": "f6a1581992d989d43084c02f0f03866712151efe22cbab7e423d7b1c1633d58d"
   },
   "docs/specs/web-errors.md": {
-    "web/src/routing/__tests__/web-errors.acceptance.browser.spec.tsx": "04499af25a20374fb6272ec7c3e39d38057fa44a8b6b74344281f412e3042180"
+    "web/src/routing/__tests__/web-errors.acceptance.browser.spec.tsx": "10679ec3e67fe36f45fa22df3b138ba77706e7253a448cf5deed08d1de1740ca"
   },
   "docs/specs/register.md": {
-    "api/src/auth/__tests__/register.acceptance.spec.ts": "36a330e3c2eef17056eff2a910871046e71415466fc241b6a3e1ae05f8223e25",
-    "web/src/core/auth/__tests__/register.acceptance.browser.spec.tsx": "cf374440e8a52a7c613e51091d15c7f760199f9eb5a5fc7f605bc2a74e5dcebf"
+    "api/src/auth/__tests__/register.acceptance.spec.ts": "23e25d88da1065f4f5a22284634502bfdc363a5993f6d2277fbee73efbfd9fd8",
+    "web/src/core/auth/__tests__/register.acceptance.browser.spec.tsx": "608716373bb7185867443123405c779b38bf8de13fbf828fc7dc5feb7aaa9808"
+  },
+  "docs/specs/signed-in.md": {
+    "web/src/routing/__tests__/signed-in.acceptance.browser.spec.tsx": "3fcffea2a27f47eb50b93bfd0013760ad724b13ea9d8882260ef9e6c0e291ef4"
   }
 }
