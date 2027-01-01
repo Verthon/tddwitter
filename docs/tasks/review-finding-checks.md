@@ -46,13 +46,13 @@ One branch and PR per step. `pnpm check` is green after each.
 3. [x] **Focus guard for every browser test.**
    - Add the code under "Focus guard" as `web/src/test/focusGuard.ts`. Call it first in `afterEach` of `web/src/test/setup.browser.ts`, and throw when the list is not empty. The cleanup that follows must still run when it throws.
    - Done when: removing `inert` from `web/src/core/shell/shell-nav/ShellNav.tsx` fails tests, the current code passes in Chromium and WebKit, and `web/src/test/failures.browser.spec.ts` has an `it.fails` case for it.
-4. [ ] **Late redirects.**
+4. [x] **Late redirects.**
    - In `useLogin`, `useRegister` and `useLogout`, move the redirect from the `useMutation` options to the `mutate` call: `login: (body) => mutate(body, { onSuccess: () => void navigate('/') })`. Cache work stays in the options.
    - `useLogout`: do not await `resetQueries`. Awaiting it removes the button first, and the redirect is lost. AC-SIGNEDIN-02 fails if that happens.
    - `useRequireLogin` keeps its mounted flag: it is not a mutation, and the flag works the same way as the `mutate` callbacks.
    - Add the lint rule under "Late navigate rule" to `web/scripts/lint/house-plugin.mjs`, with tests. Switch it off for `useRequireLogin.ts` in `web/.oxlintrc.json`, because disable comments are not allowed.
-   - Check one case, from reading the code only: a user who presses log out and opens the publish page before the answer. `RequireLogin` stays open once opened, so they may see the form while signed out. If so, ask the maintainer what they should see.
    - Done when: a test per hook holds the answer, leaves the page, releases it and stays on the new page; the normal redirects still work; lint fails on `navigate` after an `await` and passes on `onClick={() => void navigate('/signup')}`.
+   - 4a. [x] Log out, then open the publish page before the answer: left as it is, see D-032.
 5. [ ] **Locked tests are formatted, builders stay a written rule.**
    - `scripts/check-locks.mjs --update` refuses a file that fails `oxfmt --check`. Pre-commit already runs lint and types.
    - Proposal: reject the type that only builders can produce. `mockEndpoint` already checks every reply against the contract, so a hand-written account costs duplication, not a wrong test. The type needs changes in 18 places, 12 of them in locked tests. Reconsider if a hand-written fixture hides a real bug.

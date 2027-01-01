@@ -14,12 +14,16 @@ export const useLogout = () => {
     onSuccess: async () => {
       await dropCachedData(queryClient);
       void queryClient.resetQueries({ queryKey: meQuery().queryKey });
-      void navigate(routesConfig.login);
     },
   });
 
+  const logout = () =>
+    mutate(undefined, {
+      onSuccess: () => void navigate(routesConfig.login),
+    });
+
   return {
-    logout: mutate,
+    logout,
     isPending,
     error,
   };
