@@ -144,7 +144,7 @@ Done when: after logout no user data is on screen or in the cache, and a signed-
 
 - Password reset (FR-30 to FR-33) and password change: needs an email service. A new password deletes all sessions of the account. Opening the link must not use it up: a button does.
 - Before strangers can register: verify the email before the account is used, and stop saying that an email is taken (D-026).
-- Before the app is public: login rate limiting (OWASP level 1), a check against common passwords, security headers (`docs/tasks/security-headers.md`), `pnpm audit` in CI.
+- Before the app is public: login rate limiting (OWASP level 1), a check against common passwords, security headers (`docs/tasks/security-headers.md`).
 - The api check that only logged-in users publish: in the publish spec.
 - In the like and publish specs, when their api is real: refuse a request without a login, and decide what the web does with a 401 while the page is open (text typed in the publish form must not get lost without a decision). Also: a like that is still running during a logout or an account switch can write the old account's like into the emptied cache (`useLike`, `useUnlike`).
 - CI breaks the changed code on purpose. Until then the breaks are a manual step in each slice.

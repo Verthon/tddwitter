@@ -346,3 +346,14 @@ D-017 to D-021 were decided 2026-12-16 to 2026-12-23 and copied here on 2026-12-
 - Overturn if: Api gets an oxfmt config, which switches the check on by itself. For the type: a hand-written fixture hides a real bug.
 - Learn: A check that runs after a file is frozen can only report a mistake. It has to run before.
 - Sources: [Learning TypeScript, branded types](https://www.learningtypescript.com/articles/branded-types). Advisors: `type-safety/brands-need-an-actual-issue`, `type-safety/names-are-not-type-safety` (admitted).
+
+## D-034. Production vulnerabilities block a merge, dev ones get a deadline
+- Date: 2027-01-02
+- Decided by: maintainer agreed to the deadlines, agent chose the technique
+- What: `docs/architecture/dependencies.md`. CI audits production packages in each pull request and all packages once a day. The api image holds production packages only. Dependabot opens monthly updates.
+- Why: On 2026-12-29 `pnpm audit` had 129 findings and nobody had noticed. A dev finding rarely reaches a user, so it must not stop unrelated work, but dev servers are attacked too: a Vite vulnerability was on the CISA list of exploited ones.
+- Rejected: Block on every finding, because a new advisory in a build tool would stop all pull requests. Ignore dev packages, because that hides the exploited Vite case. Dependabot alerts instead of the daily audit, because they are a repository setting that no file here shows. Keep `@rsdoctor/rspack-plugin`, because both remaining high findings came through it and it served one script, `build:analyze`. Keep `@e18e/cli`, because it found only duplicate versions of indirect packages.
+- Overturn if: Findings without a fix block merges so often that exceptions become routine.
+- Learn: `pnpm audit --prod` trusts the label in `package.json`. `tsx` and `node-pg-migrate` ran in production as dev packages, so the production audit did not see them.
+- Not verified: The deadlines of 3 and 30 days are a choice, not a standard. That Dependabot updates this pnpm 12 lockfile: its docs say so, the first run will show it.
+- Sources: [pnpm audit](https://pnpm.io/cli/audit). [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference). Advisors, all admitted: `security/vulnerable-dependencies-risk-based-time-frames`, `security/remediation-deadline-starts-at-upstream-fix`, `security/vulnerability-ignore-covers-one-cve`, `security/dev-server-vulnerability-in-exploited-catalog`, `security/dependency-cooldowns-for`.

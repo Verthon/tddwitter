@@ -38,7 +38,7 @@ Not fixed. The contract check and the smoke test are decided (D-005, D-006). The
 - **Decided: contract check (D-005).** A shared Zod package with an endpoint list, failing in `pnpm check`. It is not a step of this task, because the rehearsal does not depend on it. The work is F1 in `docs/tasks/test-architecture.md`.
 - **Decided: smoke test (D-006).** The rehearsal requires a real login and `GET /api/timeline` returning 200, not a readable timeline. See the done condition and step 7.
 - **WebKit login fails silently on `http://localhost:8080`.** The server returns 200, WebKit drops the `Secure` cookies, and the user stays logged out with no error. Confirmed with Playwright's WebKit and a proxy that strips only `Secure`. Safari and Firefox were not run. Do not remove `Secure`: use Chromium locally or add local HTTPS.
-- **Audit findings confirmed at runtime:** 1 (a deleted seed account returns after a restart), 6 (dev dependencies in the 511 MB api image, running as root), 8 (`/api/health` returns 200 with the database stopped), and the `nextCursor` point of 17.
+- **Audit findings confirmed at runtime:** 1 (a deleted seed account returns after a restart), 6 (dev dependencies in the 511 MB api image, fixed 2027-01-02; running as root, still open), 8 (`/api/health` returns 200 with the database stopped), and the `nextCursor` point of 17.
 
 ## Deploy day (for `DEPLOY.md`)
 
