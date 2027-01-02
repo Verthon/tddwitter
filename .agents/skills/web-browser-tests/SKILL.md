@@ -5,7 +5,7 @@ description: Examples and pitfalls for writing, fixing or reviewing web componen
 
 # Web browser tests
 
-Everything here was run green on chromium and webkit with vitest 5.1.2, vitest-browser-react 2.3.0, playwright 1.66.1 and msw 3.0.13.
+Checked green on chromium and webkit with vitest 5.1.2, vitest-browser-react 2.3.0, playwright 1.66.1 and msw 3.0.13. What was not re-run is marked in [references/sources.md](references/sources.md).
 
 ## Setup facts
 
