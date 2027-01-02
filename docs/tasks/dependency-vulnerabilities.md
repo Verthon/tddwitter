@@ -27,17 +27,19 @@ Most of the rest comes through `@tailwindcss/postcss` and `@rsdoctor/rspack-plug
 
 One branch per step. `pnpm check`, `pnpm test:db`, `pnpm smoke` and `pnpm build` are green after each.
 
-1. [ ] Vite 8.3.5 to 8.3.8 in `web` and `api`. CVE-2026-140097 is critical and on the CISA list of exploited vulnerabilities. It needs a dev server that is open to the network. No `--host` or `server.host` was found here, so the risk is low, but the update is small.
-2. [ ] The four packages in the table. Do not go to the next major version in this step.
+1. [x] Vite 8.3.5 to 8.3.8 in `web` and `api`. CVE-2026-140097 is critical and on the CISA list of exploited vulnerabilities. It needs a dev server that is open to the network. No `--host` or `server.host` was found here, so the risk is low, but the update is small.
+2. [x] The four packages in the table. Do not go to the next major version in this step.
 3. [ ] Take dev packages out of the api image. `api/Dockerfile` runs `pnpm deploy` without `--prod`, so Vite, Vitest and the linters ship too, and `pnpm audit --prod` does not count them.
    - Trap: the container runs `tsx` and `node-pg-migrate`, and both are in `devDependencies`. Move them to `dependencies` first, or replace them. `node-pg-migrate` also has findings (`cross-spawn`, `minimatch`); check whether 9.x fixes them.
 4. [ ] Remove `@rsdoctor/rspack-plugin` if nobody uses `build:analyze`. It serves one script and brings about 14 findings. If it stays, use 1.5.16 or later.
-5. [ ] Update `@tailwindcss/postcss` 4.1.13 together with `tailwindcss`. Most of its findings are in `tar`, which it uses at install time. Check the look of the app after it.
+5. [x] Update `@tailwindcss/postcss` 4.1.13 together with `tailwindcss`. Most of its findings are in `tar`, which it uses at install time. Check the look of the app after it.
 6. [ ] Keep it this way:
    - a scheduled update pull request, with a delay of some days on new versions and no delay for security fixes
    - `pnpm audit` in CI: decide what blocks a merge. A new finding must not block an unrelated pull request without a way to record an exception (GHSA id, reason, owner, review date)
    - scout rule: an agent that changes code around a package also checks whether it is outdated, replaceable or not needed. An update goes in its own pull request
    - fewer packages: try `npx @e18e/cli analyze` (early development, per its README) and the `ban-dependencies` rule of `@e18e/eslint-plugin`, which can run in oxlint as a JS plugin. Keep them only if they find something here
+
+After 2027-01-03 20:33 UTC: remove `minimumReleaseAgeExclude` from `pnpm-workspace.yaml`. It lets `@tanstack/eslint-plugin-query@5.109.0`, which `web/.oxlintrc.json` needs, pass the 7-day `minimumReleaseAge` early.
 
 ## Limits of "fewer packages"
 

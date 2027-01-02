@@ -36,10 +36,10 @@ What may be a toast: [errors.md](../../../../docs/architecture/web/errors.md). T
 
 Verified with a viewport that has `Toast.Title` and `Toast.Description`: `add` renders both; `type` becomes `data-type`; `Toast.Close` removes it.
 
-Facts for 1.0.0:
+Facts for 1.10.0:
 - `Provider` props: `timeout` (ms, default 5000, `0` = never), `limit` (default 3), `toastManager`.
 - `add(options)` returns the id. Options: `title`, `description`, `type`, `timeout`, `priority` (`'low'` | `'high'`), `actionProps`, `onClose`, `onRemove`.
-- `close(id)` **requires** the id in 1.0.0 (newer docs show it optional).
+- `close(id)` closes one toast; `close()` closes all of them.
 - `promise(promise, { loading, success, error })` and `update(id, options)` exist (from `.d.ts`, not run).
 - Outside React there is no `useToastManager()`: create one manager with `Toast.createToastManager()` and pass it to `<Toast.Provider toastManager={…}>`.
 

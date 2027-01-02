@@ -45,9 +45,9 @@ const [open, setOpen] = useState(false);
 
 Verified. `onOpenChange` is `(open, eventDetails) => void`; passing `setOpen` directly works.
 
-## Root props (1.0.0 `.d.ts`)
+## Root props (1.10.0 `.d.ts`)
 
-`open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `modal` (`true` | `false` | `'trap-focus'`), `disablePointerDismissal`, `actionsRef` (`close`, `unmount`). `Popup` takes `initialFocus` / `finalFocus` (ref, boolean or function).
+`open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `modal` (`true` | `false` | `'trap-focus'`), `disablePointerDismissal`, `actionsRef` (`close`, `unmount`, `preventUnmountOnClose`), `handle`, `triggerId`, `defaultTriggerId`. `Popup` takes `initialFocus` / `finalFocus` (ref, boolean or function).
 
 ## Pitfalls
 

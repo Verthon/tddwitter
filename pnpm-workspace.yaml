@@ -14,3 +14,7 @@ allowBuilds:
 injectWorkspacePackages: true
 
 saveExact: true
+
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - '@tanstack/eslint-plugin-query@5.109.0'

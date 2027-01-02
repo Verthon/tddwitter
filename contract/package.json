@@ -12,11 +12,11 @@
     "check": "pnpm lint && pnpm type-check"
   },
   "dependencies": {
-    "zod": "4.2.1"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "typescript": "7.0.2"
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2"
   }
 }

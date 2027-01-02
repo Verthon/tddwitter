@@ -12,7 +12,7 @@ app.route("/api/auth", createAuthRoutes(registerService));
 - Register it in `createApp` in `api/src/app.ts`, before any `app.route(...)`. `WEB_ORIGIN` comes from env config through the deps of `createApp`, never a literal in code.
 - Never use the default `origin: "*"` with `credentials: true`. Hono will send `Access-Control-Allow-Origin: *`, and browsers block credentialed responses carrying the wildcard (MDN, CORS guide).
 - `origin` takes a string, an array of origins, or `(origin, c) => string | null`. An unknown origin gets no `Access-Control-Allow-Origin` header.
-- Preflight (`OPTIONS` with `Access-Control-Request-Method`) gets a 204 with allow-origin, allow-credentials, the default methods (`GET, HEAD, PUT, POST, DELETE, PATCH`) and the request's `Access-Control-Request-Headers` echoed back, unless you set `allowHeaders`.
+- Preflight (`OPTIONS` with `Access-Control-Request-Method`) gets a 204 with allow-origin, allow-credentials, the default methods (`GET, HEAD, PUT, POST, DELETE, PATCH, QUERY`) and the request's `Access-Control-Request-Headers` echoed back, unless you set `allowHeaders`.
 - Error responses keep the CORS headers: a 401 returned by `requireAuth` and a 500 from `handleUnexpectedError` both carry `Access-Control-Allow-Origin`, so the web app can read their bodies.
 
 ## Testing

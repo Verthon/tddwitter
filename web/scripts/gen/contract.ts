@@ -82,7 +82,7 @@ const describeSchema = (
       .filter(([, value]) => value === schema)
       .map(([exportName]) => ({ module, exportName })),
   )[0];
-  if (!owner || !owner.exportName.endsWith('Schema')) {
+  if (!owner?.exportName.endsWith('Schema')) {
     throw fix(
       `the ${part} schema of "${name}" must be exported from a contract/src module as \`<name>Schema\``,
     );
