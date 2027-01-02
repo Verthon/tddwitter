@@ -9,7 +9,7 @@ RUN pnpm fetch
 COPY contract ./contract
 COPY api ./api
 RUN pnpm install --offline --frozen-lockfile --filter api...
-RUN pnpm deploy --filter api /out
+RUN pnpm deploy --prod --filter api /out
 
 FROM node:26.12.1-alpine AS runtime
 WORKDIR /app

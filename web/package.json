@@ -9,7 +9,6 @@
     "check:dist": "node scripts/check-dist.mjs",
     "check:mocks": "node scripts/check-mocks.mjs",
     "check:deps": "depcruise src --config .dependency-cruiser.cjs --ignore-known --output-type err",
-    "build:analyze": "RSDOCTOR=true rsbuild build",
     "dev": "rsbuild dev --open",
     "dev:mock": "PUBLIC_MOCK=true rsbuild dev --open",
     "format": "oxfmt",
@@ -40,7 +39,6 @@
   "devDependencies": {
     "@rsbuild/core": "2.3.10",
     "@rsbuild/plugin-react": "2.1.1",
-    "@rsdoctor/rspack-plugin": "1.6.5",
     "@swc/core": "1.16.32",
     "@tailwindcss/postcss": "4.3.5",
     "@tanstack/eslint-plugin-query": "5.109.0",

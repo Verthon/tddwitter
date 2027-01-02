@@ -32,4 +32,5 @@ A decision made in chat is not made until this is done.
 | Web: requests, queries, mutations | [web/data-layer.md](web/data-layer.md) |
 | Web: what the user sees when something fails | [web/errors.md](web/errors.md) |
 | Where tests live and what they run against | [testing.md](testing.md) |
+| Packages: vulnerabilities and updates | [dependencies.md](dependencies.md) |
 | What agents load, and when | [agent-context.md](agent-context.md) |

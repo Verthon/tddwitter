@@ -44,6 +44,10 @@ jobs:
       - name: Check
         run: pnpm check
 
+      - name: No known high or critical vulnerability in production packages
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm audit --prod --audit-level high
+
   test-db:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
