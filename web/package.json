@@ -38,8 +38,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@rsbuild/core": "1.7.6",
-    "@rsbuild/plugin-react": "1.4.6",
+    "@rsbuild/core": "2.3.10",
+    "@rsbuild/plugin-react": "2.1.1",
     "@rsdoctor/rspack-plugin": "1.6.5",
     "@swc/core": "1.16.32",
     "@tailwindcss/postcss": "4.3.5",
