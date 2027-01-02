@@ -27,7 +27,7 @@
     "@fast-check/vitest": "0.6.2",
     "@types/node": "26.6.12",
     "fast-check": "5.0.1",
-    "node-pg-migrate": "8.0.4",
+    "node-pg-migrate": "9.0.1",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
