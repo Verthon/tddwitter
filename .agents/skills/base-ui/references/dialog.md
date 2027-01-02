@@ -47,7 +47,7 @@ Verified. `onOpenChange` is `(open, eventDetails) => void`; passing `setOpen` di
 
 ## Root props (1.10.0 `.d.ts`)
 
-`open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `modal` (`true` | `false` | `'trap-focus'`), `disablePointerDismissal`, `actionsRef` (`close`, `unmount`, `preventUnmountOnClose`), `handle`, `triggerId`, `defaultTriggerId`. `Popup` takes `initialFocus` / `finalFocus` (ref, boolean or function).
+`open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `modal` (`true` | `false` | `'trap-focus'`), `disablePointerDismissal`, `actionsRef` (`close`, `unmount`), `handle`, `triggerId`, `defaultTriggerId`. `onOpenChange`'s `eventDetails.preventUnmountOnClose()` keeps the popup mounted until `unmount`. `Popup` takes `initialFocus` / `finalFocus` (ref, boolean or function).
 
 ## Pitfalls
 
