@@ -174,8 +174,8 @@ importers:
   api:
     dependencies:
       '@hono/node-server':
-        specifier: 1.19.20
-        version: 1.19.20(hono@4.13.28)
+        specifier: 2.2.0
+        version: 2.2.0(hono@5.0.6)
       '@tddwitter/contract':
         specifier: workspace:*
         version: link:../contract
@@ -183,8 +183,8 @@ importers:
         specifier: 4.4.0
         version: 4.4.0
       hono:
-        specifier: 4.13.28
-        version: 4.13.28
+        specifier: 5.0.6
+        version: 5.0.6
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -635,11 +635,11 @@ packages:
     peerDependencies:
       react: '>= 16 || ^19.0.0-rc'
 
-  '@hono/node-server@1.19.20':
-    resolution: {integrity: sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng==}
-    engines: {node: '>=18.14.1'}
+  '@hono/node-server@2.2.0':
+    resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
-      hono: ^4
+      hono: ^4 || ^5.0.0-0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2258,9 +2258,9 @@ packages:
   headers-polyfill@5.0.1:
     resolution: {integrity: sha512-1TJ6Fih/b8h5TIcv+1+Hw0PDQWJTKDKzFZzcKOiW1wJza3XoAQlkCuXLbymPYB8+ZQyw8mHvdw560e8zVFIWyA==}
 
-  hono@4.13.28:
-    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.6:
+    resolution: {integrity: sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -3536,9 +3536,9 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@hono/node-server@1.19.20(hono@4.13.28)':
+  '@hono/node-server@2.2.0(hono@5.0.6)':
     dependencies:
-      hono: 4.13.28
+      hono: 5.0.6
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -4950,7 +4950,7 @@ snapshots:
       '@types/set-cookie-parser': 2.4.10
       set-cookie-parser: 3.2.3
 
-  hono@4.13.28: {}
+  hono@5.0.6: {}
 
   hookified@1.15.1: {}
 

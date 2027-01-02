@@ -1,13 +1,13 @@
 ---
 name: hono-api
-description: Hono 4.13 how-tos for this repo's api. Use when writing or testing anything under api/src/**/route/, middleware, cookies, login sessions, CORS, or the Hono app wiring in api/src/app.ts.
+description: Hono 5.0 how-tos for this repo's api. Use when writing or testing anything under api/src/**/route/, middleware, cookies, login sessions, CORS, or the Hono app wiring in api/src/app.ts.
 ---
 
 # Hono recipes for `api/`
 
-The rules live in `docs/architecture/api/` ([building-blocks](../../../docs/architecture/api/building-blocks.md), [route](../../../docs/architecture/api/route.md), [result](../../../docs/architecture/api/result.md), [service](../../../docs/architecture/api/service.md)). This skill only shows how to do them in Hono 4.13.28. If the two disagree, the docs win; report the conflict.
+The rules live in `docs/architecture/api/` ([building-blocks](../../../docs/architecture/api/building-blocks.md), [route](../../../docs/architecture/api/route.md), [result](../../../docs/architecture/api/result.md), [service](../../../docs/architecture/api/service.md)). This skill only shows how to do them in Hono 5.0.6. If the two disagree, the docs win; report the conflict.
 
-Everything here was run against the installed `hono@4.13.28` and `@hono/node-server@1.19.20`. Don't add packages for anything below.
+Everything here was run against the installed `hono@5.0.6` and `@hono/node-server@2.2.0`. Don't add packages for anything below.
 
 ## Load on demand
 
