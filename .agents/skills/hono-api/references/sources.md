@@ -1,6 +1,6 @@
 # Sources
 
-Checked 2027-01-02 against installed `hono@4.13.28` and `@hono/node-server@1.19.20`. When the docs and the installed code differ, the code wins for this repo.
+Checked 2027-01-02 against installed `hono@5.0.6` and `@hono/node-server@2.2.0`. When the docs and the installed code differ, the code wins for this repo.
 
 ## Official (hono.dev, honojs)
 
