@@ -1,6 +1,6 @@
 # Sources
 
-Checked 2026-10-16 against installed `@base-ui/react@1.0.0`. base-ui.com documents 1.9.0 at that date; when the docs and the installed code differ, the code wins for this repo.
+Checked 2027-01-02 against installed `@base-ui/react@1.10.0`. When the docs and the installed code differ, the code wins for this repo.
 
 ## Official (base-ui.com)
 
@@ -16,14 +16,14 @@ Checked 2026-10-16 against installed `@base-ui/react@1.0.0`. base-ui.com documen
 - Toast (anatomy, `useToastManager`, `createToastManager`, F6 landmark, screen-reader notes): https://base-ui.com/react/components/toast
 - Avatar: https://base-ui.com/react/components/avatar
 
-## Read from installed source (`web/node_modules/@base-ui/react/esm`)
+## Read from installed source (`web/node_modules/@base-ui/react`)
 
 - `package.json` exports: the subpath list in `SKILL.md`.
 - `field/control/FieldControlDataAttributes.js`: `data-disabled`, `data-valid`, `data-invalid`, `data-touched`, `data-dirty`, `data-filled`, `data-focused`.
 - `form/Form.d.ts`: `onFormSubmit(formValues, eventDetails)`, `errors`, `validationMode`.
 - `button/Button.d.ts`: `focusableWhenDisabled`, `nativeButton`.
 - `dialog/root/DialogRoot.d.ts`: `modal`, `disablePointerDismissal`, `actionsRef`; `dialog/popup/DialogPopup.d.ts`: `initialFocus`, `finalFocus`.
-- `toast/useToastManager.d.ts`: `close: (toastId: string) => void` (id required); add options.
+- `toast/useToastManager.d.ts`: `close: (toastId?: string) => void`; add options.
 - `toast/close/ToastClose.js`: `aria-hidden` is `!expanded && !hasFocus`.
 
 ## Repo-observed (chromium + webkit, temporary specs since deleted)

@@ -19,11 +19,11 @@ Official:
 
 Verified from installed sources (`node_modules`) or with a temporary spec on chromium and webkit:
 - `vitest-browser-react@2.3.0`: `render` returns a Promise; auto-cleanup runs in `beforeEach`.
-- `@vitest/browser@5.0.5`: locators match exactly and case-sensitively (`getByText('timeline')` finds nothing in `Timeline Feed`; `exact: false` finds it). `toHaveTextContent('Timeline')` fails on `Timeline Feed`; `toHaveTextContent(/regex/)` fails even when the regex matches; `toMatchTextContent` takes the regex. `expect.element` timeout defaults to the remaining test time; interactions that aren't awaited never start.
-- `vitest@5.0.5`: `expect.poll` rejects after `test.expect.poll.timeout` (5 s here, measured 5001 ms); Vitest's own default is 1 s, `interval` 50 ms. `expect.element` passes its own timeout on playwright (about the remaining test time: 19.6 s measured in a 20 s test), so `expect.poll.timeout` does not change it (`processTimeoutOptions` in `@vitest/browser`).
-- `msw@3.0.11`: the option is `onUnhandledFrame({ frame, defaults })`; narrow with `frame instanceof HttpNetworkFrame` (`msw/experimental`) before reading `frame.data.request`. The root `msw` entry still exports `http`, `HttpResponse`, `delay` and `isCommonAssetRequest`, though the migration guide moves them to `msw/http` and `msw/utils/*`. `worker.stop()` returns a Promise. An unhandled request under `defaults.error()` got a 404 from the test server, not a 500.
+- `@vitest/browser@5.1.2`: locators match exactly and case-sensitively (`getByText('timeline')` finds nothing in `Timeline Feed`; `exact: false` finds it). `toHaveTextContent('Timeline')` fails on `Timeline Feed`; `toHaveTextContent(/regex/)` fails even when the regex matches; `toMatchTextContent` takes the regex. `expect.element` timeout defaults to the remaining test time; interactions that aren't awaited never start.
+- `vitest@5.1.2`: `expect.poll` rejects after `test.expect.poll.timeout` (5 s here, measured 5001 ms); Vitest's own default is 1 s, `interval` 50 ms. `expect.element` passes its own timeout on playwright (about the remaining test time: 19.6 s measured in a 20 s test), so `expect.poll.timeout` does not change it (`processTimeoutOptions` in `@vitest/browser`).
+- `msw@3.0.13`: the option is `onUnhandledFrame({ frame, defaults })`; narrow with `frame instanceof HttpNetworkFrame` (`msw/experimental`) before reading `frame.data.request`. The root `msw` entry still exports `http`, `HttpResponse`, `delay` and `isCommonAssetRequest`, though the migration guide moves them to `msw/http` and `msw/utils/*`. `worker.stop()` returns a Promise. An unhandled request under `defaults.error()` got a 404 from the test server, not a 500.
 
-Repo-observed (run on chromium and webkit):
+Repo-observed (run on chromium and webkit; the last two not re-run since msw 3.0.11):
 - Under `MemoryRouter`, `globalThis.location.pathname` stays `/`.
 - `{ once: true }` handler consumed after a `delay('infinite')` test.
 - Base UI timeline cards: the `relative z-10` content layer intercepts pointer events over the stretched `<Link>`; Playwright reports "subtree intercepts pointer events".

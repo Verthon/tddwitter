@@ -1,13 +1,13 @@
 ---
 name: base-ui
-description: Base UI 1.0 (`@base-ui/react`) how-tos for this repo's web app. Use when importing from `@base-ui/react/*`, building or changing a `web/src/ui` wrapper, or adding forms/fields, buttons, dialogs/modals, menus, toasts or avatars.
+description: Base UI 1.10 (`@base-ui/react`) how-tos for this repo's web app. Use when importing from `@base-ui/react/*`, building or changing a `web/src/ui` wrapper, or adding forms/fields, buttons, dialogs/modals, menus, toasts or avatars.
 ---
 
 # Base UI in `web/`
 
-Rules live in [web/AGENTS.md](../../../web/AGENTS.md): generic wrappers in `src/ui/<name>/`, compound components, at most 10 props, no `className` prop, heroicons for icons. This skill shows how with `@base-ui/react@1.0.0`. If the two disagree, `AGENTS.md` wins; report the conflict.
+Rules live in [web/AGENTS.md](../../../web/AGENTS.md): generic wrappers in `src/ui/<name>/`, compound components, at most 10 props, no `className` prop, heroicons for icons. This skill shows how with `@base-ui/react@1.10.0`. If the two disagree, `AGENTS.md` wins; report the conflict.
 
-The package is `@base-ui/react` (not the old `@base-ui-components/react`). base-ui.com documents a newer 1.x; when a prop from the docs doesn't type-check, read `web/node_modules/@base-ui/react/esm/<component>/**/*.d.ts`. Every recipe here was run on chromium and webkit.
+The package is `@base-ui/react` (not the old `@base-ui-components/react`). base-ui.com documents the latest 1.x; when a prop from the docs doesn't type-check, read `web/node_modules/@base-ui/react/<component>/**/*.d.ts`. Every recipe here was run on chromium and webkit.
 
 ## Load on demand
 
@@ -21,7 +21,7 @@ The package is `@base-ui/react` (not the old `@base-ui-components/react`). base-
 
 Import each component from its subpath and use the namespace's parts and types: `web/src/ui/field/Field.tsx`.
 
-Subpaths in 1.0.0 include `button`, `field`, `form`, `input`, `dialog`, `alert-dialog`, `menu`, `popover`, `tooltip`, `toast`, `avatar`, `tabs`, `switch`, `checkbox`, `scroll-area`, `separator`, `toggle`.
+Subpaths in 1.10.0 include `button`, `field`, `form`, `input`, `dialog`, `alert-dialog`, `menu`, `popover`, `tooltip`, `toast`, `avatar`, `tabs`, `switch`, `checkbox`, `scroll-area`, `separator`, `toggle`.
 
 ## Wrapping a part in `src/ui`
 
@@ -74,7 +74,7 @@ Verified: `getByLabelText` resolves to the `<textarea>`. A custom component pass
 | Don't | Do |
 |---|---|
 | `import … from '@base-ui-components/react'` | `@base-ui/react/<component>` |
-| Copy a prop from base-ui.com without checking | Docs are ahead of 1.0.0; check the installed `.d.ts`. Example: `toastManager.close(id)` requires the id in 1.0.0 |
+| Copy a prop from base-ui.com without checking | The docs can be ahead of the installed version; check the installed `.d.ts` |
 | Leave a `Dialog.Popup` unpositioned | Give it `fixed …`. A static popup sits under Base UI's inert overlay and clicks on it fail ("data-base-ui-inert intercepts pointer events") |
 | Portalled popups (Dialog, Menu, Toast) next to page `z-10`/`z-50` layers | The app root needs `isolation: isolate` (Tailwind `isolate`); without it a `z-10` page layer covers the popup (verified). `App` wraps the routes in `<div className="isolate">`; `src/App.browser.spec.tsx` covers it |
 | Hard-coded strings in wrappers | Labels come from the feature's `i18n/en.json` (rule in `web/AGENTS.md`) |

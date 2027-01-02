@@ -25,7 +25,7 @@ See `Field.Root name="content"` in `web/src/composer/components/CreatePostForm.t
 
 Verified for the element form: label association and submitted value both work.
 
-## Field validation props (from 1.0.0 `.d.ts`)
+## Field validation props (from 1.10.0 `.d.ts`)
 
 - `Field.Root validate={(value, formValues) => string | string[] | null | Promise<…>}` for per-field custom checks.
 - `Field.Root disabled`, `invalid`, `name`.

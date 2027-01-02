@@ -1,6 +1,6 @@
 # Sources
 
-Checked 2026-10-16 against installed `tailwindcss@4.1.13` and `@tailwindcss/postcss@4.1.13`. When the docs and the installed code differ, the code wins for this repo.
+Checked 2027-01-02 against installed `tailwindcss@4.3.5` and `@tailwindcss/postcss@4.3.5`. When the docs and the installed code differ, the code wins for this repo.
 
 ## Official (tailwindcss.com)
 

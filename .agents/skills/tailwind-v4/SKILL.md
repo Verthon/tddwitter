@@ -1,11 +1,11 @@
 ---
 name: tailwind-v4
-description: Tailwind CSS 4.1 how-tos for this repo's web app. Use when writing or changing any `className`, styling a component in `web/src/**` (including `src/ui` wrappers), mapping props to classes, or editing `web/src/App.css` (`@theme`, `@source`, custom variants).
+description: Tailwind CSS 4.3 how-tos for this repo's web app. Use when writing or changing any `className`, styling a component in `web/src/**` (including `src/ui` wrappers), mapping props to classes, or editing `web/src/App.css` (`@theme`, `@source`, custom variants).
 ---
 
 # Tailwind v4 in `web/`
 
-Rules live in [web/AGENTS.md](../../../web/AGENTS.md) (generic UI in `src/ui`, no `className` prop on components). This skill shows how, for `tailwindcss@4.1.13` with `@tailwindcss/postcss@4.1.13`. If the two disagree, `AGENTS.md` wins; report the conflict.
+Rules live in [web/AGENTS.md](../../../web/AGENTS.md) (generic UI in `src/ui`, no `className` prop on components). This skill shows how, for `tailwindcss@4.3.5` with `@tailwindcss/postcss@4.3.5`. If the two disagree, `AGENTS.md` wins; report the conflict.
 
 Every example and table row below was checked with computed styles in temporary browser specs (chromium + webkit). Your v3 memory is wrong in several places; trust this file.
 
